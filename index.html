@@ -271,6 +271,15 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
 .orb-btn .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.42);height:0%}
 .orb-btn .lbl{position:relative;z-index:1;text-shadow:0 2px 4px rgba(0,0,0,.4)}
 .orb-btn:disabled{filter:grayscale(.55);opacity:.75}
+.glyph-zone{margin-top:14px;border:2px dashed var(--line);border-radius:16px;padding:12px;background:var(--panel2);transition:border-color .25s}
+.glyph-zone.active{border:2.5px solid var(--gold);box-shadow:0 0 0 4px rgba(245,166,35,.18)}
+.glyph-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:16px}
+.glyph-head .diff{font-size:13.5px;color:var(--muted)}
+.glyph-head .diff b{color:var(--warn)}
+.glyph-time{height:10px;border-radius:99px;background:var(--panel);border:1.5px solid var(--line);overflow:hidden;margin-top:8px}
+.glyph-time>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--red))}
+#glyphCanvas{width:min(300px,100%);aspect-ratio:1;display:block;margin:10px auto 4px;touch-action:none;border-radius:14px;background:var(--panel);border:1.5px solid var(--line)}
+.glyph-zone .hint{text-align:center;margin:6px 0 0}
 .spin-rows{margin-top:12px;display:grid;gap:8px}
 .spin-row{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:10px;font-weight:900;font-size:14px}
 .spin-row .bar{margin:0}
@@ -297,7 +306,7 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
   <div class="sound-bar" aria-label="音效設定">
     <span class="sound-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音效</span>
     <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">開</button>
-    <label class="sound-vol">音量 <input id="soundVolume" type="range" min="0" max="100" value="65" aria-label="音效音量"></label>
+    <label class="sound-vol">音量 <input id="soundVolume" type="range" min="0" max="100" value="45" aria-label="音效音量"></label>
   </div>
 
   <!-- ======== 選角色 ======== -->
@@ -383,7 +392,7 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">點選三顆，順序就是第 1、2、3 場上場的順序。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火）；撞牆會反彈回場內。只有碰到外圈加速器、從外往內極限衝擊撞到對手，才能把對手打飛出場！</p>
+        <p class="hint">點選三顆，順序就是第 1、2、3 場上場的順序。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火）；撞牆會反彈回場內。只有碰到外圈加速器、從外往內極限衝擊撞到對手，才能把對手打飛出場！戰鬥中手機會出現「浮紋」，照著路徑描完就能依屬性放出絕招，困難浮紋絕招更強。</p>
         <div class="top-grid" id="topGrid"></div>
         <button class="btn big-action" id="btnReady" type="button" disabled>選滿三顆才能準備</button>
         <p class="hint" id="pickStatus" style="margin:10px 0 0;text-align:center"></p>
@@ -413,6 +422,12 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
             <p class="hint" style="text-align:center;margin:10px 0 0">剋到對方屬性＝大傷害<br>被對方剋＝會被擋下</p>
           </div>
           <canvas id="miniArena" width="300" height="300" aria-label="戰況小地圖"></canvas>
+        </div>
+        <div class="glyph-zone" id="glyphZone">
+          <div class="glyph-head"><span>浮紋絕招</span><span class="diff" id="glyphDiff"></span></div>
+          <div class="glyph-time"><i id="glyphTimeFill"></i></div>
+          <canvas id="glyphCanvas" width="320" height="320" aria-label="浮紋描畫區"></canvas>
+          <p class="hint" id="glyphStatus">戰鬥中浮紋會隨機出現，照著路徑描完就能放絕招！</p>
         </div>
         <div class="spin-rows">
           <div class="spin-row"><span style="color:var(--blue)">藍方血條</span><div class="bar hp"><i id="hpBlue" style="width:100%"></i></div></div>
@@ -479,6 +494,48 @@ var TOPS = [
   {id:"putao",  name:"葡萄", attr:"暗", color:"#8e5bb5", atk:83, spin:74, spd:78, kind:"clone",     kindName:"分身型・一發射變五顆"},
   {id:"taotao", name:"桃桃", attr:"花", color:"#ffb3c8", atk:74, spin:86, spd:80, kind:"transform", kindName:"變身型・一發射變大"}
 ];
+/* 浮紋圖案：座標 0~100，依序描畫；diff 0簡單 1中等 2困難 */
+function glyphArc(cx,cy,r,a0,a1,n){ var p=[]; for(var i=0;i<=n;i++){ var a=a0+(a1-a0)*i/n; p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]); } return p; }
+function glyphWave(y,amp,cycles,n){ var p=[]; for(var i=0;i<=n;i++){ var x=12+76*i/n; p.push([x,y+Math.sin(i/n*cycles*6.283)*amp]); } return p; }
+function glyphSpiral(n){ var p=[]; for(var i=0;i<=n;i++){ var t=i/n,a=t*6.283*2.2,r=6+t*36; p.push([50+Math.cos(a)*r,50+Math.sin(a)*r]); } return p; }
+function glyphEight(n){ var p=[]; for(var i=0;i<=n;i++){ var t=i/n*6.283; p.push([50+Math.sin(t)*34,50+Math.sin(t)*Math.cos(t)*52]); } return p; }
+function glyphFlower(n){ var p=[]; for(var i=0;i<=n;i++){ var t=i/n*6.283,r=16+Math.abs(Math.sin(t*2.5))*26; p.push([50+Math.cos(t)*r,50+Math.sin(t)*r]); } return p; }
+var GLYPHS=[
+ {name:"谷紋",diff:0,pts:[[20,25],[50,78],[80,25]]},
+ {name:"山紋",diff:0,pts:[[20,78],[50,22],[80,78]]},
+ {name:"折紋",diff:0,pts:[[15,35],[38,65],[62,35],[85,65]]},
+ {name:"鉤紋",diff:0,pts:[[30,15],[30,75],[78,75]]},
+ {name:"杯紋",diff:0,pts:[[25,18],[25,58],[38,80],[62,80],[75,58],[75,18]]},
+ {name:"三角紋",diff:0,pts:[[50,18],[82,78],[18,78],[50,18]]},
+ {name:"菱紋",diff:0,pts:[[50,15],[82,50],[50,85],[18,50],[50,15]]},
+ {name:"波紋",diff:0,pts:glyphWave(50,20,1.5,24)},
+ {name:"階紋",diff:0,pts:[[18,78],[18,50],[50,50],[50,22],[82,22]]},
+ {name:"閃電紋",diff:1,pts:[[58,12],[34,48],[52,48],[38,88]]},
+ {name:"回紋",diff:1,pts:[[20,20],[80,20],[80,80],[20,80],[20,38],[62,38],[62,62],[38,62]]},
+ {name:"星紋",diff:1,pts:[[50,12],[62,38],[90,38],[67,55],[76,84],[50,66],[24,84],[33,55],[10,38],[38,38],[50,12]]},
+ {name:"心紋",diff:1,pts:[[50,82],[24,56],[18,36],[30,20],[46,24],[50,36],[54,24],[70,20],[82,36],[76,56],[50,82]]},
+ {name:"蛇紋",diff:1,pts:[[70,14],[38,26],[30,44],[62,56],[70,72],[40,86]]},
+ {name:"旗紋",diff:1,pts:[[32,88],[32,14],[62,14],[78,32],[62,50],[32,50],[72,86]]},
+ {name:"蝶紋",diff:1,pts:[[18,22],[82,78],[82,22],[18,78],[18,22]]},
+ {name:"月紋",diff:1,pts:glyphArc(50,50,36,-1.2,3.6,26)},
+ {name:"峰紋",diff:1,pts:[[15,80],[15,25],[50,60],[85,25],[85,80]]},
+ {name:"渦紋",diff:2,pts:glyphSpiral(40)},
+ {name:"∞紋",diff:2,pts:glyphEight(40)},
+ {name:"鋸紋",diff:2,pts:[[12,28],[25,64],[38,28],[51,64],[64,28],[77,64],[90,32]]},
+ {name:"冠紋",diff:2,pts:[[15,80],[15,35],[35,58],[50,24],[65,58],[85,35],[85,80],[15,80]]},
+ {name:"鑰紋",diff:2,pts:[[25,18],[75,18],[75,44],[40,44],[40,68],[75,68],[75,88],[25,88]]},
+ {name:"花紋",diff:2,pts:glyphFlower(44)},
+ {name:"雷紋",diff:2,pts:[[64,10],[36,42],[55,42],[30,70],[49,70],[40,90]]},
+ {name:"迷宮紋",diff:2,pts:[[15,15],[85,15],[85,85],[30,85],[30,35],[65,35],[65,65],[45,65]]},
+ {name:"浪紋",diff:2,pts:glyphWave(50,24,3,36)}
+];
+var GLYPH_DIFF=["簡單","中等","困難"];
+var ULT={
+ "水":{name:"潮汐衝擊波"},"火":{name:"烈焰爆發"},"熔岩":{name:"熔岩震盪"},
+ "草":{name:"生命回復"},"木":{name:"巨木護盾"},"雷":{name:"雷霆連射"},
+ "風":{name:"疾風加速"},"花":{name:"花瓣分身"},"心":{name:"愛心守護"},
+ "暗":{name:"暗影侵蝕"},"金":{name:"黃金變身"}
+};
 function topById(id){ for(var i=0;i<TOPS.length;i++) if(TOPS[i].id===id) return TOPS[i]; return TOPS[0]; }
 function beats(a,b){ var t=ATTRS[a]; return !!t && t.beats.indexOf(b)>=0; }
 function $(id){ return document.getElementById(id); }
@@ -493,14 +550,14 @@ function toast(msg){
 
 /* ================= 音效：Web Audio 即時合成（無音檔、無 CDN） =================
    平板播戰鬥音效；手機播自己的操作回饋＋震動。第一次點擊/觸碰解鎖音訊。 */
-var Sound={ctx:null,master:null,noiseBuf:null,enabled:true,volume:0.65,voices:0,last:{},ambient:null,pendingJoin:null};
+var Sound={ctx:null,master:null,noiseBuf:null,enabled:true,volume:0.45,voices:0,last:{},ambient:null,pendingJoin:null};
 var ATTR_SOUND={
-  "水":{f:620,type:"sine",glide:0.55},"火":{f:210,type:"sawtooth",glide:1.5},
-  "熔岩":{f:130,type:"square",glide:0.8},"草":{f:520,type:"triangle",glide:1.25},
-  "木":{f:330,type:"triangle",glide:0.7},"雷":{f:880,type:"square",glide:1.8},
-  "風":{f:740,type:"sine",glide:1.6},"花":{f:880,type:"sine",glide:1.2},
-  "心":{f:660,type:"sine",glide:1.1},"暗":{f:180,type:"sawtooth",glide:0.6},
-  "金":{f:990,type:"triangle",glide:1.35}
+  "水":{f:523,type:"sine",glide:0.6},"火":{f:196,type:"triangle",glide:1.4},
+  "熔岩":{f:123,type:"triangle",glide:0.85},"草":{f:466,type:"triangle",glide:1.2},
+  "木":{f:294,type:"triangle",glide:0.75},"雷":{f:659,type:"triangle",glide:1.5},
+  "風":{f:622,type:"sine",glide:1.45},"花":{f:740,type:"sine",glide:1.15},
+  "心":{f:587,type:"sine",glide:1.08},"暗":{f:165,type:"sine",glide:0.65},
+  "金":{f:784,type:"triangle",glide:1.25}
 };
 function audioUnlock(){
   var AC=window.AudioContext||window.webkitAudioContext;
@@ -513,8 +570,10 @@ function audioUnlock(){
       comp.attack.value=0.003; comp.release.value=0.18;
       comp.connect(Sound.ctx.destination);
       Sound.master=Sound.ctx.createGain();
-      Sound.master.gain.value=Sound.enabled?Sound.volume*0.85:0;
-      Sound.master.connect(comp);
+      Sound.master.gain.value=Sound.enabled?Sound.volume*0.7:0;
+      var warm=Sound.ctx.createBiquadFilter(); warm.type="lowpass";
+      warm.frequency.value=3400; warm.Q.value=0.4;
+      Sound.master.connect(warm); warm.connect(comp);
       var len=Sound.ctx.sampleRate*1.2, buf=Sound.ctx.createBuffer(1,len,Sound.ctx.sampleRate), d=buf.getChannelData(0);
       for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
       Sound.noiseBuf=buf;
@@ -544,9 +603,9 @@ function tone(o){
   osc.frequency.setValueAtTime(Math.max(30,o.f||440),t);
   if(o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(30,o.f2),t+dur);
   if(o.detune) osc.detune.value=o.detune;
-  var peak=Math.min(0.5,o.gain==null?0.15:o.gain);
+  var peak=Math.min(0.32,o.gain==null?0.12:o.gain);
   g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(peak,t+(o.attack||0.008));
+  g.gain.exponentialRampToValueAtTime(peak,t+(o.attack||0.016));
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   osc.connect(g); g.connect(Sound.master);
   Sound.voices++; osc.onended=function(){Sound.voices=Math.max(0,Sound.voices-1);};
@@ -561,9 +620,9 @@ function noiseSfx(o){
   flt.frequency.setValueAtTime(o.f||1000,t);
   if(o.f2) flt.frequency.exponentialRampToValueAtTime(Math.max(40,o.f2),t+dur);
   flt.Q.value=o.q||0.9;
-  var g=ctx.createGain(),peak=Math.min(0.45,o.gain==null?0.12:o.gain);
+  var g=ctx.createGain(),peak=Math.min(0.28,o.gain==null?0.09:o.gain);
   g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(peak,t+(o.attack||0.01));
+  g.gain.exponentialRampToValueAtTime(peak,t+(o.attack||0.018));
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   src.connect(flt); flt.connect(g); g.connect(Sound.master);
   Sound.voices++; src.onended=function(){Sound.voices=Math.max(0,Sound.voices-1);};
@@ -576,92 +635,107 @@ function sfx(name,o){
   o=o||{}; var k=clamp(o.intensity==null?0.5:o.intensity,0,1);
   var at=ATTR_SOUND[o.attr]||{f:660,type:"sine",glide:1.2};
   switch(name){
-    case "click": tone({f:660,f2:520,type:"square",gain:0.05,dur:0.06,key:"click",throttle:40}); break;
-    case "pick": notes([620,880],"triangle",0.13,0.07,0.16); break;
-    case "unpick": tone({f:540,f2:340,type:"triangle",gain:0.11,dur:0.14,key:"unpick"}); break;
-    case "ready": notes([523,659,784],"triangle",0.15,0.1,0.24); break;
+    case "click": tone({f:523,f2:440,type:"triangle",gain:0.04,dur:0.06,key:"click",throttle:40}); break;
+    case "pick": notes([523,740],"triangle",0.1,0.07,0.16); break;
+    case "unpick": tone({f:466,f2:330,type:"triangle",gain:0.09,dur:0.14,key:"unpick"}); break;
+    case "ready": notes([523,659,784],"triangle",0.12,0.1,0.24); break;
     case "join":
-      notes(o.side==="red"?[392,587,784]:[523,784,1046],"sine",0.15,0.1,0.3);
-      tone({f:1568,type:"sine",gain:0.05,dur:0.35,delay:0.2,key:"joinShine"}); break;
-    case "error": tone({f:180,f2:130,type:"square",gain:0.09,dur:0.22,key:"error",throttle:250}); break;
-    case "count": tone({f:440,type:"sine",gain:0.2,dur:0.16,key:"count",throttle:200}); break;
+      notes(o.side==="red"?[392,587,784]:[523,659,880],"sine",0.12,0.1,0.3);
+      tone({f:1175,type:"sine",gain:0.035,dur:0.35,delay:0.2,key:"joinShine"}); break;
+    case "error": tone({f:196,f2:147,type:"triangle",gain:0.08,dur:0.22,key:"error",throttle:250}); break;
+    case "count": tone({f:392,type:"sine",gain:0.16,dur:0.16,key:"count",throttle:200}); break;
     case "go":
-      tone({f:880,type:"sine",gain:0.22,dur:0.4,key:"go"});
-      noiseSfx({f:500,f2:2600,gain:0.1,dur:0.35,key:"goWhoosh"}); break;
+      tone({f:784,type:"sine",gain:0.18,dur:0.4,key:"go"});
+      noiseSfx({f:420,f2:1600,gain:0.07,dur:0.35,key:"goWhoosh"}); break;
     case "launch": {
       var pw=clamp(o.power==null?0.7:o.power,0.15,1);
-      noiseSfx({f:350,f2:1800+pw*1600,gain:0.1+pw*0.12,dur:0.4,key:"launchWhoosh"});
-      tone({f:170,f2:420+pw*420,type:"sawtooth",gain:0.06+pw*0.06,dur:0.38,key:"launchTone"}); break; }
+      noiseSfx({f:300,f2:1100+pw*900,gain:0.07+pw*0.08,dur:0.4,key:"launchWhoosh"});
+      tone({f:147,f2:330+pw*300,type:"triangle",gain:0.05+pw*0.045,dur:0.38,key:"launchTone"}); break; }
     case "rip": {
       var sp=clamp(o.speed||0,0,1);
-      tone({f:480+sp*950,type:"square",gain:0.025+sp*0.035,dur:0.045,key:"rip",throttle:42});
-      noiseSfx({f:1400+sp*2200,filter:"highpass",gain:0.02+sp*0.03,dur:0.05,key:"ripNoise",throttle:42}); break; }
+      tone({f:330+sp*480,type:"triangle",gain:0.02+sp*0.028,dur:0.045,key:"rip",throttle:42});
+      noiseSfx({f:800+sp*1100,gain:0.012+sp*0.02,dur:0.05,key:"ripNoise",throttle:42}); break; }
     case "hit":
-      tone({f:820+k*650,f2:520+k*300,type:"triangle",gain:0.08+k*0.13,dur:0.11,key:"hit",throttle:70});
-      noiseSfx({f:1800+k*1600,gain:0.04+k*0.07,dur:0.08,key:"hitNoise",throttle:70}); break;
+      tone({f:587+k*392,f2:392+k*196,type:"triangle",gain:0.06+k*0.1,dur:0.11,key:"hit",throttle:70});
+      noiseSfx({f:1000+k*800,gain:0.025+k*0.045,dur:0.08,key:"hitNoise",throttle:70}); break;
     case "heavy":
-      tone({f:110,f2:46,type:"sine",gain:0.3,dur:0.3,key:"heavyThump",throttle:110});
-      tone({f:640,f2:300,type:"square",gain:0.1,dur:0.18,key:"heavyClang",throttle:110});
-      noiseSfx({f:900,f2:220,filter:"lowpass",gain:0.16,dur:0.24,key:"heavyNoise",throttle:110}); break;
+      tone({f:110,f2:46,type:"sine",gain:0.24,dur:0.3,key:"heavyThump",throttle:110});
+      tone({f:466,f2:262,type:"triangle",gain:0.08,dur:0.18,key:"heavyClang",throttle:110});
+      noiseSfx({f:700,f2:200,filter:"lowpass",gain:0.12,dur:0.24,key:"heavyNoise",throttle:110}); break;
     case "selfHit":
       tone({f:330,f2:230,type:"triangle",gain:0.06+k*0.05,dur:0.1,key:"selfHit",throttle:90});
       noiseSfx({f:700,gain:0.03,dur:0.07,key:"selfNoise",throttle:90}); break;
     case "counter":
-      tone({f:at.f,f2:at.f*at.glide*1.5,type:at.type,gain:0.16,dur:0.28,key:"counterTone",throttle:120});
-      tone({f:130,f2:52,type:"sine",gain:0.26,dur:0.3,key:"counterThump",throttle:120});
-      noiseSfx({f:2400,f2:700,gain:0.12,dur:0.22,key:"counterNoise",throttle:120});
-      notes([at.f*1.5,at.f*2],"sine",0.07,0.07,0.18); break;
+      tone({f:at.f,f2:at.f*at.glide*1.35,type:at.type,gain:0.13,dur:0.28,key:"counterTone",throttle:120});
+      tone({f:130,f2:52,type:"sine",gain:0.21,dur:0.3,key:"counterThump",throttle:120});
+      noiseSfx({f:1400,f2:550,gain:0.08,dur:0.22,key:"counterNoise",throttle:120});
+      notes([at.f*1.5,at.f*1.8],"sine",0.05,0.07,0.18); break;
     case "wall":
       tone({f:170,f2:72,type:"sine",gain:0.1+k*0.14,dur:0.2,key:"wall",throttle:130});
       noiseSfx({f:520,f2:180,filter:"lowpass",gain:0.05+k*0.07,dur:0.16,key:"wallNoise",throttle:130}); break;
     case "clone":
-      [523,659,784,988,1175].forEach(function(f,i){
-        tone({f:f,f2:f*1.18,type:"sine",gain:0.12,dur:0.2,delay:i*0.07,key:"clone"+i}); }); break;
+      [440,554,659,784,880].forEach(function(f,i){
+        tone({f:f,f2:f*1.12,type:"sine",gain:0.1,dur:0.2,delay:i*0.07,key:"clone"+i}); }); break;
     case "transform":
-      tone({f:140,f2:620,type:"sawtooth",gain:0.1,dur:0.55,key:"transformRise"});
+      tone({f:131,f2:494,type:"triangle",gain:0.09,dur:0.55,key:"transformRise"});
       notes([392,523,659],"triangle",0.13,0.13,0.4);
-      noiseSfx({f:300,f2:1800,gain:0.08,dur:0.5,key:"transformWhoosh"}); break;
+      noiseSfx({f:280,f2:1200,gain:0.06,dur:0.5,key:"transformWhoosh"}); break;
     case "accel":
-      tone({f:480,f2:1560,type:"triangle",gain:0.16,dur:0.5,key:"accelSiren",throttle:300});
-      noiseSfx({f:600,f2:3200,gain:0.12,dur:0.5,key:"accelWhoosh",throttle:300}); break;
+      tone({f:392,f2:1046,type:"triangle",gain:0.13,dur:0.5,key:"accelSiren",throttle:300});
+      noiseSfx({f:500,f2:1900,gain:0.08,dur:0.5,key:"accelWhoosh",throttle:300}); break;
     case "extreme":
-      tone({f:120,f2:40,type:"sine",gain:0.34,dur:0.45,key:"extremeBoom",throttle:250});
-      tone({f:1500,f2:420,type:"sine",gain:0.13,dur:0.55,delay:0.05,key:"extremeWhistle",throttle:250});
-      noiseSfx({f:2600,f2:300,gain:0.16,dur:0.45,key:"extremeNoise",throttle:250}); break;
+      tone({f:120,f2:40,type:"sine",gain:0.27,dur:0.45,key:"extremeBoom",throttle:250});
+      tone({f:1046,f2:392,type:"sine",gain:0.1,dur:0.55,delay:0.05,key:"extremeWhistle",throttle:250});
+      noiseSfx({f:1500,f2:280,gain:0.11,dur:0.45,key:"extremeNoise",throttle:250}); break;
     case "orb": {
-      tone({f:at.f,f2:at.f*at.glide,type:at.type,gain:0.15,dur:0.34,key:"orbTone",throttle:120});
-      if(o.attr==="雷") noiseSfx({f:4200,filter:"highpass",gain:0.1,dur:0.22,key:"orbZap",throttle:120});
-      else if(o.attr==="火"||o.attr==="熔岩") noiseSfx({f:700,f2:240,filter:"lowpass",gain:0.13,dur:0.34,key:"orbFire",throttle:120});
-      else if(o.attr==="水") tone({f:900,f2:420,type:"sine",gain:0.1,dur:0.3,delay:0.06,key:"orbBubble"});
-      else if(o.attr==="風") noiseSfx({f:500,f2:2400,gain:0.1,dur:0.38,key:"orbWind",throttle:120});
-      else if(o.attr==="金") notes([1318,1760,2217],"triangle",0.07,0.05,0.28);
-      else if(o.attr==="暗") tone({f:at.f,f2:at.f*0.6,type:"sawtooth",gain:0.1,dur:0.4,detune:28,key:"orbDark"});
-      else if(o.attr==="心"){ tone({f:520,type:"sine",gain:0.14,dur:0.14,delay:0.13,key:"orbHeart"}); }
-      else noiseSfx({f:1200,f2:2000,gain:0.05,dur:0.28,key:"orbAir",throttle:120});
+      tone({f:at.f,f2:at.f*at.glide,type:at.type,gain:0.12,dur:0.34,key:"orbTone",throttle:120});
+      if(o.attr==="雷") noiseSfx({f:1800,gain:0.06,dur:0.22,key:"orbZap",throttle:120});
+      else if(o.attr==="火"||o.attr==="熔岩") noiseSfx({f:600,f2:220,filter:"lowpass",gain:0.1,dur:0.34,key:"orbFire",throttle:120});
+      else if(o.attr==="水") tone({f:740,f2:392,type:"sine",gain:0.08,dur:0.3,delay:0.06,key:"orbBubble"});
+      else if(o.attr==="風") noiseSfx({f:450,f2:1500,gain:0.07,dur:0.38,key:"orbWind",throttle:120});
+      else if(o.attr==="金") notes([1046,1318,1568],"triangle",0.055,0.05,0.28);
+      else if(o.attr==="暗") tone({f:at.f,f2:at.f*0.6,type:"sine",gain:0.09,dur:0.4,detune:18,key:"orbDark"});
+      else if(o.attr==="心"){ tone({f:494,type:"sine",gain:0.11,dur:0.14,delay:0.13,key:"orbHeart"}); }
+      else noiseSfx({f:900,f2:1400,gain:0.04,dur:0.28,key:"orbAir",throttle:120});
       break; }
     case "orbHit":
       if(o.counter){ sfx("counter",{attr:o.attr,intensity:0.9}); }
       else{
-        tone({f:at.f,f2:at.f*0.7,type:at.type,gain:0.16,dur:0.24,key:"orbHitTone",throttle:120});
-        tone({f:120,f2:55,type:"sine",gain:0.2,dur:0.24,key:"orbHitThump",throttle:120});
-        noiseSfx({f:1500,f2:500,gain:0.09,dur:0.18,key:"orbHitNoise",throttle:120});
+        tone({f:at.f,f2:at.f*0.72,type:at.type,gain:0.13,dur:0.24,key:"orbHitTone",throttle:120});
+        tone({f:120,f2:55,type:"sine",gain:0.16,dur:0.24,key:"orbHitThump",throttle:120});
+        noiseSfx({f:950,f2:420,gain:0.06,dur:0.18,key:"orbHitNoise",throttle:120});
       } break;
     case "orbBlock":
-      tone({f:1560,f2:1180,type:"square",gain:0.09,dur:0.2,key:"orbBlockClang",throttle:150});
-      tone({f:760,f2:420,type:"triangle",gain:0.12,dur:0.26,delay:0.03,key:"orbBlockTone",throttle:150});
-      noiseSfx({f:3000,filter:"highpass",gain:0.05,dur:0.14,key:"orbBlockNoise",throttle:150}); break;
+      tone({f:880,f2:659,type:"triangle",gain:0.07,dur:0.2,key:"orbBlockClang",throttle:150});
+      tone({f:587,f2:392,type:"triangle",gain:0.1,dur:0.26,delay:0.03,key:"orbBlockTone",throttle:150});
+      noiseSfx({f:1400,gain:0.035,dur:0.14,key:"orbBlockNoise",throttle:150}); break;
     case "low":
-      tone({f:980,type:"square",gain:0.06,dur:0.11,key:"low1",throttle:400});
-      tone({f:980,type:"square",gain:0.06,dur:0.11,delay:0.17,key:"low2",throttle:400}); break;
+      tone({f:587,type:"sine",gain:0.07,dur:0.14,key:"low1",throttle:400});
+      tone({f:523,type:"sine",gain:0.07,dur:0.16,delay:0.2,key:"low2",throttle:400}); break;
     case "retire":
-      tone({f:440,f2:66,type:"sawtooth",gain:0.09,dur:0.75,key:"retire",throttle:260});
-      noiseSfx({f:900,f2:160,gain:0.05,dur:0.6,key:"retireNoise",throttle:260}); break;
-    case "roundWin": notes([523,659,784,1046],"triangle",0.16,0.12,0.34); break;
+      tone({f:392,f2:73,type:"triangle",gain:0.08,dur:0.75,key:"retire",throttle:260});
+      noiseSfx({f:650,f2:150,gain:0.04,dur:0.6,key:"retireNoise",throttle:260}); break;
+    case "roundWin": notes([523,659,784,1046],"triangle",0.13,0.12,0.34); break;
     case "champion":
-      notes([523,659,784,1046,784,1046,1318],"triangle",0.17,0.14,0.42);
-      notes([1568,2093,2637],"sine",0.07,0.09,0.4); break;
-    case "lose": notes([392,330,262,196],"triangle",0.14,0.17,0.36); break;
+      notes([523,659,784,1046,784,1046,1175],"triangle",0.14,0.14,0.42);
+      notes([1175,1568,1760],"sine",0.05,0.09,0.4); break;
+    case "lose": notes([392,330,262,196],"triangle",0.11,0.17,0.36); break;
     case "draw": notes([440,440],"sine",0.13,0.22,0.3); break;
+    case "glyphAppear":
+      notes([659,880],"sine",0.1,0.09,0.26);
+      tone({f:1175,type:"sine",gain:0.04,dur:0.3,delay:0.16,key:"glyphShine"}); break;
+    case "glyphTick":
+      tone({f:523+k*440,type:"sine",gain:0.055,dur:0.1,key:"glyphTick",throttle:70}); break;
+    case "glyphFail":
+      tone({f:392,f2:262,type:"triangle",gain:0.09,dur:0.32,key:"glyphFail"});
+      noiseSfx({f:500,f2:220,filter:"lowpass",gain:0.04,dur:0.28,key:"glyphFailN"}); break;
+    case "ult": {
+      var df=clamp(o.diff==null?1:o.diff,0,2);
+      tone({f:at.f,f2:at.f*at.glide,type:at.type,gain:0.14,dur:0.45,key:"ultTone",throttle:200});
+      notes([at.f*1.25,at.f*1.5,at.f*(df===2?2:1.75)],"triangle",0.1,0.09,0.34);
+      tone({f:98,f2:49,type:"sine",gain:0.16+df*0.05,dur:0.5,key:"ultBoom",throttle:200});
+      noiseSfx({f:700,f2:1800,gain:0.05+df*0.02,dur:0.42,key:"ultWhoosh",throttle:200});
+      break; }
   }
 }
 function vibrateFor(name,o){
@@ -677,6 +751,8 @@ function vibrateFor(name,o){
   else if(name==="retire") pat=mine?90:25;
   else if(name==="low"&&mine) pat=[40,45,40];
   else if(name==="accel") pat=35;
+  else if(name==="glyphAppear") pat=[35,40,35];
+  else if(name==="ult") pat=o.side&&mine?[70,40,110]:45;
   else if(name==="roundWin"||name==="champion") pat=[45,55,45,55,90];
   else if(name==="lose") pat=140;
   if(pat) try{navigator.vibrate(pat);}catch(e){}
@@ -687,28 +763,28 @@ function startSpinAmbient(){
   if(!Sound.ctx||Sound.ambient) return;
   try{
     var ctx=Sound.ctx,g=ctx.createGain(); g.gain.value=0;
-    var flt=ctx.createBiquadFilter(); flt.type="lowpass"; flt.frequency.value=420;
-    var o1=ctx.createOscillator(); o1.type="sawtooth"; o1.frequency.value=72;
-    var o2=ctx.createOscillator(); o2.type="triangle"; o2.frequency.value=145;
+    var flt=ctx.createBiquadFilter(); flt.type="lowpass"; flt.frequency.value=320;
+    var o1=ctx.createOscillator(); o1.type="triangle"; o1.frequency.value=65;
+    var o2=ctx.createOscillator(); o2.type="sine"; o2.frequency.value=131;
     var g2=ctx.createGain(); g2.gain.value=0.5;
     var ns=ctx.createBufferSource(); ns.buffer=Sound.noiseBuf; ns.loop=true;
-    var nf=ctx.createBiquadFilter(); nf.type="bandpass"; nf.frequency.value=950; nf.Q.value=2.2;
-    var ng=ctx.createGain(); ng.gain.value=0.16;
+    var nf=ctx.createBiquadFilter(); nf.type="bandpass"; nf.frequency.value=620; nf.Q.value=1.2;
+    var ng=ctx.createGain(); ng.gain.value=0.07;
     o1.connect(flt); o2.connect(g2); g2.connect(flt); ns.connect(nf); nf.connect(ng); ng.connect(flt);
     flt.connect(g); g.connect(Sound.master);
     o1.start(); o2.start(); ns.start();
-    g.gain.linearRampToValueAtTime(0.026,ctx.currentTime+0.5);
+    g.gain.linearRampToValueAtTime(0.016,ctx.currentTime+0.5);
     Sound.ambient={g:g,flt:flt,o1:o1,o2:o2,nf:nf,nodes:[o1,o2,ns]};
   }catch(e){}
 }
 function updateSpinAmbient(level){
   var a=Sound.ambient; if(!a||!Sound.ctx) return;
   var t=Sound.ctx.currentTime,lv=clamp(level||0,0,1);
-  a.o1.frequency.setTargetAtTime(52+lv*58,t,0.12);
-  a.o2.frequency.setTargetAtTime(105+lv*118,t,0.12);
-  a.flt.frequency.setTargetAtTime(280+lv*560,t,0.12);
-  a.nf.frequency.setTargetAtTime(650+lv*850,t,0.12);
-  a.g.gain.setTargetAtTime(0.01+lv*0.024,t,0.15);
+  a.o1.frequency.setTargetAtTime(49+lv*44,t,0.12);
+  a.o2.frequency.setTargetAtTime(98+lv*88,t,0.12);
+  a.flt.frequency.setTargetAtTime(220+lv*340,t,0.12);
+  a.nf.frequency.setTargetAtTime(460+lv*480,t,0.12);
+  a.g.gain.setTargetAtTime(0.006+lv*0.014,t,0.15);
 }
 function stopSpinAmbient(){
   var a=Sound.ambient; if(!a) return; Sound.ambient=null;
@@ -734,7 +810,7 @@ function applySoundUi(){
   btn.textContent=Sound.enabled?"開":"關";
   btn.setAttribute("aria-pressed",Sound.enabled?"true":"false");
   if(Sound.master&&Sound.ctx)
-    Sound.master.gain.setTargetAtTime(Sound.enabled?Sound.volume*0.85:0,Sound.ctx.currentTime,0.03);
+    Sound.master.gain.setTargetAtTime(Sound.enabled?Sound.volume*0.7:0,Sound.ctx.currentTime,0.03);
 }
 $("soundToggle").addEventListener("click",function(){
   audioUnlock(); Sound.enabled=!Sound.enabled; applySoundUi();
@@ -915,6 +991,8 @@ function stateFor(side){
     current:{blue:currentTopId("blue"), red:currentTopId("red")},
     picks:{blue:S.players.blue.picks.slice(), red:S.players.red.picks.slice()},
     orbCdMs:Math.max(0, S.players[side].orbReadyAt-now),
+    glyph:glyphStateFor(side,now),
+    oppGlyph:!!(S.glyphs&&S.glyphs[other(side)].active),
     entities:S.entities.map(function(e){return {side:e.side,x:e.x/360,y:e.y/360,r:e.r/360,out:e.out,dead:e.dead,hp:e.maxHp?clamp(e.hp/e.maxHp,0,1):1};}),
     spin:{blue:sideSpin("blue"), red:sideSpin("red")},
     hp:{blue:sideHp("blue"), red:sideHp("red")}
@@ -960,6 +1038,12 @@ function hostHandle(side, data){
   else if(data.t==="orb" && S.phase==="battle"){
     fireOrb(side);
   }
+  else if(data.t==="glyphDone" && S.phase==="battle"){
+    glyphResolve(side,data.id,true);
+  }
+  else if(data.t==="glyphFail" && S.phase==="battle"){
+    glyphResolve(side,data.id,false);
+  }
   else if(data.t==="rematch"){
     resetMatch(false);
     setBanner("再來一場！","重新選三顆陀螺");
@@ -993,7 +1077,7 @@ function resetMatch(first){
   stopSpinAmbient();
   clearTimers();
   S.phase="lobby"; S.round=1; S.wins={blue:0,red:0};
-  S.entities=[]; S.orbs=[]; S.effects=[];
+  S.entities=[]; S.orbs=[]; S.effects=[]; S.glyphs=null;
   if(!first) S.matchId++;
   ["blue","red"].forEach(function(side){
     var p=S.players[side];
@@ -1042,6 +1126,9 @@ function nextRoundOrEnd(){
 var R=330;
 function startBattle(){
   S.phase="battle"; S.battleStartAt=Date.now(); S.lastLow={blue:0,red:0};
+  var gNow=Date.now();
+  S.glyphs={blue:{active:null,nextAt:gNow+5500+Math.random()*3500},
+            red:{active:null,nextAt:gNow+7000+Math.random()*3500}};
   S.entities=[]; S.orbs=[]; S.effects=[]; S.pairCd={};
   ["blue","red"].forEach(function(side){
     var top=topById(currentTopId(side));
@@ -1090,8 +1177,9 @@ function startBattle(){
     }, 3400);
   }
 }
-function addEffect(x,y,text,color){
-  S.effects.push({x:x,y:y,text:text,color:color,until:Date.now()+1100,born:Date.now()});
+function addEffect(x,y,text,color,dur){
+  dur=dur||1100;
+  S.effects.push({x:x,y:y,text:text,color:color,until:Date.now()+dur,born:Date.now(),dur:dur});
 }
 function fireOrb(side){
   var now=Date.now();
@@ -1099,11 +1187,141 @@ function fireOrb(side){
   var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
   var foes=S.entities.filter(function(e){return e.side!==side&&!e.out&&!e.dead;});
   if(!mine.length||!foes.length) return;
-  var src=mine[0], top=topById(src.topId);
   S.players[side].orbReadyAt=now+ORB_CD_MS;
-  var dx=foes[0].x-src.x, dy=foes[0].y-src.y, d=Math.hypot(dx,dy)||1;
-  S.orbs.push({side:side,attr:top.attr,x:src.x,y:src.y,vx:dx/d*380,vy:dy/d*380,until:now+4200});
+  spawnOrb(side);
+  var top=topById(mine[0].topId);
   if(!(S.mode==="local"&&side==="blue")) sfx("orb",{attr:top.attr});
+  broadcastState();
+}
+function spawnOrb(side){
+  var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
+  var foes=S.entities.filter(function(e){return e.side!==side&&!e.out&&!e.dead;});
+  if(!mine.length||!foes.length) return false;
+  var src=mine[0], top=topById(src.topId);
+  var dx=foes[0].x-src.x, dy=foes[0].y-src.y, d=Math.hypot(dx,dy)||1;
+  S.orbs.push({side:side,attr:top.attr,x:src.x,y:src.y,vx:dx/d*380,vy:dy/d*380,until:Date.now()+4200});
+  return true;
+}
+/* ================= 浮紋絕招（主機排程，藍紅各自獨立） ================= */
+function glyphStateFor(side,now){
+  if(!S.glyphs) return null;
+  var g=S.glyphs[side];
+  if(g.active) return {id:g.active.id,idx:g.active.idx,diff:g.active.diff,
+    remain:Math.max(0,g.active.until-now),total:g.active.total};
+  return {cd:Math.max(0,g.nextAt-now)};
+}
+function glyphNews(side,text){
+  if(S.players[side].joined&&!S.players[side].ai) deliver(side,{t:"news",text:text});
+}
+function glyphTick(now){
+  if(!S.glyphs) return;
+  ["blue","red"].forEach(function(side){
+    var g=S.glyphs[side];
+    if(g.active){
+      if(now>g.active.until) glyphResolve(side,g.active.id,false,"時間到了，浮紋消散了");
+    }else if(now>=g.nextAt && aliveCount(side)>0){
+      activateGlyph(side,now);
+    }
+  });
+}
+function activateGlyph(side,now){
+  var roll=Math.random(), diff=roll<0.45?0:(roll<0.8?1:2);
+  var pool=GLYPHS.map(function(g,i){return i;}).filter(function(i){return GLYPHS[i].diff===diff;});
+  var idx=pool[Math.floor(Math.random()*pool.length)];
+  var total=[9000,11000,13000][diff];
+  S.glyphSeq=(S.glyphSeq||0)+1;
+  S.glyphs[side].active={id:S.glyphSeq,idx:idx,diff:diff,until:now+total,total:total};
+  if(S.mode==="local"&&side==="blue") sfx("glyphAppear");
+  else sendSfx(side,"glyphAppear",{});
+  glyphNews(side,"浮紋出現！照著路徑描畫（"+GLYPH_DIFF[diff]+"）");
+  if(S.players[side].ai){
+    var gid=S.glyphSeq;
+    later(function(){
+      if(S.phase!=="battle"||!S.glyphs) return;
+      var a=S.glyphs[side].active;
+      if(!a||a.id!==gid) return;
+      var chance=[0.85,0.65,0.45][a.diff];
+      glyphResolve(side,gid,Math.random()<chance);
+    },2600+Math.random()*2600);
+  }
+  broadcastState();
+}
+function glyphResolve(side,id,success,why){
+  if(!S.glyphs) return;
+  var g=S.glyphs[side];
+  if(!g.active||g.active.id!==id) return;
+  var diff=g.active.diff;
+  g.active=null;
+  if(success&&S.phase==="battle"&&aliveCount(side)>0){
+    g.nextAt=Date.now()+11000+Math.random()*4000;
+    castUlt(side,diff);
+  }else{
+    g.nextAt=Date.now()+8000+Math.random()*3000;
+    if(S.mode==="local"&&side==="blue") sfx("glyphFail");
+    else sendSfx(side,"glyphFail",{});
+    glyphNews(side,why||"浮紋消散了，冷卻後會再出現");
+  }
+  broadcastState();
+}
+function castUlt(side,diff){
+  var scale=[0.7,1,1.5][diff], now=Date.now();
+  var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
+  var foes=S.entities.filter(function(e){return e.side!==side&&!e.out&&!e.dead;});
+  if(!mine.length) return;
+  var top=topById(mine[0].topId), attr=top.attr, ult=ULT[attr]||{name:"屬性爆發"};
+  var src=mine[0];
+  function heal(list,hp,spin){ list.forEach(function(e){
+    e.hp=Math.min(e.maxHp,e.hp+hp); e.spin=Math.min(100,e.spin+spin); }); }
+  if(attr==="水"){
+    foes.forEach(function(e){ var dx=e.x-src.x,dy=e.y-src.y,d=Math.hypot(dx,dy)||1;
+      e.vx+=dx/d*300*scale; e.vy+=dy/d*300*scale; applyDamage(e,8*scale,6*scale); });
+  }else if(attr==="火"){
+    foes.forEach(function(e){ applyDamage(e,15*scale,7*scale); });
+  }else if(attr==="熔岩"){
+    foes.forEach(function(e){ applyDamage(e,11*scale,12*scale); e.vx*=0.55; e.vy*=0.55; });
+  }else if(attr==="草"){
+    heal(mine,24*scale,16*scale);
+  }else if(attr==="木"){
+    mine.forEach(function(e){ e.shieldUntil=now+7000*scale; });
+    heal(mine,0,10*scale);
+  }else if(attr==="雷"){
+    var n=2+diff;
+    for(var i=0;i<n;i++) later(function(){ if(S.phase==="battle") spawnOrb(side); },i*280);
+  }else if(attr==="風"){
+    mine.forEach(function(e){ e.hasteUntil=now+5500*scale;
+      var d=Math.hypot(e.vx,e.vy)||1; e.vx+=e.vx/d*170*scale; e.vy+=e.vy/d*170*scale; });
+    heal(mine,0,12*scale);
+  }else if(attr==="花"){
+    var add=diff===2?2:1;
+    for(var j=0;j<add&&aliveCount(side)<6;j++){
+      var a2=Math.random()*6.283;
+      S.entities.push({id:S.nextEntId++,side:side,topId:top.id,
+        x:src.x+Math.cos(a2)*46,y:src.y+Math.sin(a2)*46,
+        vx:Math.cos(a2)*240,vy:Math.sin(a2)*240,r:17,
+        spin:Math.max(45,src.spin*0.8),hp:src.maxHp*0.45,maxHp:src.maxHp*0.45,
+        rot:Math.random()*6.28,out:false,dead:false,clone:true,transformed:false,
+        boost:0,accelCd:7,wallCd:0,power:src.power});
+    }
+    if(aliveCount(side)>=6) heal(mine,12*scale,8*scale);
+  }else if(attr==="心"){
+    heal(mine,15*scale,10*scale);
+    mine.forEach(function(e){ e.shieldUntil=now+4500*scale; });
+  }else if(attr==="暗"){
+    var drained=0;
+    foes.forEach(function(e){ applyDamage(e,10*scale,13*scale); drained+=8*scale; });
+    heal(mine,drained,6*scale);
+  }else if(attr==="金"){
+    mine.forEach(function(e){ if(!e.clone){ e.transformed=true;
+      e.r=Math.min(34,e.r+6); e.maxHp*=1.22; } });
+    heal(mine,20*scale,12*scale);
+  }
+  addEffect(src.x,src.y-10,"絕招・"+ult.name+"！",ATTRS[attr].color,1900);
+  setBanner(sideName(side)+"浮紋絕招・"+ult.name+"！",
+    top.name+"（"+attr+"屬性）"+GLYPH_DIFF[diff]+"浮紋完成");
+  hostSfx("ult",{attr:attr,diff:diff,side:side},"both");
+  glyphNews(side,"絕招成功："+ult.name+"！");
+  glyphNews(other(side),sideName(side)+"使出絕招・"+ult.name+"！");
+  checkRoundEnd();
   broadcastState();
 }
 /* 只有外圈加速器的極限衝擊（從外面打進來）能把對手打飛出場 */
@@ -1128,6 +1346,7 @@ function retire(ent, why){
 }
 function applyDamage(ent, hpDmg, spinDmg){
   if(ent.out||ent.dead) return;
+  if(ent.shieldUntil&&Date.now()<ent.shieldUntil){ hpDmg*=0.35; spinDmg*=0.35; }
   ent.hp-=hpDmg; ent.spin-=spinDmg;
   if(ent.hp<=0){ ent.hp=0; retire(ent,"血條耗盡"); }
   else if(ent.spin<=0){ ent.spin=0; retire(ent,"轉速耗盡"); }
@@ -1139,7 +1358,7 @@ function checkRoundEnd(){
   if(S.phase!=="battle") return;
   var b=aliveCount("blue"), r=aliveCount("red");
   if(b>0 && r>0) return;
-  S.phase="roundEnd"; stopSpinAmbient();
+  S.phase="roundEnd"; stopSpinAmbient(); S.glyphs=null;
   var winner = b>0 ? "blue" : (r>0 ? "red" : null);
   if(winner) S.wins[winner]++;
   later(function(){
@@ -1168,6 +1387,7 @@ function battleLoop(now){
 }
 function stepBattle(dt){
   var now=Date.now();
+  if(S.phase==="battle") glyphTick(now);
   S.entities.forEach(function(e){
     if(e.dead) return;
     e.rot += dt*(4+Math.max(0,e.spin)*0.14)*(e.side==="blue"?1:-1);
@@ -1198,9 +1418,10 @@ function stepBattle(dt){
       var dx=foe.x-e.x, dy=foe.y-e.y, d=Math.hypot(dx,dy)||1;
       e.vx += dx/d*40*dt; e.vy += dy/d*40*dt;
     }
-    var damp = e.boost>0 ? 0.05 : 0.26;
+    var hasted=e.hasteUntil&&now<e.hasteUntil;
+    var damp = e.boost>0 ? 0.05 : (hasted?0.1:0.26);
     e.vx *= (1-damp*dt); e.vy *= (1-damp*dt);
-    var spd=Math.hypot(e.vx,e.vy), cap=e.boost>0?680:390;
+    var spd=Math.hypot(e.vx,e.vy), cap=e.boost>0?680:(hasted?545:390);
     if(spd>cap){ e.vx*=cap/spd; e.vy*=cap/spd; }
     e.x += e.vx*dt; e.y += e.vy*dt;
     // 撞牆：一律反彈回場內（只扣少量轉速），不會飛走
@@ -1424,7 +1645,7 @@ function drawArena(){
   // 特效文字
   var now=Date.now();
   S.effects.forEach(function(ef){
-    var t=(now-ef.born)/1100;
+    var t=(now-ef.born)/(ef.dur||1100);
     ctx.globalAlpha=1-t;
     ctx.font="900 "+(30+t*14)+"px 'Noto Sans TC',sans-serif";
     ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,.35)";
@@ -1441,6 +1662,16 @@ function drawTop(ctx,e){
   if(e.boost>0){
     ctx.beginPath(); ctx.arc(0,0,e.r+13+Math.sin(Date.now()/40)*3,0,6.29);
     ctx.lineWidth=5; ctx.strokeStyle="rgba(61,155,255,.9)"; ctx.stroke();
+  }
+  if(e.shieldUntil&&Date.now()<e.shieldUntil){
+    ctx.beginPath(); ctx.arc(0,0,e.r+9,0,6.29);
+    ctx.lineWidth=4; ctx.strokeStyle="rgba(46,184,113,.85)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,0,e.r+9,0,6.29);
+    ctx.fillStyle="rgba(46,184,113,.14)"; ctx.fill();
+  }
+  if(e.hasteUntil&&Date.now()<e.hasteUntil){
+    ctx.beginPath(); ctx.arc(0,0,e.r+6+Math.sin(Date.now()/60)*2,0,6.29);
+    ctx.lineWidth=3.5; ctx.strokeStyle="rgba(18,165,160,.85)"; ctx.stroke();
   }
   // 影子
   ctx.beginPath(); ctx.ellipse(3,e.r*0.72,e.r*0.92,e.r*0.34,0,0,6.29);
@@ -1652,6 +1883,10 @@ function ctrlHandle(data){
     if(!C.local){ sfx(data.name,data.opt||{}); vibrateFor(data.name,data.opt||{}); }
     return;
   }
+  if(data.t==="news"){
+    toast(data.text||"");
+    return;
+  }
   if(data.t==="full"){
     sfx("error");
     ctrlSetHead(null,"房間已滿","已經有兩支手機在對打了，可以在旁邊看平板觀戰");
@@ -1726,6 +1961,7 @@ function ctrlHandle(data){
     $("spinBlue").style.width=Math.round((st.spin?st.spin.blue:0)*100)+"%";
     $("spinRed").style.width=Math.round((st.spin?st.spin.red:0)*100)+"%";
     drawMini(st.entities||[]);
+    updateGlyphUi(st);
   }
   if(st.phase==="matchEnd"){
     var won=st.wins[C.side]>st.wins[opp], draw=st.wins[C.side]===st.wins[opp];
@@ -1787,13 +2023,183 @@ function drawMini(entities){
   });
   ctx.restore();
 }
-/* 光球冷卻顯示 */
+/* ================= 浮紋描畫（手機） ================= */
+var G={id:null,idx:null,diff:0,checks:[],prog:0,started:false,tracing:false,
+  stray:0,remain:0,total:1,cd:0,done:false,lastX:0,lastY:0,tickStage:0,opp:false};
+function glyphChecks(pts){
+  var out=[pts[0]],acc=0;
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1],b=pts[i],seg=Math.hypot(b[0]-a[0],b[1]-a[1]),done=0;
+    while(acc+seg-done>=7){
+      done+=7-acc; acc=0;
+      var t=seg?done/seg:0;
+      out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+    }
+    acc+=seg-done;
+  }
+  var last=pts[pts.length-1],lo=out[out.length-1];
+  if(Math.hypot(last[0]-lo[0],last[1]-lo[1])>2.5) out.push(last);
+  return out;
+}
+function updateGlyphUi(st){
+  var gl=st.glyph;
+  G.opp=!!st.oppGlyph;
+  if(gl&&gl.id){
+    if(gl.id!==G.id){
+      G.id=gl.id; G.idx=gl.idx; G.diff=gl.diff; G.done=false;
+      G.checks=glyphChecks(GLYPHS[gl.idx].pts);
+      G.prog=0; G.started=false; G.tracing=false; G.stray=0; G.tickStage=0;
+      if(navigator.vibrate) try{navigator.vibrate([35,40,35]);}catch(e){}
+    }
+    G.remain=gl.remain; G.total=gl.total||1; G.cd=0;
+  }else{
+    if(G.id!==null){ G.id=null; G.idx=null; G.started=false; G.tracing=false; }
+    G.cd=gl?gl.cd:0; G.remain=0;
+  }
+  drawGlyph();
+}
+function glyphStatusText(){
+  if(G.id!==null&&G.idx!==null){
+    if(G.done) return "描完了！絕招發動中…";
+    return "照著浮紋路徑描畫，從綠色起點開始！描完放絕招"+(G.opp?"（對手浮紋也出現了）":"");
+  }
+  if(C.phase!=="battle") return "戰鬥中浮紋會隨機出現，照著路徑描完就能放絕招！";
+  return "浮紋能量累積中…約 "+Math.max(1,Math.ceil(G.cd/1000))+" 秒後出現"+(G.opp?"（對手浮紋出現中！）":"");
+}
+function drawGlyph(){
+  var cv=$("glyphCanvas"); if(!cv) return;
+  var ctx=cv.getContext("2d"),W=320,sc=W/100;
+  ctx.clearRect(0,0,W,W);
+  var zone=$("glyphZone");
+  zone.classList.toggle("active",G.id!==null&&!G.done);
+  $("glyphDiff").innerHTML=(G.idx!==null)
+    ? esc(GLYPHS[G.idx].name)+"・<b>"+GLYPH_DIFF[G.diff]+"</b>（絕招"+["較弱","正常","超強"][G.diff]+"）"
+    : "";
+  $("glyphStatus").textContent=glyphStatusText();
+  $("glyphTimeFill").style.width=(G.id!==null?clamp(G.remain/G.total*100,0,100):0)+"%";
+  if(G.idx===null){
+    ctx.strokeStyle=cssVar("--line"); ctx.lineWidth=3; ctx.setLineDash([8,8]);
+    ctx.beginPath(); ctx.arc(160,160,86,0,6.29); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=cssVar("--muted"); ctx.font="900 20px 'Noto Sans TC',sans-serif";
+    ctx.textAlign="center"; ctx.fillText("浮紋累積中…",160,168);
+    return;
+  }
+  var pts=GLYPHS[G.idx].pts;
+  var myTop=C.state&&C.side?topById(C.state.current[C.side]):null;
+  var col=myTop?ATTRS[myTop.attr].color:"#f5a623";
+  function path(list){ ctx.beginPath();
+    list.forEach(function(p,i){ if(i===0)ctx.moveTo(p[0]*sc,p[1]*sc); else ctx.lineTo(p[0]*sc,p[1]*sc); }); }
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  path(pts); ctx.strokeStyle=cssVar("--line"); ctx.lineWidth=13; ctx.stroke();
+  path(pts); ctx.strokeStyle=cssVar("--panel2"); ctx.lineWidth=7; ctx.stroke();
+  // 已描路段亮起
+  if(G.prog>0){
+    path(G.checks.slice(0,G.prog+1));
+    ctx.strokeStyle=col; ctx.lineWidth=9; ctx.stroke();
+    path(G.checks.slice(0,G.prog+1));
+    ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=3.5; ctx.stroke();
+  }
+  // 檢查點
+  G.checks.forEach(function(p,i){
+    ctx.beginPath(); ctx.arc(p[0]*sc,p[1]*sc,i<=G.prog?4.5:3.2,0,6.29);
+    ctx.fillStyle=i<=G.prog?col:cssVar("--muted"); ctx.fill();
+  });
+  // 起點與下一個目標
+  var st0=G.checks[0];
+  if(!G.started){
+    var pr=11+Math.sin(Date.now()/180)*3;
+    ctx.beginPath(); ctx.arc(st0[0]*sc,st0[1]*sc,pr,0,6.29);
+    ctx.lineWidth=4; ctx.strokeStyle="#1faa59"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(st0[0]*sc,st0[1]*sc,6,0,6.29);
+    ctx.fillStyle="#1faa59"; ctx.fill();
+    ctx.fillStyle=cssVar("--ink"); ctx.font="900 15px 'Noto Sans TC',sans-serif";
+    ctx.textAlign="center"; ctx.fillText("起點",st0[0]*sc,st0[1]*sc-20);
+  }else if(G.prog<G.checks.length-1){
+    var nx=G.checks[Math.min(G.prog+2,G.checks.length-1)];
+    ctx.beginPath(); ctx.arc(nx[0]*sc,nx[1]*sc,10+Math.sin(Date.now()/160)*2.5,0,6.29);
+    ctx.lineWidth=3.5; ctx.strokeStyle="#f5a623"; ctx.stroke();
+  }
+  // 畫錯累積警告
+  var budget=[340,300,260][G.diff];
+  if(G.stray>budget*0.35){
+    ctx.fillStyle="rgba(232,58,78,.9)";
+    ctx.fillRect(14,12,(W-28)*clamp(G.stray/budget,0,1),7);
+  }
+}
+function glyphPointerPos(ev){
+  var r=$("glyphCanvas").getBoundingClientRect();
+  return [(ev.clientX-r.left)/r.width*100,(ev.clientY-r.top)/r.height*100];
+}
+function glyphTraceMove(x,y){
+  if(G.id===null||G.done||!G.checks.length) return;
+  var tol=[13,11.5,10][G.diff];
+  if(!G.started){
+    var s0=G.checks[0];
+    if(Math.hypot(x-s0[0],y-s0[1])<=15){ G.started=true; G.prog=0; }
+    else return;
+  }
+  var moved=Math.hypot(x-G.lastX,y-G.lastY);
+  var best=1e9;
+  for(var i=G.prog;i<Math.min(G.checks.length,G.prog+5);i++){
+    var d=Math.hypot(x-G.checks[i][0],y-G.checks[i][1]);
+    if(d<best)best=d;
+  }
+  while(G.prog<G.checks.length-1){
+    var np=G.checks[G.prog+1];
+    if(Math.hypot(x-np[0],y-np[1])<=tol) G.prog++;
+    else break;
+  }
+  if(best>tol+7&&moved>0.5){
+    G.stray+=moved;
+    var budget=[340,300,260][G.diff];
+    if(G.stray>budget){
+      G.done=true;
+      sfx("glyphFail"); if(navigator.vibrate) try{navigator.vibrate(120);}catch(e){}
+      sendToHost({t:"glyphFail",id:G.id});
+      $("glyphStatus").textContent="畫偏太多了，浮紋消散…冷卻後再來";
+      drawGlyph(); return;
+    }
+  }
+  var ratio=G.checks.length>1?G.prog/(G.checks.length-1):1;
+  var stage=Math.floor(ratio*6);
+  if(stage>G.tickStage){ G.tickStage=stage; sfx("glyphTick",{intensity:ratio}); }
+  if(G.prog>=G.checks.length-1){
+    G.done=true;
+    if(navigator.vibrate) try{navigator.vibrate([60,40,90]);}catch(e){}
+    sendToHost({t:"glyphDone",id:G.id});
+  }
+  drawGlyph();
+}
+(function(){
+  var cv=$("glyphCanvas");
+  cv.addEventListener("pointerdown",function(ev){
+    ev.preventDefault(); audioUnlock();
+    try{cv.setPointerCapture(ev.pointerId);}catch(e){}
+    G.tracing=true;
+    var p=glyphPointerPos(ev); G.lastX=p[0]; G.lastY=p[1];
+    glyphTraceMove(p[0],p[1]);
+  });
+  cv.addEventListener("pointermove",function(ev){
+    if(!G.tracing) return;
+    ev.preventDefault();
+    var p=glyphPointerPos(ev);
+    glyphTraceMove(p[0],p[1]);
+    G.lastX=p[0]; G.lastY=p[1];
+  });
+  function end(){ G.tracing=false; }
+  cv.addEventListener("pointerup",end);
+  cv.addEventListener("pointercancel",end);
+})();
+/* 光球冷卻＋浮紋倒數顯示 */
 setInterval(function(){
   if(C.phase!=="battle") return;
   var remain=Math.max(0,C.orbCdEnd-Date.now());
   $("orbCd").style.height=(remain/ORB_CD_MS*100)+"%";
   $("btnOrb").disabled=remain>0;
-},80);
+  if(G.id!==null){ G.remain=Math.max(0,G.remain-90); drawGlyph(); }
+  else if(G.cd>0){ G.cd=Math.max(0,G.cd-90);
+    if(Math.round(G.cd/90)%6===0) drawGlyph(); }
+},90);
 
 /* ================= 拉條發射器 ================= */
 var rip={dragging:false,startX:0,startY:0,lastX:0,lastT:0,vel:0,angle:0,power:0};
