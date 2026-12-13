@@ -447,6 +447,40 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
 }
 .event-notice.active{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--panel))}
 
+/* ---------- 時停連打（通用大絕招） ---------- */
+/* 符文時間條中間的白線＝一半時間：一半內描完追加時停連打，過線後條變灰 */
+#glyphZone .glyph-time{position:relative}
+#glyphZone .glyph-time::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;
+  background:var(--panel);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.glyph-time>i.late{background:linear-gradient(90deg,#9db4c6,#c3d2de)}
+.ts-zone{margin-top:14px;border:3px solid #6b4fa1;border-radius:16px;padding:12px;
+  background:linear-gradient(160deg,color-mix(in srgb,#6b4fa1 16%,var(--panel)),var(--panel2));
+  box-shadow:0 0 0 4px rgba(107,79,161,.18)}
+.ts-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;
+  font-size:clamp(20px,6vw,26px);color:#6b4fa1}
+.ts-head .ts-count{color:var(--red);font-variant-numeric:tabular-nums}
+.ts-status{text-align:center;margin:4px 0 0 !important;font-size:15px !important;font-weight:800}
+.ts-bar{height:14px;border-radius:99px;background:var(--panel);border:1.5px solid var(--line);
+  overflow:hidden;margin-top:10px}
+.ts-bar>i{display:block;height:100%;width:100%;
+  background:linear-gradient(90deg,#6b4fa1,var(--gold),var(--red))}
+.ts-stats{display:flex;justify-content:space-between;font-weight:900;font-size:19px;margin-top:8px}
+.ts-stats .dmg{color:var(--warn)}
+.ts-pad{position:relative;width:min(280px,86vw);aspect-ratio:1;margin:12px auto 4px;
+  border-radius:50%;border:3px dashed #6b4fa1;touch-action:none;user-select:none;
+  -webkit-user-select:none;background:radial-gradient(circle at 50% 50%,
+  color-mix(in srgb,#6b4fa1 10%,var(--panel)) 0 34%,var(--panel) 35% 100%)}
+.ts-pad::before,.ts-pad::after{content:"";position:absolute;background:color-mix(in srgb,#6b4fa1 30%,transparent)}
+.ts-pad::before{left:50%;top:6%;bottom:6%;width:2px;transform:translateX(-50%)}
+.ts-pad::after{top:50%;left:6%;right:6%;height:2px;transform:translateY(-50%)}
+.ts-knob{position:absolute;left:50%;top:50%;width:76px;height:76px;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:none;z-index:1;
+  background:radial-gradient(circle at 35% 30%,#ffffffaa,#6b4fa1 58%,#3d2a63);
+  box-shadow:0 6px 16px rgba(0,0,0,.3);display:grid;place-items:center;
+  color:#fff;font-weight:900;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.ts-pad-hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;
+  font-weight:900;font-size:13.5px;color:var(--muted);pointer-events:none}
+
 /* ---------- 星星收集 / 解鎖 / 自訂陀螺 ---------- */
 .star-bar{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;
@@ -537,6 +571,8 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
     <span class="sound-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>音樂</span>
     <button class="sound-toggle" id="musicToggle" type="button" aria-pressed="true">開</button>
     <label class="sound-vol">音量 <input id="musicVolume" type="range" min="0" max="100" value="35" aria-label="背景音樂音量"></label>
+    <span class="sound-label">語音喊招</span>
+    <button class="sound-toggle" id="voiceToggle" type="button" aria-pressed="true">開</button>
   </div>
 
   <!-- ======== 選角色 ======== -->
@@ -635,7 +671,7 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（可以做很多顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
+        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（可以做很多顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出，平板還會用語音喊出招式名（雷屬性喊「飛雷神之術」！）。<b>一半時間內描完符文</b>，還會追加每顆陀螺都有的通用大絕招「時停連打」：對手陀螺變超慢 10 秒，只有你能動，用手指在手機上控制自己的陀螺一直撞它，打幾下記幾下、力道累積起來，時間一到全部攻擊在那一瞬間一次壓到對手身上（每場每人限用一次，總傷害有上限）。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
         <div class="star-bar"><span class="stars">★ <span id="starCount">0</span></span><span class="how">贏一場 +3 顆星，贏整場再 +8 顆；點鎖定的陀螺花星星解鎖</span></div>
         <div class="diff-row in-card hidden" id="localDiffRow" aria-label="電腦對手難度">
           <span>電腦難度</span>
@@ -731,9 +767,19 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
         </div>
         <div class="glyph-zone" id="glyphZone">
           <div class="glyph-head"><span>符文絕招</span><span class="diff" id="glyphDiff"></span></div>
-          <p class="hint glyph-status-top" id="glyphStatus">戰鬥中符文會隨機出現，照著路徑描完就能放絕招！</p>
+          <p class="hint glyph-status-top" id="glyphStatus">戰鬥中符文會隨機出現，照著路徑描完放屬性絕招；一半時間內描完，追加通用大絕招「時停連打」！</p>
           <div class="glyph-time"><i id="glyphTimeFill"></i></div>
           <canvas id="glyphCanvas" width="320" height="320" aria-label="符文描畫區"></canvas>
+        </div>
+        <div class="ts-zone hidden" id="tsZone">
+          <div class="ts-head"><span id="tsTitle">時停連打！</span><span class="ts-count" id="tsCount">10.0 秒</span></div>
+          <p class="hint ts-status" id="tsStatus">對手變超慢了！用手指控制你的陀螺去撞它！</p>
+          <div class="ts-bar"><i id="tsTimeFill"></i></div>
+          <div class="ts-stats"><span id="tsHits">連打 0 下</span><span class="dmg" id="tsDmg">累積力道 0</span></div>
+          <div class="ts-pad" id="tsPad" aria-label="手指控制陀螺方向">
+            <div class="ts-knob" id="tsKnob">陀螺</div>
+            <span class="ts-pad-hint">按住往要去的方向拖，撞對手！</span>
+          </div>
         </div>
         <div class="ctrl-nows">
           <div class="ctrl-now blue" id="ctrlNowBlue">
@@ -919,19 +965,19 @@ var GLYPHS=[
 var GLYPH_DIFF=["簡單","中等","困難"];
 /* 屬性大絕招：描完符文觸發，每個屬性專屬演出＋效果（困難符文更強） */
 var ULT={
- "水":{name:"大水柱潮汐",desc:"大水柱衝起，把對手沖飛又減速"},
- "火":{name:"大火球包圍",desc:"大火球包圍自己，靠近的對手被燒（金屬性燒不掉）"},
- "熔岩":{name:"熔岩池",desc:"地面變熔岩池，踩到的對手持續扣血（金屬性燒不掉）"},
- "草":{name:"藤蔓纏繞",desc:"藤蔓纏住對手減速，自己慢慢回血"},
- "木":{name:"巨木護盾",desc:"巨木護盾＋樹根抓地，不會被打飛出場"},
- "雷":{name:"雷劈",desc:"閃電從天上劈下來，扣血又麻痺對手"},
- "風":{name:"龍捲風甩飛",desc:"龍捲風把對手捲起來甩開"},
- "花":{name:"花瓣分身",desc:"花瓣分身＋花粉迷惑，對手打偏"},
- "心":{name:"星光回復",desc:"慢慢恢復血量，每秒回復 1 滴"},
- "暗":{name:"暗影侵蝕",desc:"暗影持續扣血，自己短暫隱形"},
- "金":{name:"黃金巨化",desc:"自己變大變重，撞擊和防禦都上升"},
- "冰":{name:"冰封凍結",desc:"把對手凍住幾秒不能動"},
- "土":{name:"地震石牆",desc:"地震震退對手，石牆隆起擋住對手"}
+ "水":{name:"大水柱潮汐",desc:"大水柱衝起，把對手沖飛又減速",shout:"大水柱之術"},
+ "火":{name:"大火球包圍",desc:"大火球包圍自己，靠近的對手被燒（金屬性燒不掉）",shout:"大火球之術"},
+ "熔岩":{name:"熔岩池",desc:"地面變熔岩池，踩到的對手持續扣血（金屬性燒不掉）",shout:"熔岩池之術"},
+ "草":{name:"藤蔓纏繞",desc:"藤蔓纏住對手減速，自己慢慢回血",shout:"藤蔓纏繞之術"},
+ "木":{name:"巨木護盾",desc:"巨木護盾＋樹根抓地，不會被打飛出場",shout:"巨木護盾"},
+ "雷":{name:"雷劈",desc:"閃電從天上劈下來，扣血又麻痺對手",shout:"飛雷神之術"},
+ "風":{name:"龍捲風甩飛",desc:"龍捲風把對手捲起來甩開",shout:"龍捲風之術"},
+ "花":{name:"花瓣分身",desc:"花瓣分身＋花粉迷惑，對手打偏",shout:"花瓣分身之術"},
+ "心":{name:"星光回復",desc:"慢慢恢復血量，每秒回復 1 滴",shout:"星光回復"},
+ "暗":{name:"暗影侵蝕",desc:"暗影持續扣血，自己短暫隱形",shout:"暗影侵蝕"},
+ "金":{name:"黃金巨化",desc:"自己變大變重，撞擊和防禦都上升",shout:"黃金巨化"},
+ "冰":{name:"冰封凍結",desc:"把對手凍住幾秒不能動",shout:"冰封結界"},
+ "土":{name:"地震石牆",desc:"地震震退對手，石牆隆起擋住對手",shout:"地震石牆之術"}
 };
 /* ================= 自訂陀螺 =================
    定義直接編進選角代碼（custom:...），平板和對手手機解碼就能顯示同一顆，
@@ -1119,7 +1165,7 @@ function defaultUnlockedIds(){
 }
 function loadProfile(){
   var base={stars:0,unlocked:defaultUnlockedIds(),customTop:null,customTops:[],
-    difficulty:"normal",musicEnabled:true,musicVolume:0.35};
+    difficulty:"normal",musicEnabled:true,musicVolume:0.35,voiceEnabled:true};
   try{
     var raw=localStorage.getItem(PROFILE_KEY);
     if(!raw) return base;
@@ -1146,6 +1192,7 @@ function loadProfile(){
       if(["easy","normal","hard"].indexOf(saved.difficulty)>=0) base.difficulty=saved.difficulty;
       if(typeof saved.musicEnabled==="boolean") base.musicEnabled=saved.musicEnabled;
       if(typeof saved.musicVolume==="number") base.musicVolume=clamp(saved.musicVolume,0,1);
+      if(typeof saved.voiceEnabled==="boolean") base.voiceEnabled=saved.voiceEnabled;
     }
   }catch(e){}
   return base;
@@ -1208,6 +1255,7 @@ function awardStars(n,reason){
 /* ================= 音效：Web Audio 即時合成（無音檔、無 CDN） =================
    平板播戰鬥音效；手機播自己的操作回饋＋震動。第一次點擊/觸碰解鎖音訊。 */
 var Sound={ctx:null,master:null,noiseBuf:null,enabled:true,volume:0.45,voices:0,last:{},ambient:null,pendingJoin:null,
+  voiceEnabled:Profile.voiceEnabled,voicePrimed:false,zhVoice:null,
   musicEnabled:Profile.musicEnabled,musicVolume:Profile.musicVolume,musicGain:null,
   musicTimer:0,musicStep:0,musicNextAt:0,musicPlaying:false,musicDuck:1};
 var ATTR_SOUND={
@@ -1220,6 +1268,7 @@ var ATTR_SOUND={
   "冰":{f:988,type:"sine",glide:0.8},"土":{f:147,type:"triangle",glide:0.7}
 };
 function audioUnlock(){
+  voiceUnlock();
   var AC=window.AudioContext||window.webkitAudioContext;
   if(!AC) return;
   if(!Sound.ctx){
@@ -1252,6 +1301,45 @@ function audioUnlock(){
 }
 document.addEventListener("pointerdown",audioUnlock,true);
 document.addEventListener("keydown",audioUnlock,true);
+/* 語音喊招：平板（主畫面／單機）用瀏覽器 speechSynthesis 喊絕招名，
+   中文語音、語速稍快、音調拉高有氣勢；手機只顯示字幕＋震動，不重複喊。
+   第一次點擊解鎖音訊時一併暖機語音清單；裝置不支援就安靜跳過，不出錯。 */
+function pickZhVoice(){
+  try{
+    if(!("speechSynthesis" in window)) return null;
+    var vs=window.speechSynthesis.getVoices()||[];
+    var zh=vs.filter(function(v){ return /^zh/i.test(v.lang||""); });
+    Sound.zhVoice=zh.filter(function(v){ return /tw|hant/i.test(v.lang+" "+v.name); })[0]
+      ||zh[0]||null;
+    return Sound.zhVoice;
+  }catch(e){ return null; }
+}
+function voiceUnlock(){
+  if(Sound.voicePrimed) return;
+  Sound.voicePrimed=true;
+  try{
+    if(!("speechSynthesis" in window)) return;
+    pickZhVoice();
+    if(window.speechSynthesis.addEventListener)
+      window.speechSynthesis.addEventListener("voiceschanged",pickZhVoice);
+    else window.speechSynthesis.onvoiceschanged=pickZhVoice;
+  }catch(e){}
+}
+function shoutUlt(text){
+  if(!text||!Sound.voiceEnabled||!Sound.enabled) return;
+  try{
+    if(!("speechSynthesis" in window)||!window.SpeechSynthesisUtterance) return;
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang="zh-TW"; u.rate=1.14; u.pitch=1.12; u.volume=1;
+    var v=Sound.zhVoice||pickZhVoice();
+    if(v) u.voice=v;
+    window.speechSynthesis.cancel(); /* 新招打斷舊喊聲，不排隊遲到 */
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function stopShout(){
+  try{ if("speechSynthesis" in window) window.speechSynthesis.cancel(); }catch(e){}
+}
 function soundGate(key,minMs){
   if(!Sound.enabled||!Sound.ctx||Sound.ctx.state!=="running") return false;
   var now=performance.now();
@@ -1457,6 +1545,24 @@ function sfx(name,o){
     case "eventEnd": notes([523,392],"sine",0.08,0.14,0.26); break;
     case "unlock": notes([659,880,1175,1568],"triangle",0.11,0.09,0.32); break;
     case "star": notes([880,1175],"sine",0.09,0.1,0.28); break;
+    case "tsStart": {
+      /* 時停連打啟動：時鐘滴答＋時間被拉長的下滑音 */
+      notes([1568,1568,2093],"sine",0.09,0.09,0.16);
+      tone({f:1175,f2:220,type:"sine",gain:0.14,dur:0.85,delay:0.1,key:"tsSlow"});
+      noiseSfx({f:2400,f2:300,gain:0.06,dur:0.8,delay:0.08,key:"tsSlowN"});
+      break; }
+    case "tsHit": {
+      /* 連打命中：音高隨下數往上爬，越打越興奮 */
+      var hn=clamp(o.n||1,1,16);
+      tone({f:520+hn*55,f2:760+hn*70,type:"triangle",gain:0.13,dur:0.14,key:"tsHit",throttle:60});
+      noiseSfx({f:900+hn*80,gain:0.05,dur:0.1,key:"tsHitN",throttle:60});
+      break; }
+    case "tsBurst": {
+      /* 時間爆發：累積攻擊一次壓上去 */
+      tone({f:82,f2:36,type:"sine",gain:0.26,dur:0.85,key:"tsBurstBoom"});
+      noiseSfx({f:2000,f2:180,gain:0.14,dur:0.7,key:"tsBurstN"});
+      notes([392,587,880,1175],"triangle",0.12,0.08,0.4);
+      break; }
   }
 }
 function vibrateFor(name,o){
@@ -1475,6 +1581,8 @@ function vibrateFor(name,o){
   else if(name==="glyphAppear") pat=[35,40,35];
   else if(name==="ult") pat=o.side&&mine?[70,40,110]:45;
   else if(name==="ko") pat=mine?[80,40,80,40,170]:[170,50,120];
+  else if(name==="tsStart") pat=mine?[70,40,130]:[130,40,70];
+  else if(name==="tsBurst") pat=[90,40,90,40,180];
   else if(name==="eventWarn") pat=[35,40,35];
   else if(name==="eventStart") pat=[60,30,60];
   else if(name==="unlock") pat=[30,30,70];
@@ -1535,11 +1643,11 @@ function hostSfx(name,o,send){
   else if(send==="blue"||send==="red") sendSfx(send,name,o);
 }
 /* 重擊震動直接送到受擊方的手機（節流，避免連續碰撞一直震） */
-function hostVibrate(side,pat){
+function hostVibrate(side,pat,minGap){
   if(typeof S==="undefined"||!S.players) return;
   var now=Date.now();
   S.lastVibrate=S.lastVibrate||{blue:0,red:0};
-  if(now-(S.lastVibrate[side]||0)<380) return;
+  if(now-(S.lastVibrate[side]||0)<(minGap==null?380:minGap)) return;
   S.lastVibrate[side]=now;
   if(S.players[side].local){ vibratePattern(pat); return; }
   if(S.mode==="host"&&S.players[side].joined&&!S.players[side].ai)
@@ -1641,10 +1749,24 @@ function applySoundUi(){
   if(Sound.master&&Sound.ctx)
     Sound.master.gain.setTargetAtTime(Sound.enabled?Sound.volume*0.7:0,Sound.ctx.currentTime,0.03);
 }
+function applyVoiceUi(){
+  var btn=$("voiceToggle"); if(!btn) return;
+  btn.textContent=Sound.voiceEnabled?"開":"關";
+  btn.setAttribute("aria-pressed",Sound.voiceEnabled?"true":"false");
+}
+$("voiceToggle").addEventListener("click",function(){
+  audioUnlock();
+  Sound.voiceEnabled=!Sound.voiceEnabled;
+  Profile.voiceEnabled=Sound.voiceEnabled; saveProfile();
+  applyVoiceUi();
+  if(Sound.voiceEnabled) shoutUlt("飛雷神之術！");
+  else stopShout();
+});
+applyVoiceUi();
 $("soundToggle").addEventListener("click",function(){
   audioUnlock(); Sound.enabled=!Sound.enabled; applySoundUi();
   if(Sound.enabled) setTimeout(function(){sfx("click");},30);
-  else if(navigator.vibrate) try{navigator.vibrate(0);}catch(e){}
+  else { stopShout(); if(navigator.vibrate) try{navigator.vibrate(0);}catch(e){} }
 });
 $("soundVolume").addEventListener("input",function(ev){
   audioUnlock(); Sound.volume=clamp((+ev.target.value||0)/100,0,1);
@@ -1671,7 +1793,7 @@ $("musicVolume").addEventListener("input",function(ev){
 document.addEventListener("click",function(ev){
   var b=ev.target.closest?ev.target.closest("button"):null;
   if(!b||b.disabled) return;
-  if(b.id==="soundToggle"||b.id==="btnOrb"||b.id==="btnReady"||b.id==="btnWeakLaunch"||b.classList.contains("top-card")) return;
+  if(b.id==="soundToggle"||b.id==="voiceToggle"||b.id==="btnOrb"||b.id==="btnReady"||b.id==="btnWeakLaunch"||b.classList.contains("top-card")) return;
   audioUnlock(); sfx("click");
 });
 
@@ -1692,6 +1814,7 @@ var S = {
   msg:"", msgSmall:"", battleStartAt:0, lastTickSent:0, lastLow:{blue:0,red:0},
   timers:[], raf:0, lastFrame:0, aiOrbTimer:0, aiOrbLast:0,
   aiDifficulty:Profile.difficulty, arenaEvent:null, ko:null, pendingKo:null,
+  timeStop:null, tsUsed:{blue:false,red:false},
   launchPatternIdx:null, launchSeq:0,
   lastVibrate:{blue:0,red:0}
 };
@@ -2155,7 +2278,12 @@ function stateFor(side){
         e.frozenUntil>now?"frozen":e.invisibleUntil>now?"invis":"")};}),
     ult:(S.ultFlash&&now-S.ultFlash.startedAt<1500)?{
       name:S.ultFlash.name,desc:S.ultFlash.desc,attr:S.ultFlash.attr,side:S.ultFlash.side,
+      shout:S.ultFlash.shout||"",
       remainMs:1500-(now-S.ultFlash.startedAt)}:null,
+    timeStop:S.timeStop?{side:S.timeStop.side,
+      remainMs:Math.max(0,S.timeStop.endsAt-now),totalMs:TS_DURATION_MS,
+      hits:S.timeStop.hits,dmg:Math.round(S.timeStop.dmg),
+      ai:!!S.players[S.timeStop.side].ai}:null,
     event:arenaEventState(now),
     ko:S.ko?{winner:S.ko.winner,kind:S.ko.kind}:null,
     spin:{blue:sideSpin("blue"), red:sideSpin("red")},
@@ -2216,6 +2344,15 @@ function hostHandle(side, data){
   }
   else if(data.t==="glyphFail" && S.phase==="battle"){
     glyphResolve(side,data.id,false);
+  }
+  else if(data.t==="steer" && S.phase==="battle"){
+    /* 時停連打：只有發動方手機的手指方向算數 */
+    if(S.timeStop&&S.timeStop.side===side&&!S.players[side].ai){
+      var sx=clamp(+data.x||0,-1,1), sy=clamp(+data.y||0,-1,1);
+      var sm=Math.hypot(sx,sy);
+      if(sm>1){ sx/=sm; sy/=sm; }
+      S.timeStop.steer={x:sx,y:sy,at:Date.now()};
+    }
   }
   else if(data.t==="rematch"){
     resetMatch(false);
@@ -2284,7 +2421,8 @@ function resetMatch(first){
   S.phase="lobby"; S.round=1; S.wins={blue:0,red:0};
   S.entities=[]; S.orbs=[]; S.effects=[]; S.ultFx=[]; S.zones=[]; S.ultFlash=null; S.glyphs=null;
   S.launchPatternIdx=null;
-  S.arenaEvent=null; S.ko=null; S.pendingKo=null;
+  S.arenaEvent=null; S.ko=null; S.pendingKo=null; S.timeStop=null;
+  S.tsUsed={blue:false,red:false};
   if(!first) S.matchId++;
   ["blue","red"].forEach(function(side){
     var p=S.players[side];
@@ -2321,7 +2459,7 @@ function aiMaybeLaunch(){
   }, waitMs);
 }
 function nextRoundOrEnd(){
-  S.ko=null; S.pendingKo=null; S.arenaEvent=null; stopBgm();
+  S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.timeStop=null; stopBgm();
   if(S.round>=3){
     S.phase="matchEnd";
     var w = S.wins.blue>S.wins.red ? "blue" : (S.wins.red>S.wins.blue ? "red" : null);
@@ -2487,7 +2625,8 @@ function maybeMarkKo(ent,kind){
 }
 function startBattle(){
   S.phase="battle"; S.battleStartAt=Date.now(); S.lastLow={blue:0,red:0};
-  S.ko=null; S.pendingKo=null;
+  S.ko=null; S.pendingKo=null; S.timeStop=null;
+  S.tsUsed={blue:false,red:false}; /* 時停連打每場每人限用一次 */
   initArenaEvent(Date.now());
   startBgm();
   resetArenaFx();
@@ -2568,6 +2707,7 @@ function orbCdFor(side){
 }
 function fireOrb(side){
   var now=Date.now();
+  if(S.timeStop) return; /* 時停連打中雙方都不能放光球，專心連打／看倒數 */
   if(now<S.players[side].orbReadyAt) return;
   var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
   var foes=S.entities.filter(function(e){return e.side!==side&&!e.out&&!e.dead;});
@@ -2620,7 +2760,7 @@ function activateGlyph(side,now){
   var idx=pool[Math.floor(Math.random()*pool.length)];
   var total=[9000,11000,13000][diff];
   S.glyphSeq=(S.glyphSeq||0)+1;
-  S.glyphs[side].active={id:S.glyphSeq,idx:idx,diff:diff,until:now+total,total:total};
+  S.glyphs[side].active={id:S.glyphSeq,idx:idx,diff:diff,until:now+total,total:total,since:now};
   if(S.mode==="local"&&side==="blue") sfx("glyphAppear");
   else sendSfx(side,"glyphAppear",{});
   glyphNews(side,"符文出現！照著路徑描畫（"+GLYPH_DIFF[diff]+"）");
@@ -2641,10 +2781,24 @@ function glyphResolve(side,id,success,why){
   var g=S.glyphs[side];
   if(!g.active||g.active.id!==id) return;
   var diff=g.active.diff;
+  /* 一半時間內描完＝速度夠快，追加通用大絕招「時停連打」（每場每人一次）；
+     超過一半只有屬性絕招。時停進行中不能再觸發，避免連續時停。 */
+  var elapsed=Date.now()-(g.active.since||Date.now());
+  var fast=success&&elapsed<=g.active.total/2;
   g.active=null;
   if(success&&S.phase==="battle"&&aliveCount(side)>0){
     g.nextAt=Date.now()+11000+Math.random()*4000;
-    castUlt(side,diff);
+    var wantTs=fast&&!S.timeStop&&!S.tsUsed[side]&&aliveCount(other(side))>0;
+    var topId=currentTopId(side), top=topId?topById(topId):null;
+    var shout=top&&ULT[top.attr]?ULT[top.attr].shout:"";
+    castUlt(side,diff,{shoutText:wantTs?(shout?shout+"！":"")+"時停連打之術！":null,
+      tsPending:wantTs});
+    if(wantTs&&S.phase==="battle"&&aliveCount(side)>0&&aliveCount(other(side))>0)
+      startTimeStop(side,diff);
+    else if(fast&&S.tsUsed[side])
+      glyphNews(side,"描得超快！不過時停連打這一場已經用過了");
+    else if(fast&&S.timeStop)
+      glyphNews(side,"描得超快！不過時停連打進行中，不能連續觸發");
   }else{
     g.nextAt=Date.now()+8000+Math.random()*3000;
     if(S.mode==="local"&&side==="blue") sfx("glyphFail");
@@ -2662,7 +2816,8 @@ function addUltFx(kind,x,y,opts){
     seed:Math.random()*1000});
   if(S.ultFx.length>60) S.ultFx.splice(0,S.ultFx.length-60);
 }
-function castUlt(side,diff){
+function castUlt(side,diff,opts){
+  opts=opts||{};
   var scale=[0.7,1,1.5][diff], now=Date.now();
   var durMul=[0.75,1,1.45][diff];
   var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
@@ -2813,10 +2968,14 @@ function castUlt(side,diff){
     addUltFx("quake",src.x,src.y,{entId:src.id,attr:attr,scale:scale,dur:1200});
   }
   /* 全螢幕演出：閃光／暗角＋絕招超大字（畫布畫約 1 秒）＋場地震動 */
-  S.ultFlash={name:ult.name,desc:ult.desc||"",attr:attr,side:side,diff:diff,startedAt:now};
+  S.ultFlash={name:ult.name,desc:ult.desc||"",attr:attr,side:side,diff:diff,startedAt:now,
+    shout:ult.shout||""};
   kickArena(5+diff*0.8, src.x||(side==="blue"?1:-1), src.y||0.4, true);
   setBanner(sideName(side)+"大絕招・"+ult.name+"！",
-    top.name+"（"+attr+"屬性）"+(ult.desc?"・"+ult.desc:""));
+    top.name+"（"+attr+"屬性）"+(ult.desc?"・"+ult.desc:"")
+    +(opts.tsPending?"・一半時間內描完，追加時停連打！":""));
+  /* 平板語音喊招式名（雷屬性「飛雷神之術」）；手機同步字幕＋震動 */
+  shoutUlt(opts.shoutText||((ult.shout||ult.name)+"！"));
   hostSfx("ult",{attr:attr,diff:diff,side:side},"both");
   hostVibrate(side,[70,40,130]);
   hostVibrate(other(side),[130,40,80]);
@@ -2824,6 +2983,152 @@ function castUlt(side,diff){
   glyphNews(other(side),sideName(side)+"使出大絕招・"+ult.name+"！"+(ult.desc||""));
   checkRoundEnd();
   broadcastState();
+}
+/* ================= 時停連打（通用大絕招，每顆陀螺都有） =================
+   一半時間內描完符文觸發：自己速度正常，對手變非常非常慢 10 秒，
+   玩家用手指在手機上控制自己的陀螺去撞對手；撞幾下記幾下、力道累積，
+   當下不結算，10 秒一到全部攻擊在那一瞬間一次壓到對手身上。
+   平衡：每場每人限用一次、總力道上限 30（不會一招秒殺滿血）、
+   期間雙方不能放光球、符文與場地事件暫停、對手不能反擊只能看倒數。 */
+var TS_DURATION_MS=10000, TS_DMG_CAP=30;
+function startTimeStop(side,diff){
+  var now=Date.now();
+  S.tsUsed[side]=true;
+  S.timeStop={side:side,startedAt:now,endsAt:now+TS_DURATION_MS,diff:diff,
+    hits:0,dmg:0,dmgById:{},hitsById:{},armed:{},lastHitAt:0,lastSec:10,
+    steer:{x:0,y:0,at:0},ai:!!S.players[side].ai};
+  S.entities.forEach(function(e){
+    if(e.out||e.dead) return;
+    e.boost=0; /* 時停中不靠加速器打飛，純連打累積 */
+    if(e.side===side) e.spin=Math.min(100,e.spin+8);
+    else { e.vx*=0.12; e.vy*=0.12; } /* 對手瞬間慢下來 */
+  });
+  var top=topById(currentTopId(side));
+  setBanner("⏱ 時停連打！",
+    sideName(side)+" "+top.name+" 時間正常、對手變超慢 10 秒！"
+    +(S.players[side].ai?"電腦控制陀螺連打中…":"用手指控制陀螺去撞對手，打幾下記幾下！"));
+  hostSfx("tsStart",{side:side},"both");
+  hostVibrate(side,[70,40,130],0);
+  hostVibrate(other(side),[130,40,80],0);
+  glyphNews(side,"時停連打！對手變超慢 10 秒，用手指控制陀螺去撞它！");
+  glyphNews(other(side),"對手時停連打！你的陀螺變超慢 10 秒，看倒數撐過去！");
+  addUltFx("spotlight",0,0,{attr:top.attr,scale:1.4,dur:1200});
+  kickArena(4.5,side==="blue"?1:-1,0.3,true);
+  broadcastState();
+}
+function endTimeStop(){
+  var ts=S.timeStop; if(!ts) return;
+  S.timeStop=null;
+  var side=ts.side, foeSide=other(side), now=Date.now();
+  var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
+  var cx=mine.length?mine[0].x:0, cy=mine.length?mine[0].y:0;
+  var top=topById(currentTopId(side));
+  if(ts.hits>0&&S.phase==="battle"){
+    /* 10 秒到：累積的攻擊全部在那一瞬間壓到被打的陀螺身上 */
+    var totalShown=0;
+    S.entities.forEach(function(e){
+      if(e.side!==foeSide||e.out||e.dead) return;
+      var dmg=ts.dmgById[e.id]||0;
+      if(dmg<=0) return;
+      totalShown+=dmg;
+      var dx=e.x-cx, dy=e.y-cy, d=Math.hypot(dx,dy)||1;
+      var knock=240+dmg*10;
+      if(e.rootedUntil&&now<e.rootedUntil) knock*=0.25;
+      if(e.goldUntil&&now<e.goldUntil) knock*=0.5;
+      e.vx+=dx/d*knock; e.vy+=dy/d*knock;
+      addUltFx("burst",e.x,e.y,{entId:e.id,attr:top.attr,scale:1.5,dur:1300});
+      addEffect(e.x,e.y,"-"+Math.round(dmg),"#e83a4e",1600);
+      applyDamage(e,dmg,dmg*0.55);
+    });
+    S.ultFlash={name:"時間爆發",attr:top.attr,side:side,diff:ts.diff,startedAt:now,
+      shout:"時間爆發",
+      desc:"連打 "+ts.hits+" 下的力道一次壓上去！總力道 "+Math.round(totalShown)};
+    shoutUlt("時間爆發！");
+    setBanner("💥 時間爆發！",
+      sideName(side)+" 連打 "+ts.hits+" 下，累積力道 "+Math.round(totalShown)
+      +" 一次壓到對手身上！");
+    hostSfx("tsBurst",{side:side},"both");
+    hostVibrate(side,[90,40,90,40,180],0);
+    hostVibrate(foeSide,[180,50,140],0);
+    kickArena(6.5,cx||1,cy||0.3,true);
+    glyphNews(side,"時間爆發！連打 "+ts.hits+" 下，總力道 "+Math.round(totalShown)+"！");
+    glyphNews(foeSide,"時間爆發！被連打 "+ts.hits+" 下的力道一次壓上來了！");
+  }else if(S.phase==="battle"){
+    setBanner("時停結束","一拳都沒打到，時間恢復正常！");
+    hostSfx("eventEnd",{},"both");
+    glyphNews(side,"時停結束：一拳都沒打到…");
+    glyphNews(foeSide,"時停結束，你撐過去了！");
+  }
+  checkRoundEnd();
+  broadcastState();
+}
+/* 時停中暫停其他計時：符文、場地事件、光球冷卻、熔岩池、超時判定都往後延，
+   10 秒專心連打，不被其他事件打斷或偷走時間 */
+function tsPauseShift(dtMs){
+  if(S.glyphs) ["blue","red"].forEach(function(sd){
+    var g=S.glyphs[sd];
+    if(g.active){ g.active.until+=dtMs; g.active.since+=dtMs; }
+    else g.nextAt+=dtMs;
+  });
+  var ev=S.arenaEvent;
+  if(ev){
+    if(ev.phase==="waiting") ev.nextWarnAt+=dtMs;
+    else if(ev.phase==="warn") ev.startsAt+=dtMs;
+    else if(ev.phase==="active") ev.endsAt+=dtMs;
+  }
+  S.battleStartAt+=dtMs;
+  ["blue","red"].forEach(function(sd){ S.players[sd].orbReadyAt+=dtMs; });
+  if(S.zones) S.zones.forEach(function(z){ z.until+=dtMs; });
+  if(S.orbs) S.orbs.forEach(function(o){ o.until+=dtMs; });
+}
+/* 發動方的控制方向：玩家手指（手機傳來）或電腦自動瞄準 */
+function tsSteerVector(now){
+  var ts=S.timeStop;
+  if(!ts) return {x:0,y:0};
+  if(!ts.ai){
+    if(now-ts.steer.at>450) return {x:0,y:0};
+    return {x:ts.steer.x,y:ts.steer.y};
+  }
+  /* 電腦：撞到後先退開再衝回來，依難度速度與反應不同（下數自然不同） */
+  var mine=S.entities.filter(function(e){return e.side===ts.side&&!e.out&&!e.dead;});
+  var foes=S.entities.filter(function(e){return e.side!==ts.side&&!e.out&&!e.dead;});
+  if(!mine.length||!foes.length) return {x:0,y:0};
+  var me=mine[0], foe=foes[0], fd=1e9;
+  foes.forEach(function(e){ var d=Math.hypot(e.x-me.x,e.y-me.y);
+    if(d<fd){ fd=d; foe=e; } });
+  var dx=foe.x-me.x, dy=foe.y-me.y, d=Math.hypot(dx,dy)||1;
+  var mag={easy:0.55,normal:0.8,hard:1}[S.aiDifficulty]||0.8;
+  var backMs={easy:650,normal:450,hard:340}[S.aiDifficulty]||450;
+  if(now-ts.lastHitAt<backMs){
+    /* 退開＋繞一點，拉開距離才能再撞一下 */
+    var wob=Math.sin(now/260)*0.7;
+    return {x:(-dx/d-dy/d*wob)*mag,y:(-dy/d+dx/d*wob)*mag};
+  }
+  var wob2=Math.sin(now/340+1.7)*(S.aiDifficulty==="easy"?0.45:0.18);
+  return {x:(dx/d-dy/d*wob2)*mag,y:(dy/d+dx/d*wob2)*mag};
+}
+function tsTick(now,dt){
+  var ts=S.timeStop; if(!ts) return;
+  tsPauseShift(dt*1000);
+  /* 拉開距離才重新武裝：貼著推不算連打，要退開再撞進去 */
+  S.entities.forEach(function(a){
+    if(a.side!==ts.side||a.out||a.dead) return;
+    S.entities.forEach(function(b){
+      if(b.side===ts.side||b.out||b.dead) return;
+      if(Math.hypot(b.x-a.x,b.y-a.y)>a.r+b.r+18) ts.armed[a.id+"_"+b.id]=true;
+    });
+  });
+  var sec=Math.ceil((ts.endsAt-now)/1000);
+  if(sec!==ts.lastSec){
+    ts.lastSec=sec;
+    if(sec>0&&sec<=3){
+      hostSfx("count",{},"both");
+      setBanner("⏱ 時停連打 剩 "+sec+" 秒",
+        "已連打 "+ts.hits+" 下・累積力道 "+Math.round(ts.dmg)+"，時間到一次爆發！");
+      broadcastState();
+    }
+  }
+  if(now>=ts.endsAt) endTimeStop();
 }
 /* 只有外圈加速器的極限衝擊（從外面打進來）能把對手打飛出場 */
 function eject(ent, fromX, fromY, why){
@@ -2878,7 +3183,7 @@ function checkRoundEnd(){
   if(S.phase!=="battle") return;
   var b=aliveCount("blue"), r=aliveCount("red");
   if(b>0 && r>0) return;
-  S.phase="roundEnd"; stopSpinAmbient(); S.glyphs=null; S.arenaEvent=null;
+  S.phase="roundEnd"; stopSpinAmbient(); S.glyphs=null; S.arenaEvent=null; S.timeStop=null;
   var winner = b>0 ? "blue" : (r>0 ? "red" : null);
   if(winner) S.wins[winner]++;
   /* 決勝演出：打飛出場或血條歸零決勝時，慢動作＋鏡頭拉近＋K.O. 大字約 1.8 秒，
@@ -2931,9 +3236,12 @@ function battleLoop(now){
 }
 function stepBattle(dt){
   var now=Date.now();
-  if(S.phase==="battle"){ glyphTick(now); arenaEventTick(now); }
-  /* 大絕招持續區域：熔岩池扣血（金屬性燒不掉）、石牆把對手擋在外面 */
-  if(S.phase==="battle"&&S.zones&&S.zones.length){
+  if(S.phase==="battle"){
+    if(S.timeStop) tsTick(now,dt); /* 時停中符文／場地事件暫停，專心連打 */
+    else { glyphTick(now); arenaEventTick(now); }
+  }
+  /* 大絕招持續區域：熔岩池扣血（金屬性燒不掉）、石牆把對手擋在外面（時停中暫停結算） */
+  if(S.phase==="battle"&&!S.timeStop&&S.zones&&S.zones.length){
     S.zones=S.zones.filter(function(z){ return now<z.until; });
     S.zones.forEach(function(z){
       S.entities.forEach(function(e){
@@ -2959,9 +3267,22 @@ function stepBattle(dt){
   }
   if(S.ultFx&&S.ultFx.length)
     S.ultFx=S.ultFx.filter(function(f){ return now<f.until; });
+  var tsNow=S.timeStop;
+  var tsSteer=tsNow?tsSteerVector(now):null;
   S.entities.forEach(function(e){
     if(e.dead) return;
-    e.rot += dt*(4+Math.max(0,e.spin)*0.14)*(e.side==="blue"?1:-1);
+    var tsFoe=!!(tsNow&&e.side!==tsNow.side);
+    var tsAtt=!!(tsNow&&e.side===tsNow.side);
+    e.rot += dt*(4+Math.max(0,e.spin)*0.14)*(e.side==="blue"?1:-1)*(tsFoe?0.05:1);
+    if(tsFoe&&!e.out){
+      /* 時停對手：速度非常非常慢，幾乎凍在原地慢慢漂，轉速也幾乎不掉 */
+      e.x+=e.vx*dt*0.05; e.y+=e.vy*dt*0.05;
+      e.vx*=(1-2.4*dt); e.vy*=(1-2.4*dt);
+      e.spin=Math.max(1,e.spin-dt*0.12);
+      var dcF=Math.hypot(e.x,e.y);
+      if(dcF>R-e.r){ e.x*= (R-e.r)/dcF; e.y*=(R-e.r)/dcF; }
+      return;
+    }
     if(e.out){
       e.x+=e.vx*dt; e.y+=e.vy*dt;
       e.vx*=(1-1.6*dt); e.vy*=(1-1.6*dt);
@@ -2998,7 +3319,7 @@ function stepBattle(dt){
       addEffect(e.x,e.y,"變回原來大小","#d9b45b");
     }
     /* 大火球包圍：靠近的對手持續被燒，金屬性免疫 */
-    if(e.fireAuraUntil&&now<e.fireAuraUntil&&S.phase==="battle"){
+    if(e.fireAuraUntil&&now<e.fireAuraUntil&&S.phase==="battle"&&!tsNow){
       S.entities.forEach(function(o){
         if(o.side===e.side||o.out||o.dead) return;
         var ad=Math.hypot(o.x-e.x,o.y-e.y);
@@ -3034,14 +3355,14 @@ function stepBattle(dt){
     var tSign=e.side==="blue"?1:-1;   // 環繞力：陀螺繞著場地跑，才會碰到外圈
     var orbitA=20*(topE.trait==="speed"||topE.trait==="fastest"?1.4:
       topE.trait==="pull"?1.55:topE.trait==="straight"?0.45:1)
-      *(frozen?0:vined?0.22:slowed?0.55:1);
+      *(frozen?0:tsAtt?0.18:vined?0.22:slowed?0.55:1);
     e.vx += (-e.y/distC)*orbitA*tSign*dt; e.vy += (e.x/distC)*orbitA*tSign*dt;
     /* 場地事件受力：對雙方完全相同 */
-    if(arenaEventActive("vortex")){
+    if(!tsNow&&arenaEventActive("vortex")){
       var vortexA=105*Math.min(1,distC/R);
       e.vx += (-e.x/distC)*vortexA*dt + (-e.y/distC)*52*dt;
       e.vy += (-e.y/distC)*vortexA*dt + (e.x/distC)*52*dt;
-    }else if(arenaEventActive("tilt")){
+    }else if(!tsNow&&arenaEventActive("tilt")){
       e.vx += S.arenaEvent.dirX*82*dt;
       e.vy += S.arenaEvent.dirY*82*dt;
     }
@@ -3051,7 +3372,7 @@ function stepBattle(dt){
         var d=Math.hypot(o.x-e.x,o.y-e.y); if(d<fd){fd=d;foe=o;}
       }
     });
-    if(foe && e.boost<=0 && !frozen){
+    if(foe && e.boost<=0 && !frozen && !tsAtt){ /* 時停發動方改由手指／電腦控制，不自動追 */
       var dx=foe.x-e.x, dy=foe.y-e.y, d=Math.hypot(dx,dy)||1;
       var seekA=(34+topE.spd*0.12)*(vined?0.2:slowed?0.55:1);
       var sx=dx/d, sy=dy/d;
@@ -3075,11 +3396,16 @@ function stepBattle(dt){
       }
     }
     var hasted=e.hasteUntil&&now<e.hasteUntil;
-    var damp = e.boost>0 ? 0.05 : (hasted?0.1:(topE.trait==="speed"||topE.trait==="fastest"?0.19:0.26));
+    if(tsAtt&&tsSteer&&(tsSteer.x||tsSteer.y)){
+      /* 時停連打：手指拖的方向就是陀螺衝的方向，速度正常偏快好連打 */
+      e.vx+=tsSteer.x*1120*dt; e.vy+=tsSteer.y*1120*dt;
+    }
+    var damp = e.boost>0 ? 0.05 : (tsAtt?0.34:(hasted?0.1:(topE.trait==="speed"||topE.trait==="fastest"?0.19:0.26)));
     e.vx *= (1-damp*dt); e.vy *= (1-damp*dt);
     var baseCap=(292+topE.spd*1.15)*(topE.trait==="speed"||topE.trait==="fastest"?1.1:1);
+    var tsCap=tsNow&&tsNow.ai?({easy:350,normal:415,hard:475}[S.aiDifficulty]||415):475;
     var spd=Math.hypot(e.vx,e.vy),
-        cap=e.boost>0?680:(hasted?545:baseCap*(slowed?0.6:1));
+        cap=tsAtt?tsCap:(e.boost>0?680:(hasted?545:baseCap*(slowed?0.6:1)));
     if(spd>cap){ e.vx*=cap/spd; e.vy*=cap/spd; }
     e.x += e.vx*dt; e.y += e.vy*dt;
     // 撞牆：一律反彈回場內（只扣少量轉速），不會飛走
@@ -3094,7 +3420,7 @@ function stepBattle(dt){
       e.x=nx*(R-e.r); e.y=ny*(R-e.r);
       var vn=e.vx*nx+e.vy*ny;
       var eagle=topE.trait==="accel";
-      if(onAccel && e.accelCd<=0 && foe &&
+      if(onAccel && !tsNow && e.accelCd<=0 && foe &&
          vn>(eagle?75:ringBoost?82:120) && fd>(eagle?100:ringBoost?105:150)){
         e.accelCd=eagle?3:ringBoost?3.2:6; e.boost=0.95;
         var tx=foe.x-e.x, ty=foe.y-e.y, td=Math.hypot(tx,ty)||1;
@@ -3146,6 +3472,38 @@ function stepBattle(dt){
     }
     if(S.phase!=="battle") continue;
     var closing=-vn;
+    if(S.timeStop){
+      /* 時停連打碰撞：當下不扣血，打幾下記幾下、力道累積，時間到一次爆發 */
+      if(a.side!==b.side){
+        var att=a.side===S.timeStop.side?a:b, vic=att===a?b:a;
+        var tdx=vic.x-att.x, tdy=vic.y-att.y, td2=Math.hypot(tdx,tdy)||1;
+        tdx/=td2; tdy/=td2;
+        vic.vx=tdx*Math.min(46,Math.abs(vic.vx)*0.12+18);
+        vic.vy=tdy*Math.min(46,Math.abs(vic.vy)*0.12+18);
+        if(closing>55&&S.timeStop.armed[att.id+"_"+vic.id]!==false){
+          S.timeStop.armed[att.id+"_"+vic.id]=false;
+          S.timeStop.hits++;
+          S.timeStop.hitsById[vic.id]=(S.timeStop.hitsById[vic.id]||0)+1;
+          S.timeStop.lastHitAt=now;
+          var aTop=topById(att.topId), vTop=topById(vic.topId);
+          var perHit=clamp(1.8+closing/220,2,3.8)*(aTop.atk/85);
+          if(beats(aTop.attr,vTop.attr)) perHit*=1.25;
+          if(aTop.kind==="clone") perHit*=0.7;
+          perHit=Math.min(perHit,Math.max(0,TS_DMG_CAP-S.timeStop.dmg));
+          S.timeStop.dmg+=perHit;
+          S.timeStop.dmgById[vic.id]=(S.timeStop.dmgById[vic.id]||0)+perHit;
+          addEffect((a.x+b.x)/2,(a.y+b.y)/2,
+            "第 "+S.timeStop.hits+" 下！","#ffd92e",950);
+          hostSfx("tsHit",{n:S.timeStop.hits,side:att.side},"both");
+          hostVibrate(att.side,34,150);
+          hostVibrate(vic.side,22,300);
+          /* 撞完彈開一點，退開再衝回來才能算下一一下 */
+          att.vx-=tdx*140; att.vy-=tdy*140;
+          broadcastState();
+        }
+      }
+      continue;
+    }
     if(closing<40) continue;
     var pairKey=a.id+"_"+b.id;
     if(now-(S.pairCd[pairKey]||0)<550) continue;
@@ -3214,8 +3572,9 @@ function stepBattle(dt){
         a.burnUntil=now+4200; } }
     }
   }
-  // 屬性光球
+  // 屬性光球（時停中光球也凍在半空，時間恢復再飛）
   S.orbs=S.orbs.filter(function(o){
+    if(S.timeStop) return true;
     if(now>o.until) return false;
     var foes=S.entities.filter(function(e){return e.side!==o.side&&!e.out&&!e.dead&&!(e.invisibleUntil&&now<e.invisibleUntil);});
     if(!foes.length) return false;
@@ -3631,6 +3990,62 @@ function drawUltFlash(ctx){
   ctx.fillStyle="#ffffff"; ctx.fillText(sub,0,66);
   ctx.restore();
 }
+/* 時停連打場內演出：對手被紫色時鐘光圈罩住（慢動作），發動方有金色光環 */
+function drawTimeStopFx(ctx,K){
+  var ts=S.timeStop; if(!ts) return;
+  var now=Date.now();
+  S.entities.forEach(function(e){
+    if(e.out||e.dead) return;
+    var q=projBowl(e.x,e.y,K), rr=(e.r+16)*q.p;
+    ctx.save(); ctx.translate(q.x,q.y);
+    if(e.side!==ts.side){
+      ctx.save(); ctx.scale(1,0.74);
+      ctx.beginPath(); ctx.arc(0,0,rr+Math.sin(now/240)*3,0,6.29);
+      ctx.lineWidth=5; ctx.strokeStyle="rgba(150,110,230,.95)"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0,rr*0.78,now/2600,now/2600+4.4);
+      ctx.lineWidth=4; ctx.strokeStyle="rgba(210,190,255,.9)"; ctx.stroke();
+      ctx.restore();
+      ctx.font="900 25px 'Noto Sans TC',sans-serif";
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("⏳",0,-rr-16);
+    }else{
+      ctx.save(); ctx.scale(1,0.74);
+      ctx.beginPath(); ctx.arc(0,0,rr,0,6.29);
+      ctx.lineWidth=4.5; ctx.strokeStyle="rgba(255,217,46,.92)"; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  });
+}
+/* 時停連打上方資訊牌：倒數＋連打下數＋累積力道，雙方都看得懂 */
+function drawTimeStopOverlay(ctx){
+  var ts=S.timeStop; if(!ts) return;
+  var remain=Math.max(0,ts.endsAt-Date.now());
+  var vig=ctx.createRadialGradient(360,340,220,360,340,560);
+  vig.addColorStop(0,"rgba(40,20,90,0)");
+  vig.addColorStop(1,"rgba(40,20,90,.42)");
+  ctx.fillStyle=vig; ctx.fillRect(0,0,720,720);
+  var w=520,h=86,x=360-w/2,y=16;
+  ctx.save();
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(x,y,w,h,22); else ctx.rect(x,y,w,h);
+  ctx.fillStyle="rgba(38,22,78,.88)"; ctx.fill();
+  ctx.lineWidth=3.5; ctx.strokeStyle="#b79ce0"; ctx.stroke();
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillStyle="#ffffff";
+  ctx.font="900 34px 'Noto Sans TC',sans-serif";
+  ctx.fillText("⏱ 時停連打・剩 "+(remain/1000).toFixed(1)+" 秒",360,y+28);
+  ctx.font="900 26px 'Noto Sans TC',sans-serif";
+  ctx.fillStyle="#ffd92e";
+  ctx.fillText("連打 "+ts.hits+" 下・累積力道 "+Math.round(ts.dmg)
+    +"（時間到一次爆發）",360,y+63);
+  /* 倒數條 */
+  ctx.fillStyle="rgba(255,255,255,.22)";
+  ctx.fillRect(x+24,y+h-11,w-48,6);
+  ctx.fillStyle=remain<3000?"#e83a4e":"#ffd92e";
+  ctx.fillRect(x+24,y+h-11,(w-48)*clamp(remain/TS_DURATION_MS,0,1),6);
+  ctx.restore();
+}
 function drawArena(){
   var cv=$("arena"); if(!cv) return;
   var ctx=cv.getContext("2d");
@@ -3922,8 +4337,10 @@ function drawArena(){
     ctx.fillStyle=ef.color; ctx.fillText(ef.text,q.x,y);
     ctx.globalAlpha=1;
   });
+  drawTimeStopFx(ctx,K);
   ctx.restore();
   drawUltFlash(ctx);
+  drawTimeStopOverlay(ctx);
   /* 決勝演出暗角＋金色光圈（K.O. 大字在場地上方橫幅） */
   if(S.ko&&koEnv>0){
     var vig=ctx.createRadialGradient(360,340,190,360,340,520);
@@ -4571,6 +4988,7 @@ function ctrlHandle(data){
         ultNotice.style.background="linear-gradient(120deg,"+
           ATTRS[st.ult.attr].color+","+mixCol(ATTRS[st.ult.attr].color,"#000000",0.32)+")";
         ultNotice.innerHTML='<div class="u-big">'+esc(st.ult.name)+"！</div>"
+          +(st.ult.shout?'<div class="u-small">🔊「'+esc(st.ult.shout)+'！」</div>':"")
           +'<div class="u-small">'+sideName(st.ult.side)+"・"+esc(st.ult.attr)
           +"屬性大絕招"+(st.ult.desc?"・"+esc(st.ult.desc):"")+"</div>";
       }
@@ -4621,6 +5039,7 @@ function ctrlHandle(data){
     });
     drawMini(st.entities||[]);
     updateGlyphUi(st);
+    updateTimeStopUi(st);
   }
   if(st.phase==="matchEnd"){
     var won=st.wins[C.side]>st.wins[opp], draw=st.wins[C.side]===st.wins[opp];
@@ -5168,6 +5587,90 @@ function drawMini(entities){
     });
   ctx.restore();
 }
+/* ================= 時停連打（手機） =================
+   發動方：手指控制盤（按住拖方向）＋連打數／累積力道／倒數；
+   對手方：看倒數與已被打幾下，撐過 10 秒。期間符文區先收起來。 */
+var TSUI={endsAtLocal:0,totalMs:10000,active:false,mine:false};
+function updateTimeStopUi(st){
+  var ts=st&&st.timeStop;
+  var zone=$("tsZone");
+  if(!ts){
+    if(TSUI.active){ TSUI.active=false; tsPadRelease(); }
+    zone.classList.add("hidden");
+    $("glyphZone").classList.remove("hidden");
+    return;
+  }
+  var wasActive=TSUI.active;
+  TSUI.active=true;
+  TSUI.mine=ts.side===C.side;
+  TSUI.totalMs=ts.totalMs||10000;
+  TSUI.endsAtLocal=Date.now()+(ts.remainMs||0);
+  zone.classList.remove("hidden");
+  $("glyphZone").classList.add("hidden");
+  $("tsTitle").textContent=TSUI.mine?"⏱ 時停連打！":"⏱ 對手時停連打！";
+  $("tsStatus").textContent=TSUI.mine
+    ? (ts.ai?"電腦控制陀螺連打中…":"🔊「時停連打之術！」對手變超慢了，用手指控制你的陀螺去撞它！")
+    : "🔊「時停連打之術！」你的陀螺變超慢、不能反擊，看倒數撐過去！";
+  $("tsPad").style.display=TSUI.mine&&!ts.ai?"":"none";
+  $("tsHits").textContent=(TSUI.mine?"連打 ":"已被打 ")+ts.hits+" 下";
+  $("tsDmg").textContent="累積力道 "+ts.dmg;
+  if(!wasActive&&navigator.vibrate)
+    try{ navigator.vibrate(TSUI.mine?[70,40,130]:[130,40,80]); }catch(e){}
+  tsUiTick();
+}
+function tsUiTick(){
+  if(!TSUI.active) return;
+  var remain=Math.max(0,TSUI.endsAtLocal-Date.now());
+  $("tsCount").textContent=(remain/1000).toFixed(1)+" 秒";
+  $("tsTimeFill").style.width=clamp(remain/TSUI.totalMs*100,0,100)+"%";
+}
+var tsPadState={held:false,x:0,y:0,lastSent:0,timer:0};
+function tsPadSend(force){
+  var now=Date.now();
+  if(!force&&now-tsPadState.lastSent<50) return;
+  tsPadState.lastSent=now;
+  sendToHost({t:"steer",x:tsPadState.x,y:tsPadState.y});
+}
+function tsPadRelease(){
+  if(!tsPadState.held&&!tsPadState.x&&!tsPadState.y) return;
+  tsPadState.held=false; tsPadState.x=0; tsPadState.y=0;
+  clearInterval(tsPadState.timer);
+  var knob=$("tsKnob");
+  if(knob) knob.style.transform="translate(-50%,-50%)";
+  if(TSUI.active&&TSUI.mine) sendToHost({t:"steer",x:0,y:0});
+}
+(function(){
+  var pad=$("tsPad"); if(!pad) return;
+  function move(ev){
+    var r=pad.getBoundingClientRect();
+    var dx=(ev.clientX-(r.left+r.width/2))/(r.width/2);
+    var dy=(ev.clientY-(r.top+r.height/2))/(r.height/2);
+    var m=Math.hypot(dx,dy);
+    if(m>1){ dx/=m; dy/=m; }
+    if(m<0.14){ dx=0; dy=0; } /* 死區：輕碰不亂衝 */
+    tsPadState.x=dx; tsPadState.y=dy;
+    var knob=$("tsKnob"), max=r.width/2-42;
+    knob.style.transform="translate(calc(-50% + "+Math.round(dx*max)+"px),"
+      +"calc(-50% + "+Math.round(dy*max)+"px))";
+    tsPadSend(false);
+  }
+  pad.addEventListener("pointerdown",function(ev){
+    if(!TSUI.active||!TSUI.mine) return;
+    ev.preventDefault(); audioUnlock();
+    try{pad.setPointerCapture(ev.pointerId);}catch(e){}
+    tsPadState.held=true;
+    move(ev); tsPadSend(true);
+    clearInterval(tsPadState.timer);
+    /* 按住不動也持續送方向，主機才不會以為放開了 */
+    tsPadState.timer=setInterval(function(){ if(tsPadState.held) tsPadSend(true); },140);
+  });
+  pad.addEventListener("pointermove",function(ev){
+    if(!tsPadState.held) return;
+    ev.preventDefault(); move(ev);
+  });
+  pad.addEventListener("pointerup",tsPadRelease);
+  pad.addEventListener("pointercancel",tsPadRelease);
+})();
 /* ================= 符文描畫（手機） ================= */
 var G={id:null,idx:null,diff:0,checks:[],prog:0,started:false,tracing:false,
   stray:0,remain:0,total:1,cd:0,done:false,lastX:0,lastY:0,tickStage:0,opp:false};
@@ -5206,10 +5709,13 @@ function updateGlyphUi(st){
 function glyphStatusText(){
   if(G.id!==null&&G.idx!==null){
     if(G.done) return "描完了！絕招發動中…";
-    return "照著符文路徑描畫，從綠色起點開始！描完放絕招"+(G.opp?"（對手符文也出現了）":"");
+    var fast=G.remain>G.total/2;
+    return fast
+      ? "快描！一半時間內描完＝屬性絕招＋時停連打大絕招！"+(G.opp?"（對手符文也出現了）":"")
+      : "已超過一半時間，描完放屬性絕招"+(G.opp?"（對手符文也出現了）":"");
   }
-  if(C.phase!=="battle") return "戰鬥中符文會隨機出現，照著路徑描完就能放絕招！";
-  return "符文能量累積中…約 "+Math.max(1,Math.ceil(G.cd/1000))+" 秒後出現"+(G.opp?"（對手符文出現中！）":"");
+  if(C.phase!=="battle") return "戰鬥中符文會隨機出現，照著路徑描完放屬性絕招；一半時間內描完追加時停連打！";
+  return "符文能量累積中…約 "+Math.max(1,Math.ceil(G.cd/1000))+" 秒後出現，一半時間內描完追加時停連打"+(G.opp?"（對手符文出現中！）":"");
 }
 function drawGlyph(){
   var cv=$("glyphCanvas"); if(!cv) return;
@@ -5221,7 +5727,9 @@ function drawGlyph(){
     ? esc(GLYPHS[G.idx].name)+"・<b>"+GLYPH_DIFF[G.diff]+"</b>（絕招"+["較弱","正常","超強"][G.diff]+"）"
     : "";
   $("glyphStatus").textContent=glyphStatusText();
-  $("glyphTimeFill").style.width=(G.id!==null?clamp(G.remain/G.total*100,0,100):0)+"%";
+  var gFill=$("glyphTimeFill");
+  gFill.style.width=(G.id!==null?clamp(G.remain/G.total*100,0,100):0)+"%";
+  gFill.classList.toggle("late",G.id!==null&&G.remain<=G.total/2);
   if(G.idx===null){
     ctx.strokeStyle=cssVar("--line"); ctx.lineWidth=3; ctx.setLineDash([8,8]);
     ctx.beginPath(); ctx.arc(160,160,86,0,6.29); ctx.stroke(); ctx.setLineDash([]);
@@ -5344,7 +5852,8 @@ setInterval(function(){
   if(C.phase!=="battle") return;
   var remain=Math.max(0,C.orbCdEnd-Date.now());
   $("orbCd").style.height=(remain/(C.orbCdTotal||ORB_CD_MS)*100)+"%";
-  $("btnOrb").disabled=remain>0;
+  $("btnOrb").disabled=remain>0||!!(C.state&&C.state.timeStop);
+  tsUiTick();
   if(G.id!==null){ G.remain=Math.max(0,G.remain-90); drawGlyph(); }
   else if(G.cd>0){ G.cd=Math.max(0,G.cd-90);
     if(Math.round(G.cd/90)%6===0) drawGlyph(); }
