@@ -125,6 +125,7 @@ h1,h2,h3{margin:0}
 .bar{height:10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin-top:10px}
 .bar>i{display:block;height:100%;border-radius:99px;transition:width .15s linear}
 .bar.spin>i{background:linear-gradient(90deg,var(--gold),#ffd92e)}
+.bar.hp>i{background:linear-gradient(90deg,#e83a4e,#ff8c2e 55%,#1faa59)}
 .bar-label{font-size:12.5px;font-weight:800;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between}
 .ready-tag{margin-top:10px;font-weight:900;font-size:14.5px;color:var(--muted)}
 .ready-tag.yes{color:var(--ok)}
@@ -334,7 +335,7 @@ h1,h2,h3{margin:0}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">點選三顆，順序就是第 1、2、3 場上場的順序。屬性相剋時撞到對方會瞬間把對方彈飛（例如水克火）。</p>
+        <p class="hint">點選三顆，順序就是第 1、2、3 場上場的順序。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火）；撞牆會反彈回場內。只有碰到外圈加速器、從外往內極限衝擊撞到對手，才能把對手打飛出場！</p>
         <div class="top-grid" id="topGrid"></div>
         <button class="btn big-action" id="btnReady" type="button" disabled>選滿三顆才能準備</button>
         <p class="hint" id="pickStatus" style="margin:10px 0 0;text-align:center"></p>
@@ -361,11 +362,13 @@ h1,h2,h3{margin:0}
         <div class="battle-ctrl">
           <div>
             <button class="orb-btn" id="btnOrb" type="button"><span class="cd" id="orbCd"></span><span class="lbl" id="orbLbl">屬性光球</span></button>
-            <p class="hint" style="text-align:center;margin:10px 0 0">剋到對方屬性＝瞬間彈飛<br>被對方剋＝會被擋下</p>
+            <p class="hint" style="text-align:center;margin:10px 0 0">剋到對方屬性＝大傷害<br>被對方剋＝會被擋下</p>
           </div>
           <canvas id="miniArena" width="300" height="300" aria-label="戰況小地圖"></canvas>
         </div>
         <div class="spin-rows">
+          <div class="spin-row"><span style="color:var(--blue)">藍方血條</span><div class="bar hp"><i id="hpBlue" style="width:100%"></i></div></div>
+          <div class="spin-row"><span style="color:var(--red)">紅方血條</span><div class="bar hp"><i id="hpRed" style="width:100%"></i></div></div>
           <div class="spin-row"><span style="color:var(--blue)">藍方轉速</span><div class="bar spin"><i id="spinBlue" style="width:100%"></i></div></div>
           <div class="spin-row"><span style="color:var(--red)">紅方轉速</span><div class="bar spin"><i id="spinRed" style="width:100%"></i></div></div>
         </div>
@@ -441,7 +444,7 @@ function toast(msg){
 
 /* ================= 全域狀態 ================= */
 var PEER_PREFIX = "beytop-arena-";
-var ORB_CD_MS = 4000;
+var ORB_CD_MS = 7000;
 var S = {
   mode:"menu",            // menu | host | controller | local
   phase:"lobby",          // lobby(選角) | launch | countdown | battle | roundEnd | matchEnd
@@ -452,7 +455,7 @@ var S = {
     red :{joined:false, picks:[], ready:false, launch:null, orbReadyAt:0, ai:false, local:false}
   },
   round:1, wins:{blue:0, red:0}, matchId:1,
-  entities:[], orbs:[], effects:[],
+  entities:[], orbs:[], effects:[], pairCd:{}, nextEntId:1,
   msg:"", msgSmall:"", battleStartAt:0, lastTickSent:0,
   timers:[], raf:0, lastFrame:0, aiOrbTimer:0
 };
@@ -599,8 +602,9 @@ function stateFor(side){
     current:{blue:currentTopId("blue"), red:currentTopId("red")},
     picks:{blue:S.players.blue.picks.slice(), red:S.players.red.picks.slice()},
     orbCdMs:Math.max(0, S.players[side].orbReadyAt-now),
-    entities:S.entities.map(function(e){return {side:e.side,x:e.x/360,y:e.y/360,r:e.r/360,out:e.out,dead:e.dead};}),
-    spin:{blue:sideSpin("blue"), red:sideSpin("red")}
+    entities:S.entities.map(function(e){return {side:e.side,x:e.x/360,y:e.y/360,r:e.r/360,out:e.out,dead:e.dead,hp:e.maxHp?clamp(e.hp/e.maxHp,0,1):1};}),
+    spin:{blue:sideSpin("blue"), red:sideSpin("red")},
+    hp:{blue:sideHp("blue"), red:sideHp("red")}
   };
 }
 function sideSpin(side){
@@ -608,6 +612,13 @@ function sideSpin(side){
   if(!alive.length) return 0;
   var sum=0; alive.forEach(function(e){sum+=Math.max(0,e.spin);});
   return clamp(sum/alive.length/100,0,1);
+}
+function sideHp(side){
+  var all=S.entities.filter(function(e){return e.side===side;});
+  if(!all.length) return 0;
+  var hp=0, max=0;
+  all.forEach(function(e){ max+=e.maxHp||0; if(!e.out && !e.dead) hp+=Math.max(0,e.hp); });
+  return max?clamp(hp/max,0,1):0;
 }
 function broadcastState(){
   ["blue","red"].forEach(function(side){
@@ -711,20 +722,22 @@ function nextRoundOrEnd(){
 var R=330;
 function startBattle(){
   S.phase="battle"; S.battleStartAt=Date.now();
-  S.entities=[]; S.orbs=[]; S.effects=[];
+  S.entities=[]; S.orbs=[]; S.effects=[]; S.pairCd={};
   ["blue","red"].forEach(function(side){
     var top=topById(currentTopId(side));
     var launch=S.players[side].launch||{power:0.6,angle:0};
     var dir = side==="blue" ? 1 : -1;
     var baseX = -dir*0.52*R, baseY = (launch.angle/35)*0.34*R;
-    var speed = 300 + launch.power*430 + top.spd*1.6;
+    var speed = 150 + launch.power*175 + top.spd*0.9;
     var ang = (side==="blue"?0:Math.PI) + (launch.angle*Math.PI/180)*(side==="blue"?1:-1) + (Math.random()*0.16-0.08);
     function spawn(x,y,vx,vy,r,clone,transformed){
+      var maxHp = top.kind==="clone" ? 50+top.spin*0.24
+        : (100+top.spin*0.5)*(transformed?1.35:1);
       S.entities.push({
-        side:side, topId:top.id, x:x,y:y,vx:vx,vy:vy,r:r,
-        spin:55+launch.power*45, rot:Math.random()*6.28,
+        id:S.nextEntId++, side:side, topId:top.id, x:x,y:y,vx:vx,vy:vy,r:r,
+        spin:68+launch.power*32, hp:maxHp, maxHp:maxHp, rot:Math.random()*6.28,
         out:false, dead:false, clone:!!clone, transformed:!!transformed,
-        boost:0, accelCd:0, power:launch.power
+        boost:0, accelCd:7, wallCd:0, power:launch.power
       });
     }
     if(top.kind==="clone"){
@@ -750,7 +763,7 @@ function startBattle(){
     S.aiOrbTimer=setInterval(function(){
       if(S.phase!=="battle"){ clearInterval(S.aiOrbTimer); return; }
       if(Math.random()<0.75) fireOrb("red");
-    }, 2600);
+    }, 3400);
   }
 }
 function addEffect(x,y,text,color){
@@ -765,17 +778,34 @@ function fireOrb(side){
   var src=mine[0], top=topById(src.topId);
   S.players[side].orbReadyAt=now+ORB_CD_MS;
   var dx=foes[0].x-src.x, dy=foes[0].y-src.y, d=Math.hypot(dx,dy)||1;
-  S.orbs.push({side:side,attr:top.attr,x:src.x,y:src.y,vx:dx/d*560,vy:dy/d*560,until:now+3200});
+  S.orbs.push({side:side,attr:top.attr,x:src.x,y:src.y,vx:dx/d*380,vy:dy/d*380,until:now+4200});
   broadcastState();
 }
+/* 只有外圈加速器的極限衝擊（從外面打進來）能把對手打飛出場 */
 function eject(ent, fromX, fromY, why){
+  if(ent.out||ent.dead) return;
   var dx=ent.x-fromX, dy=ent.y-fromY, d=Math.hypot(dx,dy)||1;
-  ent.out=true;
-  ent.vx=dx/d*980; ent.vy=dy/d*980;
-  addEffect(ent.x,ent.y,"彈飛！","#f5a623");
+  ent.out=true; ent.hp=0;
+  ent.vx=dx/d*900; ent.vy=dy/d*900;
+  addEffect(ent.x,ent.y,"打飛出場！","#f5a623");
   var top=topById(ent.topId);
-  if(why) setBanner(why, top.name+" 被彈出競技場");
+  if(why) setBanner(why, top.name+" 被打飛到場外");
   checkRoundEnd();
+}
+/* 血條或轉速耗盡：停在場內出局，不飛走 */
+function retire(ent, why){
+  if(ent.out||ent.dead) return;
+  ent.out=true; ent.vx*=0.15; ent.vy*=0.15;
+  addEffect(ent.x,ent.y,why||"停下來了","#93b4cf");
+  var top=topById(ent.topId);
+  setBanner(top.name+" "+(why||"停下來了"), sideName(ent.side)+"這一顆出局");
+  checkRoundEnd();
+}
+function applyDamage(ent, hpDmg, spinDmg){
+  if(ent.out||ent.dead) return;
+  ent.hp-=hpDmg; ent.spin-=spinDmg;
+  if(ent.hp<=0){ ent.hp=0; retire(ent,"血條耗盡"); }
+  else if(ent.spin<=0){ ent.spin=0; retire(ent,"轉速耗盡"); }
 }
 function aliveCount(side){
   return S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;}).length;
@@ -809,18 +839,24 @@ function stepBattle(dt){
   var now=Date.now();
   S.entities.forEach(function(e){
     if(e.dead) return;
-    e.rot += dt*(6+e.spin*0.22)*(e.side==="blue"?1:-1);
+    e.rot += dt*(4+Math.max(0,e.spin)*0.14)*(e.side==="blue"?1:-1);
     if(e.out){
-      e.x+=e.vx*dt; e.y+=e.vy*dt; e.spin=Math.max(0,e.spin-dt*60);
+      e.x+=e.vx*dt; e.y+=e.vy*dt;
+      e.vx*=(1-1.6*dt); e.vy*=(1-1.6*dt);
+      e.spin=Math.max(0,e.spin-dt*60);
       if(Math.hypot(e.x,e.y)>R+130) e.dead=true;
       return;
     }
-    e.spin -= dt*(100/30)*(e.clone?1.25:1);
+    var topE=topById(e.topId);
+    e.spin -= dt*(100/(46+topE.spin*0.42))*(topE.kind==="clone"?1.15:1);
     if(e.boost>0) e.boost-=dt;
     if(e.accelCd>0) e.accelCd-=dt;
+    if(e.wallCd>0) e.wallCd-=dt;
     var distC=Math.hypot(e.x,e.y)||1;
-    // 微弱向心力 + 朝最近對手靠近，讓對撞自然發生
-    e.vx += (-e.x/distC)*26*dt; e.vy += (-e.y/distC)*26*dt;
+    // 微弱向心力 + 朝最近對手靠近，讓對撞自然發生（節奏放慢）
+    e.vx += (-e.x/distC)*8*dt; e.vy += (-e.y/distC)*8*dt;
+    var tSign=e.side==="blue"?1:-1;   // 環繞力：陀螺繞著場地跑，才會碰到外圈
+    e.vx += (-e.y/distC)*20*tSign*dt; e.vy += (e.x/distC)*20*tSign*dt;
     var foe=null, fd=1e9;
     S.entities.forEach(function(o){
       if(o.side!==e.side&&!o.out&&!o.dead){
@@ -829,57 +865,100 @@ function stepBattle(dt){
     });
     if(foe && e.boost<=0){
       var dx=foe.x-e.x, dy=foe.y-e.y, d=Math.hypot(dx,dy)||1;
-      e.vx += dx/d*46*dt; e.vy += dy/d*46*dt;
+      e.vx += dx/d*40*dt; e.vy += dy/d*40*dt;
     }
-    var damp = e.boost>0 ? 0.02 : 0.14;
+    var damp = e.boost>0 ? 0.05 : 0.26;
     e.vx *= (1-damp*dt); e.vy *= (1-damp*dt);
+    var spd=Math.hypot(e.vx,e.vy), cap=e.boost>0?680:390;
+    if(spd>cap){ e.vx*=cap/spd; e.vy*=cap/spd; }
     e.x += e.vx*dt; e.y += e.vy*dt;
-    // 外圈：加速器區段觸發極限衝擊，其餘反彈
+    // 撞牆：一律反彈回場內（只扣少量轉速），不會飛走
+    // 例外：撞到外圈加速器區段 → 從外面往中間極限衝擊
     var dc=Math.hypot(e.x,e.y);
     if(dc > R-e.r){
       var ang=Math.atan2(e.y,e.x);
       var seg=((ang+Math.PI)/(Math.PI/2))%1;
-      var onAccel = seg<0.34;
+      var onAccel = seg<0.24;
       var nx=e.x/dc, ny=e.y/dc;
       e.x=nx*(R-e.r); e.y=ny*(R-e.r);
-      if(onAccel && e.accelCd<=0 && foe){
-        e.accelCd=3; e.boost=1.1;
+      var vn=e.vx*nx+e.vy*ny;
+      if(onAccel && e.accelCd<=0 && foe && vn>120 && fd>150){
+        e.accelCd=6; e.boost=0.95;
         var tx=foe.x-e.x, ty=foe.y-e.y, td=Math.hypot(tx,ty)||1;
-        e.vx=tx/td*1050; e.vy=ty/td*1050;
+        e.vx=tx/td*560; e.vy=ty/td*560;
         addEffect(e.x,e.y,"極限衝擊！","#3d9bff");
-        setBanner("外圈加速！", topById(e.topId).name+" 極限衝擊衝向中間");
+        setBanner("外圈加速！", topE.name+" 從外面衝進來，撞到就打飛出場！");
         broadcastState();
-      } else {
-        var vn=e.vx*nx+e.vy*ny;
-        if(vn>0){ e.vx-=1.82*vn*nx; e.vy-=1.82*vn*ny; e.spin-=1.2; }
+      } else if(vn>0){
+        var rest=e.boost>0?0.6:0.82;
+        e.vx-=(1+rest)*vn*nx; e.vy-=(1+rest)*vn*ny;
+        if(e.boost>0) e.boost=0;
+        if(vn>120 && e.wallCd<=0){
+          e.wallCd=0.5;
+          e.spin-=Math.min(1.2,0.4+vn/500);
+        }
       }
     }
-    if(e.spin<=0){
+    if(e.spin<=0 && !e.out){
       e.spin=0;
-      addEffect(e.x,e.y,"停下來了","#93b4cf");
-      eject(e, 0, 0, topById(e.topId).name+" 轉速耗盡");
+      retire(e,"轉速耗盡");
     }
   });
-  // 對撞：撞到瞬間判定，輸的彈飛
+  // 碰撞：實體互彈（同方分身也會撞到自己）
+  // 一般碰撞只扣血條／轉速＋小幅擊退，不會飛走；
+  // 只有極限衝擊（外圈加速、從外面打進來）撞到對手，才把對手打飛出場
   for(var i=0;i<S.entities.length;i++) for(var j=i+1;j<S.entities.length;j++){
     var a=S.entities[i], b=S.entities[j];
-    if(a.side===b.side||a.out||b.out||a.dead||b.dead) continue;
-    var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
-    if(d < a.r+b.r && S.phase==="battle"){
-      var sa=clashScore(a,b), sb=clashScore(b,a);
-      var winner = sa>=sb ? a : b, loser = sa>=sb ? b : a;
-      var wt=topById(winner.topId), lt=topById(loser.topId);
-      var why;
-      if(winner.boost>0) why="極限衝擊命中！";
-      else if(beats(wt.attr,lt.attr)) why=wt.attr+"克"+lt.attr+"！";
-      else why=wt.name+" 撞飛 "+lt.name+"！";
-      winner.vx*=-0.25; winner.vy*=-0.25;
-      winner.spin=Math.max(6,winner.spin-9);
-      winner.boost=0;
-      addEffect((a.x+b.x)/2,(a.y+b.y)/2,"砰！","#f5a623");
-      eject(loser, winner.x, winner.y, why);
-      broadcastState();
+    if(a.out||b.out||a.dead||b.dead) continue;
+    var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy), minD=a.r+b.r;
+    if(d>=minD || d===0) continue;
+    var nx=dx/d, ny=dy/d, overlap=minD-d;
+    var ma=a.r*a.r, mb=b.r*b.r, mTot=ma+mb;
+    a.x-=nx*overlap*(mb/mTot); a.y-=ny*overlap*(mb/mTot);
+    b.x+=nx*overlap*(ma/mTot); b.y+=ny*overlap*(ma/mTot);
+    var rvx=b.vx-a.vx, rvy=b.vy-a.vy, vn=rvx*nx+rvy*ny;
+    if(vn<0){
+      var imp=-(1+0.85)*vn/(1/ma+1/mb);
+      a.vx-=imp/ma*nx; a.vy-=imp/ma*ny;
+      b.vx+=imp/mb*nx; b.vy+=imp/mb*ny;
     }
+    if(S.phase!=="battle") continue;
+    var closing=-vn;
+    if(closing<40) continue;
+    var pairKey=a.id+"_"+b.id;
+    if(now-(S.pairCd[pairKey]||0)<550) continue;
+    S.pairCd[pairKey]=now;
+    var mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    if(a.side===b.side){
+      // 分身撞到自己：輕微損血（明顯低於打到敵人）
+      var selfDmg=clamp((closing-50)/38,1.2,10)*0.25;
+      addEffect(mx,my,"砰！","#93b4cf");
+      applyDamage(a,selfDmg,selfDmg*0.5);
+      applyDamage(b,selfDmg,selfDmg*0.5);
+      continue;
+    }
+    var aBoost=a.boost>0, bBoost=b.boost>0;
+    if(aBoost||bBoost){
+      // 從外面打進來：被撞到的直接打飛出場輸掉這一顆
+      var striker=aBoost?a:b, victim=aBoost?b:a;
+      striker.boost=0; striker.vx*=0.35; striker.vy*=0.35;
+      addEffect(mx,my,"極限衝擊命中！","#3d9bff");
+      eject(victim, striker.x, striker.y, "極限衝擊命中！");
+      broadcastState();
+      continue;
+    }
+    var dmgToB=clashDamage(a,b,closing), dmgToA=clashDamage(b,a,closing);
+    var ta=topById(a.topId), tb=topById(b.topId);
+    // 小幅擊退：只往外彈一點點，不會一直飛走
+    var knockA=12+dmgToA*2.5+(beats(tb.attr,ta.attr)?35:0);
+    var knockB=12+dmgToB*2.5+(beats(ta.attr,tb.attr)?35:0);
+    a.vx-=nx*knockA; a.vy-=ny*knockA;
+    b.vx+=nx*knockB; b.vy+=ny*knockB;
+    if(beats(ta.attr,tb.attr)) addEffect(mx,my,ta.attr+"克"+tb.attr+"！ -"+Math.round(dmgToB),ATTRS[ta.attr].color);
+    else if(beats(tb.attr,ta.attr)) addEffect(mx,my,tb.attr+"克"+ta.attr+"！ -"+Math.round(dmgToA),ATTRS[tb.attr].color);
+    else addEffect(mx,my,"砰！","#f5a623");
+    applyDamage(a,dmgToA,dmgToA*0.5);
+    applyDamage(b,dmgToB,dmgToB*0.5);
   }
   // 屬性光球
   S.orbs=S.orbs.filter(function(o){
@@ -889,22 +968,28 @@ function stepBattle(dt){
     var target=foes[0], td=1e9;
     foes.forEach(function(e){var d=Math.hypot(e.x-o.x,e.y-o.y); if(d<td){td=d;target=e;}});
     var dx=target.x-o.x, dy=target.y-o.y, d=Math.hypot(dx,dy)||1;
-    o.vx += dx/d*1500*dt; o.vy += dy/d*1500*dt;
-    var sp=Math.hypot(o.vx,o.vy), cap=620;
+    o.vx += dx/d*800*dt; o.vy += dy/d*800*dt;
+    var sp=Math.hypot(o.vx,o.vy), cap=430;
     if(sp>cap){ o.vx*=cap/sp; o.vy*=cap/sp; }
     o.x+=o.vx*dt; o.y+=o.vy*dt;
     if(d < target.r+13 && S.phase==="battle"){
       var tt=topById(target.topId);
+      var od=Math.hypot(o.vx,o.vy)||1, ox=o.vx/od, oy=o.vy/od;
+      // 光球只扣血／轉速＋小幅擊退，不會把對手打飛出場
       if(beats(o.attr,tt.attr)){
-        eject(target, o.x-o.vx*0.05, o.y-o.vy*0.05, o.attr+"屬性光球克"+tt.attr+"！");
+        target.vx+=ox*130; target.vy+=oy*130;
+        addEffect(target.x,target.y,o.attr+"克"+tt.attr+"！ -11",ATTRS[o.attr].color);
+        setBanner(o.attr+"屬性光球克"+tt.attr+"！", tt.name+" 血條大扣");
+        applyDamage(target,11,7);
       } else if(beats(tt.attr,o.attr)){
+        target.vx+=ox*30; target.vy+=oy*30;
         addEffect(target.x,target.y,"擋下了！","#93b4cf");
         setBanner(tt.attr+"克"+o.attr+"，光球被擋下","");
       } else {
-        target.vx += o.vx*1.15; target.vy += o.vy*1.15;
-        target.spin=Math.max(4,target.spin-12);
-        addEffect(target.x,target.y,"推開！","#f5a623");
-        setBanner(o.attr+"屬性光球命中", tt.name+" 被推開、轉速下降");
+        target.vx+=ox*80; target.vy+=oy*80;
+        addEffect(target.x,target.y,"光球命中 -5","#f5a623");
+        setBanner(o.attr+"屬性光球命中", tt.name+" 血條和轉速下降");
+        applyDamage(target,5,4);
       }
       broadcastState();
       return false;
@@ -912,27 +997,30 @@ function stepBattle(dt){
     return Math.hypot(o.x,o.y) < R+40;
   });
   S.effects=S.effects.filter(function(e){return now<e.until;});
-  // 超時判定
-  if(S.phase==="battle" && now-S.battleStartAt>45000){
-    var bs=sideSpin("blue"), rs=sideSpin("red");
+  // 超時判定（正常一場約 30～60 秒結束，這是保險上限）
+  if(S.phase==="battle" && now-S.battleStartAt>75000){
+    var bs=sideHp("blue")*0.6+sideSpin("blue")*0.4;
+    var rs=sideHp("red")*0.6+sideSpin("red")*0.4;
     S.entities.forEach(function(e){ if(!e.out) e.out=true; });
     S.phase="roundEnd";
-    var winner = bs===rs ? null : (bs>rs?"blue":"red");
+    var winner = Math.abs(bs-rs)<0.01 ? null : (bs>rs?"blue":"red");
     if(winner) S.wins[winner]++;
-    setBanner("時間到！", winner?sideName(winner)+" 轉速較高拿下這一場":"平手");
+    setBanner("時間到！", winner?sideName(winner)+" 血條與轉速較高拿下這一場":"平手");
     later(nextRoundOrEnd,3400);
     hostRender(); broadcastState();
   }
 }
-function clashScore(e, foe){
-  var top=topById(e.topId), ft=topById(foe.topId);
-  var speed=Math.hypot(e.vx,e.vy);
-  var s = speed*0.055 + e.spin*0.34 + top.atk*0.42 + Math.random()*9;
-  if(beats(top.attr,ft.attr)) s+=38;
-  if(e.boost>0) s+=75;
-  if(e.clone) s-=13;
-  if(e.transformed) s+=16;
-  return s;
+/* 一般碰撞傷害：依撞擊速度與攻擊力，屬性相剋明顯更高 */
+function clashDamage(att, def, closing){
+  var at=topById(att.topId), dt2=topById(def.topId);
+  var dmg=clamp((closing-50)/38,1.2,10)*(at.atk/80);
+  if(beats(at.attr,dt2.attr)) dmg*=1.9;
+  else if(beats(dt2.attr,at.attr)) dmg*=0.55;
+  if(at.kind==="clone") dmg*=0.7;
+  if(att.transformed) dmg*=1.25;
+  if(dt2.kind==="clone") dmg*=1.15;
+  if(def.transformed) dmg*=0.8;
+  return dmg;
 }
 
 /* ================= 競技場繪製 ================= */
@@ -957,7 +1045,7 @@ function drawArena(){
   ctx.fillStyle=cssVar("--arena-line"); ctx.fill();
   // 外圈加速器（四個區段）
   for(var k=0;k<4;k++){
-    var a0=-Math.PI + k*Math.PI/2, a1=a0+0.34*(Math.PI/2);
+    var a0=-Math.PI + k*Math.PI/2, a1=a0+0.24*(Math.PI/2);
     ctx.beginPath(); ctx.arc(0,0,R-9,a0,a1);
     ctx.lineWidth=17; ctx.strokeStyle="rgba(61,155,255,.85)"; ctx.stroke();
     ctx.beginPath(); ctx.arc(0,0,R-9,a0,a1);
@@ -1034,6 +1122,18 @@ function drawTop(ctx,e){
   ctx.fill();
   ctx.fillStyle="#fff"; ctx.textAlign="center";
   ctx.fillText(label,0,ly+17);
+  // 血條（名牌上方）
+  if(e.maxHp && !e.out){
+    var pct=clamp(e.hp/e.maxHp,0,1), bw=46;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(-bw/2,ly-11,bw,7,3.5); else ctx.rect(-bw/2,ly-11,bw,7);
+    ctx.fillStyle="rgba(0,0,0,.45)"; ctx.fill();
+    if(pct>0){
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(-bw/2+1,ly-10,(bw-2)*pct,5,2.5); else ctx.rect(-bw/2+1,ly-10,(bw-2)*pct,5);
+      ctx.fillStyle=pct>0.5?"#1faa59":pct>0.25?"#ff8c2e":"#e83a4e"; ctx.fill();
+    }
+  }
   ctx.restore();
 }
 
@@ -1068,7 +1168,9 @@ function sidePanelHtml(side){
       html+='<div class="pick-slot empty"><span class="face" style="background:var(--line)">'+(i+1)+'</span><span class="nm">還沒選</span></div>';
     }
   }
-  html+='<div class="bar-label"><span>轉速</span><span id="spinPct-'+side+'"></span></div>'
+  html+='<div class="bar-label"><span>血條</span><span id="hpPct-'+side+'"></span></div>'
+      +'<div class="bar hp"><i id="hpBar-'+side+'" style="width:0%"></i></div>'
+      +'<div class="bar-label"><span>轉速</span><span id="spinPct-'+side+'"></span></div>'
       +'<div class="bar spin"><i id="spinBar-'+side+'" style="width:0%"></i></div>';
   var tag, yes=false;
   if(!p.joined) tag="等待手機加入…";
@@ -1105,9 +1207,16 @@ function updateSpinBars(){
   ["blue","red"].forEach(function(side){
     var bar=$("spinBar-"+side), pct=$("spinPct-"+side);
     if(!bar) return;
+    var inBattle=(S.phase==="battle"||S.phase==="roundEnd");
     var v=Math.round(sideSpin(side)*100);
     bar.style.width=v+"%";
-    if(pct) pct.textContent=(S.phase==="battle"||S.phase==="roundEnd")?v+"%":"";
+    if(pct) pct.textContent=inBattle?v+"%":"";
+    var hbar=$("hpBar-"+side), hpct=$("hpPct-"+side);
+    if(hbar){
+      var hv=Math.round(sideHp(side)*100);
+      hbar.style.width=hv+"%";
+      if(hpct) hpct.textContent=inBattle?hv+"%":"";
+    }
   });
 }
 
@@ -1248,6 +1357,8 @@ function ctrlHandle(data){
       orb.style.background="radial-gradient(circle at 35% 30%, #ffffff88, "+ATTRS[myTop2.attr].color+" 55%)";
       $("orbLbl").innerHTML=myTop2.attr+"屬性<br>光球";
     }
+    $("hpBlue").style.width=Math.round((st.hp?st.hp.blue:0)*100)+"%";
+    $("hpRed").style.width=Math.round((st.hp?st.hp.red:0)*100)+"%";
     $("spinBlue").style.width=Math.round((st.spin?st.spin.blue:0)*100)+"%";
     $("spinRed").style.width=Math.round((st.spin?st.spin.red:0)*100)+"%";
     drawMini(st.entities||[]);
@@ -1304,6 +1415,11 @@ function drawMini(entities){
     ctx.fillStyle=e.side==="blue"?"#1e7fe0":"#e83a4e";
     ctx.globalAlpha=e.out?0.4:1; ctx.fill(); ctx.globalAlpha=1;
     ctx.lineWidth=2; ctx.strokeStyle="#fff"; ctx.stroke();
+    if(!e.out && typeof e.hp==="number"){
+      ctx.beginPath();
+      ctx.arc(e.x*142, e.y*142, Math.max(6,e.r*142)+3.5, -Math.PI/2, -Math.PI/2+e.hp*6.283);
+      ctx.lineWidth=3; ctx.strokeStyle=e.hp>0.5?"#1faa59":e.hp>0.25?"#ff8c2e":"#e83a4e"; ctx.stroke();
+    }
   });
   ctx.restore();
 }
