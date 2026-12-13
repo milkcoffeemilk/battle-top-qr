@@ -226,6 +226,33 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
 .top-card .attr{display:inline-block;margin-top:3px;font-size:12.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 10px}
 .top-card .stats{font-size:12px;color:var(--muted);font-weight:700;margin-top:5px;line-height:1.45}
 .top-card .kind{font-size:12px;font-weight:900;color:var(--gold)}
+.top-card .face{font-size:30px}
+.pick-slot .face{font-size:19px}
+.current-top .face{font-size:36px}
+.face.sh-square{border-radius:24%}
+.face.sh-triangle{border-radius:0;clip-path:polygon(50% 4%,96% 92%,4% 92%)}
+.face.sh-star{border-radius:0;clip-path:polygon(50% 0,63% 35%,98% 35%,70% 57%,81% 92%,50% 71%,19% 92%,30% 57%,2% 35%,37% 35%)}
+.face.sh-diamond{border-radius:0;clip-path:polygon(50% 2%,98% 50%,50% 98%,2% 50%)}
+.face.sh-hex{border-radius:0;clip-path:polygon(25% 4%,75% 4%,98% 50%,75% 96%,25% 96%,2% 50%)}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.cat-tab{flex:1 1 30%;border:2px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:13px;padding:8px 4px;font-weight:900;font-size:15px;min-height:46px;position:relative}
+.cat-tab.on{background:var(--gold);border-color:#c47f0e;color:#3a2600}
+.cat-tab .cnt{position:absolute;top:-8px;right:2px;min-width:22px;height:22px;border-radius:99px;
+  background:var(--red);color:#fff;font-size:13px;display:grid;place-items:center;padding:0 5px}
+.picked-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 12px;min-height:38px}
+.picked-row .plabel{font-weight:900;color:var(--muted);font-size:14px}
+.picked-chip{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--panel));
+  color:var(--ink);border-radius:999px;padding:6px 13px;font-weight:900;font-size:15px;min-height:38px}
+.picked-none{color:var(--muted);font-weight:700;font-size:14px}
+.top-grid{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}
+.top-card .trait{font-size:13px;font-weight:900;color:var(--warn);margin-top:5px;line-height:1.4;min-height:36px}
+.stat-bars{margin-top:6px;display:grid;gap:3px;text-align:left}
+.stat-bars .sb{display:grid;grid-template-columns:15px 1fr 24px;align-items:center;gap:5px;
+  font-size:11.5px;font-weight:900;color:var(--muted)}
+.stat-bars .track{height:7px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.stat-bars .fill{display:block;height:100%;border-radius:99px}
+.top-card .beats{font-size:12px;color:var(--muted);font-weight:800;margin-top:6px}
 .top-card.sel{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel))}
 .top-card .order{
   position:absolute;top:-9px;right:-6px;width:28px;height:28px;border-radius:50%;
@@ -396,7 +423,9 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">點選三顆，順序就是第 1、2、3 場上場的順序。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火）；撞牆會反彈回場內。只有碰到外圈加速器、從外往內極限衝擊撞到對手，才能把對手打飛出場！戰鬥中手機會出現「符文」，照著路徑描完就能依屬性放出絕招，困難符文絕招更強。</p>
+        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能依屬性放絕招。</p>
+        <div class="cat-tabs" id="catTabs" role="tablist" aria-label="陀螺類別"></div>
+        <div class="picked-row" id="pickedRow"></div>
         <div class="top-grid" id="topGrid"></div>
         <button class="btn big-action" id="btnReady" type="button" disabled>選滿三顆才能準備</button>
         <p class="hint" id="pickStatus" style="margin:10px 0 0;text-align:center"></p>
@@ -475,28 +504,89 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 /* ================= 資料：陀螺與屬性 ================= */
 var ATTRS = {
   "水":{color:"#1e8fe0", beats:["火","熔岩"]},
-  "火":{color:"#f0562a", beats:["草","木"]},
-  "熔岩":{color:"#c22e1f", beats:["金","草"]},
-  "草":{color:"#58b02c", beats:["水","雷"]},
-  "木":{color:"#2e8b57", beats:["水","風"]},
+  "火":{color:"#f0562a", beats:["草","木","冰"]},
+  "熔岩":{color:"#c22e1f", beats:["金","草","冰"]},
+  "冰":{color:"#4db8e8", beats:["水","草"]},
+  "草":{color:"#58b02c", beats:["水","雷","土"]},
+  "木":{color:"#2e8b57", beats:["水","風","土"]},
   "雷":{color:"#e0a800", beats:["水","風"]},
   "風":{color:"#12a5a0", beats:["花","心"]},
   "花":{color:"#e86ab0", beats:["暗","水"]},
   "心":{color:"#ef4d7e", beats:["暗","熔岩"]},
   "暗":{color:"#6b4fa1", beats:["心","雷"]},
-  "金":{color:"#b8860b", beats:["木","花"]}
+  "金":{color:"#b8860b", beats:["木","花"]},
+  "土":{color:"#a9743f", beats:["雷","金"]}
 };
-var TOPS = [
-  {id:"youzi",  name:"柚子", attr:"草", color:"#a8d94e", atk:72, spin:80, spd:74, kind:"clone",     kindName:"分身型・一發射變五顆"},
-  {id:"xiaoju", name:"小橘", attr:"火", color:"#ff8c2e", atk:86, spin:68, spd:82, kind:"normal",    kindName:""},
-  {id:"lanmei", name:"藍莓", attr:"水", color:"#2e9bff", atk:80, spin:78, spd:76, kind:"normal",    kindName:"水屬性・克火"},
-  {id:"meimei", name:"莓莓", attr:"心", color:"#ff4d7e", atk:78, spin:84, spd:70, kind:"normal",    kindName:""},
-  {id:"guagua", name:"瓜瓜", attr:"木", color:"#1faa59", atk:82, spin:76, spd:66, kind:"transform", kindName:"變身型・一發射變大"},
-  {id:"ningning",name:"檸檸",attr:"雷", color:"#ffd92e", atk:84, spin:64, spd:92, kind:"normal",    kindName:"速度最快"},
-  {id:"pingping",name:"蘋蘋",attr:"熔岩",color:"#e63946",atk:90, spin:70, spd:72, kind:"normal",    kindName:"攻擊最強"},
-  {id:"lili",   name:"梨梨", attr:"金", color:"#d9b45b", atk:76, spin:88, spd:68, kind:"normal",    kindName:"轉最久"},
-  {id:"putao",  name:"葡萄", attr:"暗", color:"#8e5bb5", atk:83, spin:74, spd:78, kind:"clone",     kindName:"分身型・一發射變五顆"},
-  {id:"taotao", name:"桃桃", attr:"花", color:"#ffb3c8", atk:74, spin:86, spd:80, kind:"transform", kindName:"變身型・一發射變大"}
+/* 六大類陀螺名冊：atk攻擊 def防禦 spd速度 spin持久，trait 特性真的影響戰鬥 */
+var CATS=[
+  {id:"動物",label:"動物類",icon:"🦁"},
+  {id:"植物水果",label:"植物水果類",icon:"🍓"},
+  {id:"天氣自然",label:"天氣自然類",icon:"⚡"},
+  {id:"形狀",label:"形狀類",icon:"⭐"},
+  {id:"機械",label:"機械類",icon:"🚀"},
+  {id:"食物",label:"食物類",icon:"🍔"}
+];
+function mkTop(id,name,cat,attr,color,icon,atk,def,spd,spin,trait,traitName,extra){
+  var t={id:id,name:name,cat:cat,attr:attr,color:color,icon:icon,
+    atk:atk,def:def,spd:spd,spin:spin,trait:trait,traitName:traitName,kind:"normal"};
+  if(extra) for(var k in extra) t[k]=extra[k];
+  return t;
+}
+var TOPS=[
+  /* 動物類 */
+  mkTop("lion","獅子","動物","火","#e8871e","🦁",94,72,76,74,"atk","攻擊強化・撞擊傷害+18%"),
+  mkTop("tiger","老虎","動物","風","#f08c2e","🐯",86,66,94,70,"speed","速度型・移動繞場更快"),
+  mkTop("elephant","大象","動物","土","#9aa7b8","🐘",82,98,52,88,"heavy","超重防禦・很難被撞退",{size:27}),
+  mkTop("wolf","狼","動物","暗","#7a6a8f","🐺",80,62,86,72,"clone","分身・發射變4顆",{kind:"clone",clones:4}),
+  mkTop("panda","熊貓","動物","木","#cfd8cc","🐼",70,80,62,90,"heal","回復・慢慢回血"),
+  mkTop("shark","鯊魚","動物","水","#4a90c4","🦈",90,68,84,70,"impact","衝擊・擊退特別強"),
+  mkTop("eagle","老鷹","動物","風","#b07a45","🦅",84,64,90,72,"accel","加速器強化・外圈衝擊更快更常"),
+  mkTop("turtle","烏龜","動物","水","#3f9e6e","🐢",66,96,50,94,"shield","護盾・定期張開護盾減傷",{size:24}),
+  /* 植物水果類 */
+  mkTop("strawberry","草莓","植物水果","心","#ff4d6d","🍓",74,64,80,78,"clone","分身・發射變4顆",{kind:"clone",clones:4}),
+  mkTop("apple","蘋果","植物水果","火","#e63946","🍎",82,80,78,82,"balance","平衡・攻守持久都穩"),
+  mkTop("pineapple","鳳梨","植物水果","金","#f2c531","🍍",88,82,66,84,"transform","變身・發射變大隻",{kind:"transform"}),
+  mkTop("watermelon","西瓜","植物水果","木","#2fae5f","🍉",92,78,58,80,"impact","重擊・擊退特別強",{size:25}),
+  mkTop("lemon","檸檬","植物水果","雷","#f7d117","🍋",80,62,92,68,"orbMulti","光球連射・一次發兩顆"),
+  mkTop("grape","葡萄","植物水果","暗","#8e5bb5","🍇",76,60,82,74,"clone","多分身・發射變6顆小顆",{kind:"clone",clones:6}),
+  mkTop("cactus","仙人掌","植物水果","草","#3d9970","🌵",78,86,60,86,"thorns","反傷・被撞時反彈傷害"),
+  mkTop("sakura","櫻花","植物水果","花","#ffb3c8","🌸",72,70,82,88,"healspin","回復・慢慢回血和轉速"),
+  /* 天氣自然類 */
+  mkTop("lightning","閃電","天氣自然","雷","#ffd92e","⚡",88,58,99,64,"fastest","全場最快・光球冷卻短"),
+  mkTop("cloud","雲朵","天氣自然","風","#bcdcf2","☁️",70,66,88,84,"dodge","閃避・有機會躲開撞擊"),
+  mkTop("rainbow","彩虹","天氣自然","心","#ff7eb6","🌈",84,82,84,84,"allbuff","全加成・各方面都強化"),
+  mkTop("snowflake","雪花","天氣自然","冰","#a8e0f5","❄️",78,72,76,86,"slow","減速・撞到讓對手變慢"),
+  mkTop("sun","太陽","天氣自然","火","#ffb703","☀️",92,74,72,80,"burn","灼傷・撞到持續扣血"),
+  mkTop("moon","月亮","天氣自然","暗","#8f9bb3","🌙",86,76,78,88,"moon","暗影強化・血越少打越痛"),
+  mkTop("tornado","龍捲風","天氣自然","風","#7fc8bc","🌪️",82,68,90,76,"pull","吸附・把附近對手吸過來"),
+  mkTop("raindrop","雨滴","天氣自然","水","#4db8e8","💧",72,74,80,92,"spinregen","回轉・轉速慢慢回復"),
+  /* 形狀類（外觀就是那個形狀） */
+  mkTop("circle","圓形","形狀","木","#58b02c","⭕",78,82,76,96,"endure","持久最久・轉速掉最慢",{shape:"circle"}),
+  mkTop("square","四方形","形狀","土","#b07a45","🟦",76,94,58,86,"bounce","防禦反彈・被撞反彈對手",{shape:"square",size:24}),
+  mkTop("triangle","三角形","形狀","火","#f0562a","🔺",94,64,84,70,"atk","攻擊尖角・撞擊傷害+18%",{shape:"triangle"}),
+  mkTop("star","星形","形狀","雷","#f5c542","⭐",82,66,86,74,"orbup","光球強化・光球傷害+60%",{shape:"star"}),
+  mkTop("diamond","菱形","形狀","風","#12a5a0","🔷",80,62,96,70,"speed","速度型・移動繞場更快",{shape:"diamond"}),
+  mkTop("hexagon","六角形","形狀","金","#d9b45b","⬡",74,92,64,88,"shield","護盾・定期張開護盾減傷",{shape:"hex"}),
+  mkTop("spiral","螺旋","形狀","暗","#6b4fa1","🌀",84,70,82,80,"drill","鑽擊・貼近持續扣血",{shape:"spiral"}),
+  mkTop("gear","齒輪","形狀","金","#9aa7b8","⚙️",92,84,66,82,"impact","撞擊力大・擊退特別強",{shape:"gear",size:24}),
+  /* 機械類 */
+  mkTop("rocket","火箭","機械","火","#e85d3d","🚀",90,62,96,66,"burst","爆發加速・定期衝向對手"),
+  mkTop("tank","坦克","機械","土","#6b7c5e","🛡️",84,97,54,86,"heavy","重裝防禦・很難被撞退",{size:26}),
+  mkTop("submarine","潛水艇","機械","水","#3a7ca5","⚓",74,90,64,88,"shield","護盾・定期張開護盾減傷",{size:24}),
+  mkTop("train","火車","機械","金","#c94f4f","🚂",90,80,84,76,"straight","直線衝撞・擊退超強",{size:24}),
+  mkTop("helicopter","直升機","機械","風","#5aa9e6","🚁",76,64,92,78,"dodge","閃避・有機會躲開撞擊"),
+  mkTop("robot","機器人","機械","雷","#8fa3b8","🤖",86,78,74,82,"orbup","光球強化・光球傷害+60%"),
+  mkTop("racecar","賽車","機械","火","#e63946","🏎️",82,60,97,68,"speed","速度型・移動繞場更快"),
+  mkTop("ufo","飛碟","機械","暗","#7a5ba6","🛸",80,66,88,76,"clone","分身・發射變4顆",{kind:"clone",clones:4}),
+  /* 食物類 */
+  mkTop("sushi","壽司","食物","水","#f0e6da","🍣",80,78,80,84,"balance","平衡・攻守持久都穩"),
+  mkTop("burger","漢堡","食物","土","#d99a4e","🍔",90,82,60,82,"impact","重擊・擊退特別強",{size:24}),
+  mkTop("donut","甜甜圈","食物","心","#ff9ec4","🍩",72,72,78,88,"heal","回復・慢慢回血"),
+  mkTop("icecream","冰淇淋","食物","冰","#ffc4d6","🍦",76,68,80,84,"slow","減速・撞到讓對手變慢"),
+  mkTop("pizza","披薩","食物","火","#f0a13c","🍕",84,70,78,78,"orbup","光球強化・光球傷害+60%"),
+  mkTop("cake","蛋糕","食物","心","#ffb3c8","🍰",70,84,66,90,"shield","護盾・定期張開護盾減傷"),
+  mkTop("chili","辣椒","食物","火","#e03131","🌶️",88,60,86,70,"burn","灼傷・撞到持續扣血"),
+  mkTop("mushroom","蘑菇","食物","草","#d96c4f","🍄",74,70,82,82,"clone","分身・發射變4顆",{kind:"clone",clones:4})
 ];
 /* 符文圖案：座標 0~100，依序描畫；diff 0簡單 1中等 2困難 */
 function glyphArc(cx,cy,r,a0,a1,n){ var p=[]; for(var i=0;i<=n;i++){ var a=a0+(a1-a0)*i/n; p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]); } return p; }
@@ -538,7 +628,8 @@ var ULT={
  "水":{name:"潮汐衝擊波"},"火":{name:"烈焰爆發"},"熔岩":{name:"熔岩震盪"},
  "草":{name:"生命回復"},"木":{name:"巨木護盾"},"雷":{name:"雷霆連射"},
  "風":{name:"疾風加速"},"花":{name:"花瓣分身"},"心":{name:"愛心守護"},
- "暗":{name:"暗影侵蝕"},"金":{name:"黃金變身"}
+ "暗":{name:"暗影侵蝕"},"金":{name:"黃金變身"},
+ "冰":{name:"冰封領域"},"土":{name:"大地重壓"}
 };
 function topById(id){ for(var i=0;i<TOPS.length;i++) if(TOPS[i].id===id) return TOPS[i]; return TOPS[0]; }
 function beats(a,b){ var t=ATTRS[a]; return !!t && t.beats.indexOf(b)>=0; }
@@ -561,7 +652,8 @@ var ATTR_SOUND={
   "木":{f:294,type:"triangle",glide:0.75},"雷":{f:659,type:"triangle",glide:1.5},
   "風":{f:622,type:"sine",glide:1.45},"花":{f:740,type:"sine",glide:1.15},
   "心":{f:587,type:"sine",glide:1.08},"暗":{f:165,type:"sine",glide:0.65},
-  "金":{f:784,type:"triangle",glide:1.25}
+  "金":{f:784,type:"triangle",glide:1.25},
+  "冰":{f:988,type:"sine",glide:0.8},"土":{f:147,type:"triangle",glide:0.7}
 };
 function audioUnlock(){
   var AC=window.AudioContext||window.webkitAudioContext;
@@ -995,9 +1087,10 @@ function stateFor(side){
     current:{blue:currentTopId("blue"), red:currentTopId("red")},
     picks:{blue:S.players.blue.picks.slice(), red:S.players.red.picks.slice()},
     orbCdMs:Math.max(0, S.players[side].orbReadyAt-now),
+    orbCdTotal:orbCdFor(side),
     glyph:glyphStateFor(side,now),
     oppGlyph:!!(S.glyphs&&S.glyphs[other(side)].active),
-    entities:S.entities.map(function(e){return {side:e.side,x:e.x/360,y:e.y/360,r:e.r/360,out:e.out,dead:e.dead,hp:e.maxHp?clamp(e.hp/e.maxHp,0,1):1};}),
+    entities:S.entities.map(function(e){return {side:e.side,topId:e.topId,x:e.x/360,y:e.y/360,r:e.r/360,out:e.out,dead:e.dead,hp:e.maxHp?clamp(e.hp/e.maxHp,0,1):1};}),
     spin:{blue:sideSpin("blue"), red:sideSpin("red")},
     hp:{blue:sideHp("blue"), red:sideHp("red")}
   };
@@ -1192,22 +1285,28 @@ function startBattle(){
     var launch=S.players[side].launch||{power:0.6,angle:0};
     var dir = side==="blue" ? 1 : -1;
     var baseX = -dir*0.52*R, baseY = (launch.angle/35)*0.34*R;
-    var speed = 150 + launch.power*175 + top.spd*0.9;
+    var speed = (150 + launch.power*175 + top.spd*0.9)*(top.trait==="burst"?1.16:1);
     var ang = (side==="blue"?0:Math.PI) + (launch.angle*Math.PI/180)*(side==="blue"?1:-1) + (Math.random()*0.16-0.08);
     function spawn(x,y,vx,vy,r,clone,transformed){
-      var maxHp = top.kind==="clone" ? 50+top.spin*0.24
-        : (100+top.spin*0.5)*(transformed?1.35:1);
+      var maxHp = top.kind==="clone" ? 46+top.spin*0.22+top.def*0.14
+        : (85+top.spin*0.35+top.def*0.35)*(transformed?1.35:1);
+      var now0=Date.now();
       S.entities.push({
         id:S.nextEntId++, side:side, topId:top.id, x:x,y:y,vx:vx,vy:vy,r:r,
         spin:68+launch.power*32, hp:maxHp, maxHp:maxHp, rot:Math.random()*6.28,
         out:false, dead:false, clone:!!clone, transformed:!!transformed,
-        boost:0, accelCd:7, wallCd:0, power:launch.power
+        boost:0, accelCd:7, wallCd:0, power:launch.power,
+        slowUntil:0, burnUntil:0, drillFxAt:0,
+        shieldUntil:top.trait==="shield"?now0+6000:0,
+        nextShieldAt:top.trait==="shield"?now0+14000:0,
+        nextDashAt:top.trait==="burst"?now0+6500:0
       });
     }
     if(top.kind==="clone"){
-      for(var i=0;i<5;i++){
-        var a=ang+(i-2)*0.34, off=(i-2)*46;
-        spawn(baseX, baseY+off, Math.cos(a)*speed*0.92, Math.sin(a)*speed*0.92, 17, i>0, false);
+      var nClones=top.clones||5, cR=nClones>=6?15:17;
+      for(var i=0;i<nClones;i++){
+        var a=ang+(i-(nClones-1)/2)*0.3, off=(i-(nClones-1)/2)*42;
+        spawn(baseX, baseY+off, Math.cos(a)*speed*0.92, Math.sin(a)*speed*0.92, cR, i>0, false);
       }
       addEffect(baseX,baseY,"分身！",top.color);
       later(function(){ if(S.phase==="battle") sfx("clone"); },140);
@@ -1216,7 +1315,7 @@ function startBattle(){
       addEffect(baseX,baseY,"變身！",top.color);
       later(function(){ if(S.phase==="battle") sfx("transform"); },140);
     } else {
-      spawn(baseX,baseY,Math.cos(ang)*speed,Math.sin(ang)*speed,21,false,false);
+      spawn(baseX,baseY,Math.cos(ang)*speed,Math.sin(ang)*speed,top.size||21,false,false);
     }
     S.players[side].orbReadyAt=Date.now()+1200;
   });
@@ -1238,14 +1337,25 @@ function addEffect(x,y,text,color,dur){
   dur=dur||1100;
   S.effects.push({x:x,y:y,text:text,color:color,until:Date.now()+dur,born:Date.now(),dur:dur});
 }
+/* 光球冷卻依特性：最快/連射/強化/全加成冷卻較短 */
+function orbCdFor(side){
+  var id=currentTopId(side), t=id?topById(id):null;
+  if(!t) return ORB_CD_MS;
+  if(t.trait==="fastest") return ORB_CD_MS*0.72;
+  if(t.trait==="orbMulti"||t.trait==="orbup") return ORB_CD_MS*0.8;
+  if(t.trait==="allbuff") return ORB_CD_MS*0.85;
+  return ORB_CD_MS;
+}
 function fireOrb(side){
   var now=Date.now();
   if(now<S.players[side].orbReadyAt) return;
   var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
   var foes=S.entities.filter(function(e){return e.side!==side&&!e.out&&!e.dead;});
   if(!mine.length||!foes.length) return;
-  S.players[side].orbReadyAt=now+ORB_CD_MS;
+  S.players[side].orbReadyAt=now+orbCdFor(side);
   spawnOrb(side);
+  if(topById(mine[0].topId).trait==="orbMulti")
+    later(function(){ if(S.phase==="battle") spawnOrb(side); },280);
   var top=topById(mine[0].topId);
   if(!(S.mode==="local"&&side==="blue")) sfx("orb",{attr:top.attr});
   broadcastState();
@@ -1256,7 +1366,10 @@ function spawnOrb(side){
   if(!mine.length||!foes.length) return false;
   var src=mine[0], top=topById(src.topId);
   var dx=foes[0].x-src.x, dy=foes[0].y-src.y, d=Math.hypot(dx,dy)||1;
-  S.orbs.push({side:side,attr:top.attr,x:src.x,y:src.y,vx:dx/d*380,vy:dy/d*380,until:Date.now()+4200});
+  var ospd=380*(top.trait==="orbup"?1.18:1);
+  S.orbs.push({side:side,attr:top.attr,trait:top.trait,
+    dmgMul:top.trait==="orbup"?1.6:(top.trait==="allbuff"?1.15:1),
+    x:src.x,y:src.y,vx:dx/d*ospd,vy:dy/d*ospd,until:Date.now()+4200});
   return true;
 }
 /* ================= 符文絕招（主機排程，藍紅各自獨立） ================= */
@@ -1357,7 +1470,8 @@ function castUlt(side,diff){
         vx:Math.cos(a2)*240,vy:Math.sin(a2)*240,r:17,
         spin:Math.max(45,src.spin*0.8),hp:src.maxHp*0.45,maxHp:src.maxHp*0.45,
         rot:Math.random()*6.28,out:false,dead:false,clone:true,transformed:false,
-        boost:0,accelCd:7,wallCd:0,power:src.power});
+        boost:0,accelCd:7,wallCd:0,power:src.power,
+        slowUntil:0,burnUntil:0,drillFxAt:0,shieldUntil:0,nextShieldAt:0,nextDashAt:0});
     }
     if(aliveCount(side)>=6) heal(mine,12*scale,8*scale);
   }else if(attr==="心"){
@@ -1371,6 +1485,13 @@ function castUlt(side,diff){
     mine.forEach(function(e){ if(!e.clone){ e.transformed=true;
       e.r=Math.min(34,e.r+6); e.maxHp*=1.22; } });
     heal(mine,20*scale,12*scale);
+  }else if(attr==="冰"){
+    foes.forEach(function(e){ e.slowUntil=now+4800*scale;
+      e.vx*=0.45; e.vy*=0.45; applyDamage(e,7*scale,11*scale); });
+  }else if(attr==="土"){
+    foes.forEach(function(e){ e.vx*=0.4; e.vy*=0.4;
+      applyDamage(e,12*scale,8*scale); });
+    kickArena(4.5,src.x,src.y,true);
   }
   kickArena(3.8+diff*1.4, src.x||(side==="blue"?1:-1), src.y, true);
   addEffect(src.x,src.y-10,"絕招・"+ult.name+"！",ATTRS[attr].color,1900);
@@ -1405,6 +1526,11 @@ function retire(ent, why){
 }
 function applyDamage(ent, hpDmg, spinDmg){
   if(ent.out||ent.dead) return;
+  var dTop=topById(ent.topId);
+  var defF=clamp(1.28-dTop.def/170,0.72,1.08); /* 防禦數值：越高越耐打 */
+  if(dTop.trait==="balance"||dTop.trait==="allbuff") defF*=0.92;
+  if(dTop.trait==="bounce") defF*=0.82;
+  hpDmg*=defF; spinDmg*=defF;
   if(ent.shieldUntil&&Date.now()<ent.shieldUntil){ hpDmg*=0.35; spinDmg*=0.35; }
   ent.hp-=hpDmg; ent.spin-=spinDmg;
   if(ent.hp<=0){ ent.hp=0; retire(ent,"血條耗盡"); }
@@ -1458,15 +1584,35 @@ function stepBattle(dt){
       return;
     }
     var topE=topById(e.topId);
-    e.spin -= dt*(100/(46+topE.spin*0.42))*(topE.kind==="clone"?1.15:1);
+    var decayF=topE.kind==="clone"?1.15:1;
+    if(topE.trait==="endure") decayF*=0.68;
+    else if(topE.trait==="balance") decayF*=0.85;
+    else if(topE.trait==="allbuff") decayF*=0.9;
+    else if(topE.trait==="moon"&&e.hp<e.maxHp*0.5) decayF*=0.85;
+    e.spin -= dt*(100/(46+topE.spin*0.42))*decayF;
+    if(topE.trait==="spinregen"||topE.trait==="healspin")
+      e.spin=Math.min(100,e.spin+0.85*dt);
+    if((topE.trait==="heal"||topE.trait==="healspin")&&e.hp<e.maxHp)
+      e.hp=Math.min(e.maxHp,e.hp+e.maxHp*0.006*dt);
+    if(e.burnUntil&&now<e.burnUntil) applyDamage(e,1.7*dt,0.8*dt);
+    if(e.out||e.dead) return;
+    if(topE.trait==="shield"&&e.nextShieldAt&&now>=e.nextShieldAt){
+      e.shieldUntil=now+4500; e.nextShieldAt=now+13000;
+      addEffect(e.x,e.y,"護盾！","#2eb871");
+    }
     if(e.boost>0) e.boost-=dt;
     if(e.accelCd>0) e.accelCd-=dt;
     if(e.wallCd>0) e.wallCd-=dt;
     var distC=Math.hypot(e.x,e.y)||1;
-    // 微弱向心力 + 朝最近對手靠近，讓對撞自然發生（節奏放慢）
-    e.vx += (-e.x/distC)*8*dt; e.vy += (-e.y/distC)*8*dt;
+    var slowed=e.slowUntil&&now<e.slowUntil;
+    /* 碗底斜坡重力：越靠外圈斜坡越陡、往碗底滑的力越大，中心平坦幾乎不受力；
+       左右對稱不影響公平，力道輕微不改變節奏 */
+    var slopeA=30*Math.min(1,distC/R);
+    e.vx += (-e.x/distC)*slopeA*dt; e.vy += (-e.y/distC)*slopeA*dt;
     var tSign=e.side==="blue"?1:-1;   // 環繞力：陀螺繞著場地跑，才會碰到外圈
-    e.vx += (-e.y/distC)*20*tSign*dt; e.vy += (e.x/distC)*20*tSign*dt;
+    var orbitA=20*(topE.trait==="speed"||topE.trait==="fastest"?1.4:
+      topE.trait==="pull"?1.55:topE.trait==="straight"?0.45:1)*(slowed?0.55:1);
+    e.vx += (-e.y/distC)*orbitA*tSign*dt; e.vy += (e.x/distC)*orbitA*tSign*dt;
     var foe=null, fd=1e9;
     S.entities.forEach(function(o){
       if(o.side!==e.side&&!o.out&&!o.dead){
@@ -1475,12 +1621,28 @@ function stepBattle(dt){
     });
     if(foe && e.boost<=0){
       var dx=foe.x-e.x, dy=foe.y-e.y, d=Math.hypot(dx,dy)||1;
-      e.vx += dx/d*40*dt; e.vy += dy/d*40*dt;
+      var seekA=(34+topE.spd*0.12)*(slowed?0.55:1);
+      e.vx += dx/d*seekA*dt; e.vy += dy/d*seekA*dt;
+      if(topE.trait==="pull"&&fd<210){ /* 龍捲風吸附 */
+        foe.vx += (-dx/d)*62*dt; foe.vy += (-dy/d)*62*dt;
+      }
+      if(topE.trait==="drill"&&fd<e.r+foe.r+30){ /* 螺旋鑽擊 */
+        applyDamage(foe,2.4*dt,1.1*dt);
+        if(now-(e.drillFxAt||0)>950){ e.drillFxAt=now;
+          addEffect(foe.x,foe.y,"鑽擊！","#b79ce0"); }
+      }
+      if(topE.trait==="burst"&&e.nextDashAt&&now>=e.nextDashAt&&fd>130){
+        e.nextDashAt=now+9000;
+        e.vx += dx/d*300; e.vy += dy/d*300;
+        addEffect(e.x,e.y,"爆發加速！","#ff8c5a"); sfx("accel");
+      }
     }
     var hasted=e.hasteUntil&&now<e.hasteUntil;
-    var damp = e.boost>0 ? 0.05 : (hasted?0.1:0.26);
+    var damp = e.boost>0 ? 0.05 : (hasted?0.1:(topE.trait==="speed"||topE.trait==="fastest"?0.19:0.26));
     e.vx *= (1-damp*dt); e.vy *= (1-damp*dt);
-    var spd=Math.hypot(e.vx,e.vy), cap=e.boost>0?680:(hasted?545:390);
+    var baseCap=(292+topE.spd*1.15)*(topE.trait==="speed"||topE.trait==="fastest"?1.1:1);
+    var spd=Math.hypot(e.vx,e.vy),
+        cap=e.boost>0?680:(hasted?545:baseCap*(slowed?0.6:1));
     if(spd>cap){ e.vx*=cap/spd; e.vy*=cap/spd; }
     e.x += e.vx*dt; e.y += e.vy*dt;
     // 撞牆：一律反彈回場內（只扣少量轉速），不會飛走
@@ -1493,23 +1655,26 @@ function stepBattle(dt){
       var nx=e.x/dc, ny=e.y/dc;
       e.x=nx*(R-e.r); e.y=ny*(R-e.r);
       var vn=e.vx*nx+e.vy*ny;
-      if(onAccel && e.accelCd<=0 && foe && vn>120 && fd>150){
-        e.accelCd=6; e.boost=0.95;
+      var eagle=topE.trait==="accel";
+      if(onAccel && e.accelCd<=0 && foe && vn>(eagle?90:120) && fd>(eagle?115:150)){
+        e.accelCd=eagle?4:6; e.boost=0.95;
         var tx=foe.x-e.x, ty=foe.y-e.y, td=Math.hypot(tx,ty)||1;
-        e.vx=tx/td*560; e.vy=ty/td*560;
+        var boostSpd=eagle?655:560;
+        e.vx=tx/td*boostSpd; e.vy=ty/td*boostSpd;
         kickArena(3,tx,ty,false);
         addEffect(e.x,e.y,"極限衝擊！","#3d9bff");
         hostSfx("accel",{side:e.side},"both");
         setBanner("外圈加速！", topE.name+" 從外面衝進來，撞到就打飛出場！");
         broadcastState();
       } else if(vn>0){
-        var rest=e.boost>0?0.6:0.82;
+        var rest=e.boost>0?0.6:(topE.trait==="bounce"?0.96:0.82);
         e.vx-=(1+rest)*vn*nx; e.vy-=(1+rest)*vn*ny;
         if(e.boost>0) e.boost=0;
         if(vn>120 && e.wallCd<=0){
           e.wallCd=0.5;
           sfx("wall",{intensity:clamp(vn/620,0,1)});
-          e.spin-=Math.min(1.2,0.4+vn/500);
+          if(topE.trait!=="bounce")
+            e.spin-=Math.min(1.2,0.4+vn/500)*(topE.trait==="heavy"?0.5:1);
         }
       }
     }
@@ -1527,7 +1692,9 @@ function stepBattle(dt){
     var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy), minD=a.r+b.r;
     if(d>=minD || d===0) continue;
     var nx=dx/d, ny=dy/d, overlap=minD-d;
-    var ma=a.r*a.r, mb=b.r*b.r, mTot=ma+mb;
+    function massMul(ent){ var tt=topById(ent.topId);
+      return (tt.trait==="heavy"?1.9:tt.trait==="straight"?1.45:1)*(ent.transformed?1.3:1); }
+    var ma=a.r*a.r*massMul(a), mb=b.r*b.r*massMul(b), mTot=ma+mb;
     a.x-=nx*overlap*(mb/mTot); a.y-=ny*overlap*(mb/mTot);
     b.x+=nx*overlap*(ma/mTot); b.y+=ny*overlap*(ma/mTot);
     var rvx=b.vx-a.vx, rvy=b.vy-a.vy, vn=rvx*nx+rvy*ny;
@@ -1564,9 +1731,14 @@ function stepBattle(dt){
     }
     var dmgToB=clashDamage(a,b,closing), dmgToA=clashDamage(b,a,closing);
     var ta=topById(a.topId), tb=topById(b.topId);
-    // 小幅擊退：只往外彈一點點，不會一直飛走
-    var knockA=12+dmgToA*2.5+(beats(tb.attr,ta.attr)?35:0);
-    var knockB=12+dmgToB*2.5+(beats(ta.attr,tb.attr)?35:0);
+    if(tb.trait==="dodge"&&Math.random()<0.22){ dmgToB=0; addEffect(b.x,b.y,"閃避！","#bcdcf2"); }
+    if(ta.trait==="dodge"&&Math.random()<0.22){ dmgToA=0; addEffect(a.x,a.y,"閃避！","#bcdcf2"); }
+    // 小幅擊退：只往外彈一點點，不會一直飛走；衝擊/直線/反彈特性改變擊退
+    function impactMul(tt){ return tt.trait==="impact"?1.55:tt.trait==="straight"?1.8:1; }
+    var knockA=(12+dmgToA*2.5+(beats(tb.attr,ta.attr)?35:0))*impactMul(tb)
+      *(ta.trait==="bounce"?0.5:1)*(tb.trait==="bounce"?1.5:1);
+    var knockB=(12+dmgToB*2.5+(beats(ta.attr,tb.attr)?35:0))*impactMul(ta)
+      *(tb.trait==="bounce"?0.5:1)*(ta.trait==="bounce"?1.5:1);
     a.vx-=nx*knockA; a.vy-=ny*knockA;
     b.vx+=nx*knockB; b.vy+=ny*knockB;
     if(beats(ta.attr,tb.attr)){ addEffect(mx,my,ta.attr+"克"+tb.attr+"！ -"+Math.round(dmgToB),ATTRS[ta.attr].color); sfx("counter",{attr:ta.attr,intensity:clamp(closing/560,0,1)}); kickArena(Math.min(5,3.2+closing/240),nx,ny,false); }
@@ -1578,6 +1750,21 @@ function stepBattle(dt){
     }
     applyDamage(a,dmgToA,dmgToA*0.5);
     applyDamage(b,dmgToB,dmgToB*0.5);
+    /* 特性後效：反傷 / 減速 / 灼傷 */
+    if(dmgToB>0){
+      if(tb.trait==="thorns") applyDamage(a,dmgToB*0.3,dmgToB*0.15);
+      if(ta.trait==="slow"){ if(!(b.slowUntil>now)) addEffect(b.x,b.y,"減速！","#a8e0f5");
+        b.slowUntil=now+3200; }
+      if(ta.trait==="burn"){ if(!(b.burnUntil>now)) addEffect(b.x,b.y,"灼傷！","#ff8c5a");
+        b.burnUntil=now+4200; }
+    }
+    if(dmgToA>0){
+      if(ta.trait==="thorns") applyDamage(b,dmgToA*0.3,dmgToA*0.15);
+      if(tb.trait==="slow"){ if(!(a.slowUntil>now)) addEffect(a.x,a.y,"減速！","#a8e0f5");
+        a.slowUntil=now+3200; }
+      if(tb.trait==="burn"){ if(!(a.burnUntil>now)) addEffect(a.x,a.y,"灼傷！","#ff8c5a");
+        a.burnUntil=now+4200; }
+    }
   }
   // 屬性光球
   S.orbs=S.orbs.filter(function(o){
@@ -1594,14 +1781,22 @@ function stepBattle(dt){
     if(d < target.r+13 && S.phase==="battle"){
       var tt=topById(target.topId);
       var od=Math.hypot(o.vx,o.vy)||1, ox=o.vx/od, oy=o.vy/od;
+      if(tt.trait==="dodge"&&Math.random()<0.25){
+        addEffect(target.x,target.y,"閃避！","#bcdcf2");
+        broadcastState();
+        return false;
+      }
+      var oMul=o.dmgMul||1;
+      if(o.trait==="slow") target.slowUntil=now+3200;
+      if(o.trait==="burn") target.burnUntil=now+4200;
       // 光球只扣血／轉速＋小幅擊退，不會把對手打飛出場
       if(beats(o.attr,tt.attr)){
         target.vx+=ox*130; target.vy+=oy*130;
         kickArena(3,ox,oy,false);
-        addEffect(target.x,target.y,o.attr+"克"+tt.attr+"！ -11",ATTRS[o.attr].color);
+        addEffect(target.x,target.y,o.attr+"克"+tt.attr+"！ -"+Math.round(12*oMul),ATTRS[o.attr].color);
         hostSfx("orbHit",{attr:o.attr,counter:true,side:target.side},"both");
         setBanner(o.attr+"屬性光球克"+tt.attr+"！", tt.name+" 血條大扣");
-        applyDamage(target,11,7);
+        applyDamage(target,12*oMul,7*oMul);
       } else if(beats(tt.attr,o.attr)){
         target.vx+=ox*30; target.vy+=oy*30;
         addEffect(target.x,target.y,"擋下了！","#93b4cf");
@@ -1609,10 +1804,10 @@ function stepBattle(dt){
         setBanner(tt.attr+"克"+o.attr+"，光球被擋下","");
       } else {
         target.vx+=ox*80; target.vy+=oy*80;
-        addEffect(target.x,target.y,"光球命中 -5","#f5a623");
+        addEffect(target.x,target.y,"光球命中 -"+Math.round(6*oMul),"#f5a623");
         hostSfx("orbHit",{attr:o.attr,side:target.side},"both");
         setBanner(o.attr+"屬性光球命中", tt.name+" 血條和轉速下降");
-        applyDamage(target,5,4);
+        applyDamage(target,6*oMul,4*oMul);
       }
       broadcastState();
       return false;
@@ -1651,10 +1846,14 @@ function stepBattle(dt){
 /* 一般碰撞傷害：依撞擊速度與攻擊力，屬性相剋明顯更高 */
 function clashDamage(att, def, closing){
   var at=topById(att.topId), dt2=topById(def.topId);
-  var dmg=clamp((closing-50)/38,1.2,10)*(at.atk/80);
+  var dmg=clamp((closing-50)/32,1.2,11.5)*(at.atk/80);
   if(beats(at.attr,dt2.attr)) dmg*=1.9;
   else if(beats(dt2.attr,at.attr)) dmg*=0.55;
-  if(at.kind==="clone") dmg*=0.7;
+  if(at.trait==="atk") dmg*=1.18;
+  if(at.trait==="impact") dmg*=1.1;
+  if(at.trait==="allbuff") dmg*=1.1;
+  if(at.trait==="moon"&&att.hp<att.maxHp*0.6) dmg*=1.22;
+  if(at.kind==="clone") dmg*=(at.clones>=6?0.62:0.7);
   if(att.transformed) dmg*=1.25;
   if(dt2.kind==="clone") dmg*=1.15;
   if(def.transformed) dmg*=0.8;
@@ -1699,6 +1898,37 @@ function pathPts(ctx,pts,close){
 function bandPath45(ctx,rOut,rIn,k,a0,a1){
   var outer=arcPts45(rOut,k,a0,a1), inner=arcPts45(rIn,k,a1,a0);
   pathPts(ctx,outer.concat(inner),true);
+}
+/* ===== 碗底凹陷 =====
+   碗面是拋物面：高度 z ∝ (r/R)^2，中心最低、碗緣最高。
+   繪製時把低於碗緣的深度換成螢幕下移量——中心下沉最多、往外逐漸變淺，
+   陀螺滑向中心時視覺上真的往碗底沉下去、聚攏在碗底。 */
+var BOWL_DIP=42;
+function bowlDepth(x,y){ /* 1=碗底中心最深，0=碗緣 */
+  var f=Math.min(1,Math.hypot(x,y)/R);
+  return 1-f*f;
+}
+function projBowl(x,y,k){
+  var q=proj45(x,y,k);
+  q.y+=BOWL_DIP*bowlDepth(x,y)*q.p*k;
+  return q;
+}
+function arcPtsBowl(rad,k,a0,a1){
+  var n=Math.max(10,Math.round(Math.abs(a1-a0)/6.2832*120)), pts=[];
+  for(var i=0;i<=n;i++){
+    var a=a0+(a1-a0)*i/n;
+    pts.push(projBowl(Math.cos(a)*rad,Math.sin(a)*rad,k));
+  }
+  return pts;
+}
+function bandPathBowl(ctx,rOut,rIn,k,a0,a1){
+  var outer=arcPtsBowl(rOut,k,a0,a1), inner=arcPtsBowl(rIn,k,a1,a0);
+  pathPts(ctx,outer.concat(inner),true);
+}
+/* 碗面顏色：中心最深最暗，往外逐漸變淺變亮（依半徑比例 f） */
+function bowlFloorCol(arenaCol,f){
+  if(f<0.55) return mixCol(arenaCol,"#052845",(0.55-f)/0.55*0.80);
+  return mixCol(arenaCol,"#a5d6fa",(f-0.55)/0.45*0.48);
 }
 function drawArena(){
   var cv=$("arena"); if(!cv) return;
@@ -1772,24 +2002,23 @@ function drawArena(){
   rimGrad.addColorStop(0,rimHi); rimGrad.addColorStop(0.38,rimMid);
   rimGrad.addColorStop(0.72,ringCol); rimGrad.addColorStop(1,rimLo);
   pathPts(ctx,arcPts45(R+18,K,0,6.2832),true); ctx.fillStyle=rimGrad; ctx.fill();
-  /* 碗內凹面：後緣斜坡暗、中心深、前緣斜坡受光——45 度看碗的深度線索 */
-  var floorGrad=ctx.createLinearGradient(0,rimBack,0,rimFront);
-  floorGrad.addColorStop(0,slopeTop);
-  floorGrad.addColorStop(0.16,slope);
-  floorGrad.addColorStop(0.36,floorMid);
-  floorGrad.addColorStop(0.52,floorDeep);
-  floorGrad.addColorStop(0.68,floorMid);
-  floorGrad.addColorStop(0.86,floorLit);
-  floorGrad.addColorStop(1,floorSlope);
-  pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.fillStyle=floorGrad; ctx.fill();
+  /* 碗內凹面：同心橢圓一層層往中心畫，中心最深最暗、往外逐漸變淺，
+     每圈的螢幕位置也依碗面深度下移，斜坡曲線在 45 度下看得出來 */
+  var floorSteps=26;
+  for(var fs=floorSteps;fs>=0;fs--){
+    var ff=fs/floorSteps;
+    pathPts(ctx,arcPtsBowl((R+3)*ff,K,0,6.2832),true);
+    ctx.fillStyle=bowlFloorCol(arenaCol,ff); ctx.fill();
+  }
   ctx.save();
   pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.clip();
-  /* 中心凹陷壓深（橢圓）＋左上柔光＋右下暗角 */
-  ctx.save(); ctx.scale(1,0.66);
-  var deep=ctx.createRadialGradient(0,0,8,0,0,R*0.56*K);
-  deep.addColorStop(0,"rgba(8,38,68,.34)");
-  deep.addColorStop(0.7,"rgba(8,38,68,.08)");
-  deep.addColorStop(1,"rgba(8,38,68,0)");
+  /* 碗底再壓一層深色（中心下沉後的位置）＋左上柔光＋右下暗角 */
+  var bowlC=projBowl(0,0,K);
+  ctx.save(); ctx.translate(bowlC.x,bowlC.y); ctx.scale(1,0.62);
+  var deep=ctx.createRadialGradient(0,0,6,0,0,R*0.5*K);
+  deep.addColorStop(0,"rgba(4,26,50,.42)");
+  deep.addColorStop(0.65,"rgba(4,26,50,.14)");
+  deep.addColorStop(1,"rgba(4,26,50,0)");
   ctx.fillStyle=deep; ctx.fillRect(-360,-360,720,720);
   ctx.restore();
   var sheen=ctx.createRadialGradient(-190,-170,30,-190,-170,430);
@@ -1810,32 +2039,34 @@ function drawArena(){
   slopeShade.addColorStop(0.52,"rgba(5,28,52,0)");
   slopeShade.addColorStop(0.76,"rgba(255,255,255,.14)");
   slopeShade.addColorStop(1,"rgba(255,255,255,.78)");
-  bandPath45(ctx,R+3,R-34,K,0,6.2832); ctx.fillStyle=slopeShade; ctx.fill();
+  bandPathBowl(ctx,R+3,R-34,K,0,6.2832); ctx.fillStyle=slopeShade; ctx.fill();
   var slopeShade2=ctx.createLinearGradient(0,rimBack,0,rimFront);
   slopeShade2.addColorStop(0,"rgba(5,28,52,.34)");
   slopeShade2.addColorStop(0.44,"rgba(5,28,52,0)");
   slopeShade2.addColorStop(1,"rgba(255,255,255,.42)");
-  bandPath45(ctx,R-34,R-58,K,0,6.2832); ctx.fillStyle=slopeShade2; ctx.fill();
-  /* 刻紋橢圓圈：上緣陰影＋下緣高光，像刻進碗面的溝槽 */
-  [0.36,0.62,0.86].forEach(function(f){
+  bandPathBowl(ctx,R-34,R-58,K,0,6.2832); ctx.fillStyle=slopeShade2; ctx.fill();
+  /* 等高線斜坡圈：拋物面等高處的半徑 f=sqrt(k/8)，越靠碗緣圈距越密（斜坡越陡），
+     每圈上緣陰影＋下緣高光，像刻進碗面的溝槽，碗的曲面一眼看得出來 */
+  for(var ck=1;ck<=7;ck++){
+    var cf=Math.sqrt(ck/8);
     ctx.save(); ctx.translate(0,-1.6);
-    pathPts(ctx,arcPts45(R*f,K,0,6.2832),true);
-    ctx.lineWidth=3.4; ctx.strokeStyle="rgba(10,45,80,.36)"; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.translate(0,2.2);
-    pathPts(ctx,arcPts45(R*f,K,0,6.2832),true);
-    ctx.lineWidth=2.2; ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.stroke(); ctx.restore();
-  });
-  /* 中心凹點：深色凹坑（橢圓）＋前緣反光、後緣陰影 */
-  var pit=ctx.createRadialGradient(-7,-8,2,0,0,34);
-  pit.addColorStop(0,mixCol(floorDeep,"#06233f",0.55));
-  pit.addColorStop(0.55,floorDeep);
-  pit.addColorStop(0.85,slope);
+    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
+    ctx.lineWidth=3.2; ctx.strokeStyle="rgba(8,38,68,.34)"; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(0,2.1);
+    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
+    ctx.lineWidth=2; ctx.strokeStyle="rgba(255,255,255,.42)"; ctx.stroke(); ctx.restore();
+  }
+  /* 中心凹點：碗底最深處，深色凹坑＋前緣反光、後緣陰影，位置在下沉後的碗底 */
+  var pit=ctx.createRadialGradient(bowlC.x-7,bowlC.y-8,2,bowlC.x,bowlC.y,50);
+  pit.addColorStop(0,mixCol(floorDeep,"#03182e",0.72));
+  pit.addColorStop(0.5,mixCol(floorDeep,"#06233f",0.45));
+  pit.addColorStop(0.82,floorDeep);
   pit.addColorStop(1,"rgba(20,60,100,0)");
-  pathPts(ctx,arcPts45(33,K,0,6.2832),true); ctx.fillStyle=pit; ctx.fill();
-  pathPts(ctx,arcPts45(29,K,Math.PI*0.08,Math.PI*0.92),false);
-  ctx.lineWidth=3.5; ctx.strokeStyle="rgba(255,255,255,.65)"; ctx.stroke();
-  pathPts(ctx,arcPts45(29,K,Math.PI*1.08,Math.PI*1.92),false);
-  ctx.lineWidth=3; ctx.strokeStyle="rgba(5,28,52,.50)"; ctx.stroke();
+  pathPts(ctx,arcPtsBowl(48,K,0,6.2832),true); ctx.fillStyle=pit; ctx.fill();
+  pathPts(ctx,arcPtsBowl(42,K,Math.PI*0.08,Math.PI*0.92),false);
+  ctx.lineWidth=3.5; ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.stroke();
+  pathPts(ctx,arcPtsBowl(42,K,Math.PI*1.08,Math.PI*1.92),false);
+  ctx.lineWidth=3.4; ctx.strokeStyle="rgba(3,20,40,.62)"; ctx.stroke();
   /* 碗緣切邊：左上高光、右下暗邊、內唇後影前光 */
   ctx.lineCap="round";
   pathPts(ctx,arcPts45(R+13.5,K,Math.PI*0.95,Math.PI*1.75),false);
@@ -1854,23 +2085,23 @@ function drawArena(){
   for(var k=0;k<4;k++){
     var a0=-Math.PI+k*Math.PI/2, a1=a0+0.24*(Math.PI/2);
     ctx.save(); ctx.translate(6,8);
-    bandPath45(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle="rgba(4,24,48,.45)"; ctx.fill(); ctx.restore();
+    bandPathBowl(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle="rgba(4,24,48,.45)"; ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(0,5);
-    bandPath45(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle="#0d4d8f"; ctx.fill(); ctx.restore();
+    bandPathBowl(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle="#0d4d8f"; ctx.fill(); ctx.restore();
     var padGrad=ctx.createLinearGradient(-(R)*K,rimBack,R*K,rimFront);
     padGrad.addColorStop(0,"#8fd0ff"); padGrad.addColorStop(0.5,"#2f8fe8"); padGrad.addColorStop(1,"#1663b8");
-    bandPath45(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle=padGrad; ctx.fill();
+    bandPathBowl(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle=padGrad; ctx.fill();
     var padTop=ctx.createLinearGradient(-R*K,rimBack,R*K,rimFront);
     padTop.addColorStop(0,"#cdeaff"); padTop.addColorStop(0.55,"#57b2f2"); padTop.addColorStop(1,"#2b7fd4");
-    bandPath45(ctx,R-4,R-17,K,a0,a1); ctx.fillStyle=padTop; ctx.fill();
+    bandPathBowl(ctx,R-4,R-17,K,a0,a1); ctx.fillStyle=padTop; ctx.fill();
     ctx.lineCap="round";
-    pathPts(ctx,arcPts45(R-6,K,a0,a1),false);
+    pathPts(ctx,arcPtsBowl(R-6,K,a0,a1),false);
     ctx.lineWidth=3.2; ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.stroke();
-    pathPts(ctx,arcPts45(R-19.5,K,a0,a1),false);
+    pathPts(ctx,arcPtsBowl(R-19.5,K,a0,a1),false);
     ctx.lineWidth=2.8; ctx.strokeStyle="rgba(6,45,90,.65)"; ctx.stroke();
     ctx.lineCap="butt";
     [a0,a1].forEach(function(aa){
-      var q=proj45(Math.cos(aa)*(R-10),Math.sin(aa)*(R-10),K);
+      var q=projBowl(Math.cos(aa)*(R-10),Math.sin(aa)*(R-10),K);
       var cr=10*q.p;
       ctx.save(); ctx.translate(q.x+3,q.y+6); ctx.scale(1,0.42);
       ctx.beginPath(); ctx.arc(0,0,cr,0,6.29);
@@ -1888,7 +2119,7 @@ function drawArena(){
     });
   }
   /* 提示文字保持正向好讀，位置走投影（前緣內側） */
-  var hintQ=proj45(0,R-64,K);
+  var hintQ=projBowl(0,R-64,K);
   ctx.font="800 16px 'Noto Sans TC',sans-serif"; ctx.textAlign="center";
   ctx.lineWidth=5; ctx.strokeStyle="rgba(255,255,255,.65)";
   ctx.strokeText("外圈藍色區＝加速器",hintQ.x,hintQ.y);
@@ -1902,6 +2133,7 @@ function drawArena(){
   drawables.forEach(function(d){
     if(d.orb){
       var o=d.orb, q=proj45(o.x,o.y,K), c=ATTRS[o.attr].color, orad=24*q.p;
+      q.y+=BOWL_DIP*bowlDepth(o.x,o.y)*q.p*K*0.55; /* 光球浮在碗面上方，跟著碗底下沉一半 */
       ctx.save(); ctx.translate(q.x+4*q.p,q.y+13*q.p); ctx.scale(1,0.4);
       ctx.beginPath(); ctx.arc(0,0,15*q.p,0,6.29);
       ctx.fillStyle="rgba(5,26,50,.34)"; ctx.fill(); ctx.restore();
@@ -1919,7 +2151,7 @@ function drawArena(){
   /* 特效文字：位置走投影，文字本身正向不壓扁 */
   var now=Date.now();
   S.effects.forEach(function(ef){
-    var t=(now-ef.born)/(ef.dur||1100), q=proj45(ef.x,ef.y,K);
+    var t=(now-ef.born)/(ef.dur||1100), q=projBowl(ef.x,ef.y,K);
     ctx.globalAlpha=1-t;
     ctx.font="900 "+Math.round((30+t*14)*clamp(q.p,0.85,1.15))+"px 'Noto Sans TC',sans-serif";
     ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,.35)";
@@ -1932,7 +2164,8 @@ function drawArena(){
 }
 function drawTop(ctx,e,K){
   var top=topById(e.topId);
-  var q=proj45(e.x,e.y,K), rr=e.r*q.p; /* 近大遠小 */
+  var q=projBowl(e.x,e.y,K); /* 貼著碗面：越往中心沉得越低 */
+  var rr=e.r*q.p*(1-0.045*bowlDepth(e.x,e.y)); /* 近大遠小，碗底再小一點點 */
   ctx.save(); ctx.translate(q.x,q.y);
   /* 地面光環貼著碗面：橢圓（水平圓在 45 度下的樣子） */
   function floorRing(rad,lw,style,fill){
@@ -1947,6 +2180,10 @@ function drawTop(ctx,e,K){
     floorRing(rr+9*q.p,4,"rgba(46,184,113,.85)","rgba(46,184,113,.14)");
   if(e.hasteUntil&&Date.now()<e.hasteUntil)
     floorRing(rr+6*q.p+Math.sin(Date.now()/60)*2,3.5,"rgba(18,165,160,.85)");
+  if(e.slowUntil&&Date.now()<e.slowUntil)
+    floorRing(rr+7*q.p,4,"rgba(120,205,245,.95)","rgba(168,224,245,.20)");
+  if(e.burnUntil&&Date.now()<e.burnUntil)
+    floorRing(rr+7*q.p+Math.sin(Date.now()/55)*2.5,4,"rgba(255,120,40,.9)","rgba(255,140,60,.16)");
   /* 投影：光源左上，影子往右下；速度越快／極限衝擊／被打飛時離地越高，影子越偏移擴散變淡 */
   var spd=Math.hypot(e.vx||0,e.vy||0);
   var lift=clamp(spd/640,0,1)*0.55+(e.boost>0?0.3:0)+(e.out?0.35:0);
@@ -1967,15 +2204,35 @@ function drawTop(ctx,e,K){
   ctx.restore();
   /* 齒輪外形：水平圓盤在 45 度下是橢圓——先在平面內旋轉，再垂直壓縮；
      側面厚度＝同一外形往下擠出兩層深色，頂面再蓋上去 */
-  var teeth=e.transformed?12:9, SQUASH=0.74;
+  var teeth=e.transformed?12:(top.shape==="gear"?12:9), SQUASH=0.74;
+  /* 外形：形狀類陀螺就是那個形狀（圓/方/三角/星/菱/六角/螺旋/齒輪），其他類是齒輪盤 */
   function gearPath(){
-    var g=new Path2D();
-    for(var i=0;i<teeth*2;i++){
-      var a=i/(teeth*2)*6.283, rad=i%2? rr*0.86 : rr;
-      var x=Math.cos(a)*rad, y=Math.sin(a)*rad;
-      if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+    var g=new Path2D(), sh=top.shape, i,a;
+    function poly(n,rad,inner){
+      for(i=0;i<n;i++){
+        a=i/n*6.283-Math.PI/2;
+        var r=(inner&&i%2)?inner:rad;
+        var x=Math.cos(a)*r, y=Math.sin(a)*r;
+        if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+      }
+      g.closePath();
     }
-    g.closePath(); return g;
+    if(sh==="circle"||sh==="spiral"){ g.arc(0,0,rr*0.97,0,6.29); }
+    else if(sh==="square"){ poly(4,rr*1.08); }
+    else if(sh==="triangle"){ poly(3,rr*1.14); }
+    else if(sh==="star"){ poly(10,rr*1.12,rr*0.58); }
+    else if(sh==="diamond"){ poly(4,rr*1.16); }
+    else if(sh==="hex"){ poly(6,rr*1.04); }
+    else{
+      for(i=0;i<teeth*2;i++){
+        a=i/(teeth*2)*6.283;
+        var rad=i%2? rr*(sh==="gear"?0.78:0.86) : rr;
+        var x=Math.cos(a)*rad, y=Math.sin(a)*rad;
+        if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+      }
+      g.closePath();
+    }
+    return g;
   }
   var gear=gearPath(), thick=Math.max(4,rr*0.20);
   [[thick,mixCol(top.color,"#000000",0.52)],[thick*0.55,mixCol(top.color,"#000000",0.30)]].forEach(function(layer){
@@ -2021,6 +2278,30 @@ function drawTop(ctx,e,K){
   ctx.beginPath(); ctx.arc(0,0,rr*0.34,0,6.29); ctx.fillStyle=capG; ctx.fill();
   ctx.lineWidth=2; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
   ctx.restore();
+  /* 螺旋形：盤面上一圈圈渦紋，跟著陀螺轉 */
+  if(top.shape==="spiral"){
+    ctx.save(); ctx.scale(1,SQUASH); ctx.rotate(e.rot);
+    ctx.beginPath();
+    for(var si=0;si<=64;si++){
+      var st2=si/64, sa=st2*6.283*2.4, sr=rr*0.12+st2*rr*0.72;
+      var sx=Math.cos(sa)*sr, sy=Math.sin(sa)*sr;
+      if(si===0) ctx.moveTo(sx,sy); else ctx.lineTo(sx,sy);
+    }
+    ctx.lineWidth=Math.max(2.4,rr*0.13); ctx.lineCap="round";
+    ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.stroke();
+    ctx.lineWidth=Math.max(1.2,rr*0.06);
+    ctx.strokeStyle="rgba(30,16,60,.55)"; ctx.stroke();
+    ctx.restore();
+  }
+  /* 圖示：正向不壓扁，形狀類小一點（外形本身就是主角） */
+  if(top.icon){
+    ctx.save();
+    ctx.font=Math.round(rr*(top.shape?0.52:0.78))+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.shadowColor="rgba(0,0,0,.35)"; ctx.shadowBlur=3; ctx.shadowOffsetY=2;
+    ctx.fillText(top.icon,0,-rr*0.04);
+    ctx.restore();
+  }
   /* 鏡面高光（固定位置，立體感關鍵） */
   var spec=ctx.createRadialGradient(0,0,1,0,0,rr*0.34);
   spec.addColorStop(0,"rgba(255,255,255,.85)");
@@ -2087,10 +2368,10 @@ function sidePanelHtml(side){
     if(id){
       var t=topById(id);
       html+='<div class="pick-slot filled'+(cur?" current":"")+'">'
-        +'<span class="face" style="background:'+t.color+'">'+esc(t.name.charAt(0))+"</span>"
+        +'<span class="face'+(t.shape?" sh-"+t.shape:"")+'" style="background:'+t.color+'">'+esc(t.icon||t.name.charAt(0))+"</span>"
         +'<span><span class="nm">'+esc(t.name)+'</span> '
         +'<span class="sub" style="color:'+ATTRS[t.attr].color+'">'+t.attr+"屬性</span>"
-        +'<br><span class="sub">第 '+(i+1)+" 場"+(t.kindName?"・"+esc(t.kindName):"")+"</span></span></div>";
+        +"<br><span class=\"sub\">第 "+(i+1)+" 場・"+esc(t.traitName.split("・")[0])+"</span></span></div>";
     } else {
       html+='<div class="pick-slot empty"><span class="face" style="background:var(--line)">'+(i+1)+'</span><span class="nm">還沒選</span></div>';
     }
@@ -2151,7 +2432,7 @@ function updateSpinBars(){
 var C = {
   side:null, room:"", peer:null, conn:null, connected:false,
   phase:"connecting", selected:[], readySent:false, launchSent:false,
-  matchId:0, state:null, orbCdEnd:0, local:false
+  matchId:0, state:null, orbCdEnd:0, orbCdTotal:7000, local:false, cat:"動物"
 };
 var joinTimer=null;
 function sendToHost(msg){
@@ -2249,6 +2530,7 @@ function ctrlHandle(data){
   if(st.phase==="launch" && C.phase!=="launch"){ C.launchSent=false; resetRipcord(); }
   C.phase=st.phase;
   C.orbCdEnd=Date.now()+(st.orbCdMs||0);
+  if(st.orbCdTotal) C.orbCdTotal=st.orbCdTotal;
   var opp=other(C.side);
   ctrlSetHead(C.side, "你是"+sideName(C.side),
     st.phase==="lobby" ? (st.joined[opp] ? "對手已加入，選三顆陀螺" : "等另一支手機加入…")
@@ -2272,11 +2554,11 @@ function ctrlHandle(data){
     var myTop=st.current[C.side] ? topById(st.current[C.side]) : null;
     var foeTop=st.current[opp] ? topById(st.current[opp]) : null;
     if(myTop){
-      $("launchTop").innerHTML='<span class="face" style="background:'+myTop.color+'">'+esc(myTop.name.charAt(0))+"</span>"
+      $("launchTop").innerHTML='<span class="face'+(myTop.shape?" sh-"+myTop.shape:"")+'" style="background:'+myTop.color+'">'+esc(myTop.icon||myTop.name.charAt(0))+"</span>"
         +'<span><span class="nm">'+esc(myTop.name)+'</span><br><span class="sub">'
-        +myTop.attr+"屬性・剋 "+ATTRS[myTop.attr].beats.join("、")
+        +myTop.cat+"類・"+myTop.attr+"屬性・剋 "+ATTRS[myTop.attr].beats.join("、")
         +(foeTop?"　對手："+esc(foeTop.name)+"（"+foeTop.attr+"）":"")
-        +(myTop.kindName?"<br>"+esc(myTop.kindName):"")+"</span></span>";
+        +"<br>"+esc(myTop.traitName)+"</span></span>";
     }
     $("launchMsg").innerHTML = st.phase==="countdown"
       ? esc(st.msg||"倒數中")+'<span class="small">陀螺馬上在平板上開打</span>'
@@ -2309,19 +2591,65 @@ function ctrlHandle(data){
       +'<span class="small">比分 藍 '+st.wins.blue+" : "+st.wins.red+" 紅</span>";
   }
 }
+function statBar(label,val,color){
+  return '<div class="sb"><span>'+label+'</span><span class="track">'
+    +'<span class="fill" style="width:'+val+'%;background:'+color+'"></span></span>'
+    +"<span>"+val+"</span></div>";
+}
 function buildTopGrid(){
+  /* 類別分頁：一次只看一類 8 顆，頁籤上顯示該類已選顆數 */
+  var tabs=$("catTabs"); tabs.innerHTML="";
+  CATS.forEach(function(cat){
+    var cnt=C.selected.filter(function(id){return topById(id).cat===cat.id;}).length;
+    var tb=document.createElement("button");
+    tb.type="button"; tb.setAttribute("role","tab");
+    tb.setAttribute("aria-selected", C.cat===cat.id?"true":"false");
+    tb.className="cat-tab"+(C.cat===cat.id?" on":"");
+    tb.innerHTML=cat.icon+" "+cat.label+(cnt?'<span class="cnt">'+cnt+"</span>":"");
+    tb.addEventListener("click",function(){
+      if(C.cat!==cat.id){ C.cat=cat.id; sfx("click"); buildTopGrid(); }
+    });
+    tabs.appendChild(tb);
+  });
+  /* 已選清單（跨類別都看得到，點一下取消） */
+  var prow=$("pickedRow"); prow.innerHTML="";
+  var pl=document.createElement("span"); pl.className="plabel";
+  pl.textContent="已選 "+C.selected.length+" / 3："; prow.appendChild(pl);
+  if(!C.selected.length){
+    var pn=document.createElement("span"); pn.className="picked-none";
+    pn.textContent="還沒選，點下面卡片選陀螺"; prow.appendChild(pn);
+  }
+  C.selected.forEach(function(id,i){
+    var t=topById(id);
+    var chip=document.createElement("button");
+    chip.type="button"; chip.className="picked-chip";
+    chip.textContent=(i+1)+". "+(t.icon||"")+" "+t.name+" ✕";
+    chip.setAttribute("aria-label","取消選擇"+t.name);
+    chip.addEventListener("click",function(){
+      if(C.readySent) return;
+      C.selected.splice(i,1); sfx("unpick");
+      buildTopGrid();
+      sendToHost({t:"pick",picks:C.selected.slice()});
+    });
+    prow.appendChild(chip);
+  });
   var grid=$("topGrid"); grid.innerHTML="";
-  TOPS.forEach(function(t){
+  TOPS.filter(function(t){return t.cat===C.cat;}).forEach(function(t){
     var idx=C.selected.indexOf(t.id);
     var btn=document.createElement("button");
     btn.type="button";
     btn.className="top-card"+(idx>=0?" sel":"");
+    btn.setAttribute("aria-pressed", idx>=0?"true":"false");
     btn.innerHTML=(idx>=0?'<span class="order">'+(idx+1)+"</span>":"")
-      +'<span class="face" style="background:'+t.color+'">'+esc(t.name.charAt(0))+"</span>"
+      +'<span class="face'+(t.shape?" sh-"+t.shape:"")+'" style="background:'+t.color+'">'+esc(t.icon||t.name.charAt(0))+"</span>"
       +'<div class="nm">'+esc(t.name)+"</div>"
       +'<span class="attr" style="background:'+ATTRS[t.attr].color+'">'+t.attr+"屬性</span>"
-      +'<div class="stats">攻擊 '+t.atk+"・轉速 "+t.spin+"<br>剋 "+ATTRS[t.attr].beats.join("、")+"</div>"
-      +(t.kindName?'<div class="kind">'+esc(t.kindName)+"</div>":"");
+      +'<div class="trait">'+esc(t.traitName)+"</div>"
+      +'<div class="stat-bars">'
+      +statBar("攻",t.atk,"#e83a4e")+statBar("防",t.def,"#1e7fe0")
+      +statBar("速",t.spd,"#12a5a0")+statBar("久",t.spin,"#f5a623")
+      +"</div>"
+      +'<div class="beats">剋 '+ATTRS[t.attr].beats.join("、")+"</div>";
     btn.addEventListener("click", function(){
       if(C.readySent) return;
       var i=C.selected.indexOf(t.id);
@@ -2368,26 +2696,33 @@ function drawMini(entities){
   mRim.addColorStop(0.45,mixCol(ringCol,"#4a9be0",0.40));
   mRim.addColorStop(1,mixCol(ringCol,"#14507f",0.40));
   pathPts(ctx,arcPts45(R+18,K,0,6.2832),true); ctx.fillStyle=mRim; ctx.fill();
-  var miniBowl=ctx.createLinearGradient(0,rimBack,0,rimFront);
-  miniBowl.addColorStop(0,mixCol(ringCol,"#0f5a9e",0.30));
-  miniBowl.addColorStop(0.2,mixCol(lineCol,"#6db1e8",0.45));
-  miniBowl.addColorStop(0.42,mixCol(arenaCol,"#3d8fd9",0.38));
-  miniBowl.addColorStop(0.55,mixCol(arenaCol,"#0f5fb8",0.55));
-  miniBowl.addColorStop(0.75,mixCol(arenaCol,"#3d8fd9",0.38));
-  miniBowl.addColorStop(1,mixCol(arenaCol,"#a5d6fa",0.30));
-  pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.fillStyle=miniBowl; ctx.fill();
+  /* 小地圖碗底同步：同心圈中心最深最暗、往外變淺，位置依碗面下沉 */
+  for(var ms=16;ms>=0;ms--){
+    var mf=ms/16;
+    pathPts(ctx,arcPtsBowl((R+3)*mf,K,0,6.2832),true);
+    ctx.fillStyle=bowlFloorCol(arenaCol,mf); ctx.fill();
+  }
   var mSlope=ctx.createLinearGradient(0,rimBack,0,rimFront);
   mSlope.addColorStop(0,"rgba(5,28,52,.62)");
   mSlope.addColorStop(0.34,"rgba(5,28,52,.20)");
   mSlope.addColorStop(0.55,"rgba(5,28,52,0)");
   mSlope.addColorStop(1,"rgba(255,255,255,.72)");
-  bandPath45(ctx,R+3,R-36,K,0,6.2832); ctx.fillStyle=mSlope; ctx.fill();
-  ctx.save(); ctx.translate(0,-1);
-  pathPts(ctx,arcPts45(R*0.62,K,0,6.2832),true);
-  ctx.lineWidth=2.2; ctx.strokeStyle="rgba(10,45,80,.34)"; ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.translate(0,1.4);
-  pathPts(ctx,arcPts45(R*0.62,K,0,6.2832),true);
-  ctx.lineWidth=1.6; ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.stroke(); ctx.restore();
+  bandPathBowl(ctx,R+3,R-36,K,0,6.2832); ctx.fillStyle=mSlope; ctx.fill();
+  [0.5,0.71,0.87].forEach(function(cf){
+    ctx.save(); ctx.translate(0,-0.8);
+    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
+    ctx.lineWidth=1.8; ctx.strokeStyle="rgba(8,38,68,.32)"; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(0,1.1);
+    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
+    ctx.lineWidth=1.3; ctx.strokeStyle="rgba(255,255,255,.4)"; ctx.stroke(); ctx.restore();
+  });
+  var miniC=projBowl(0,0,K);
+  ctx.save(); ctx.translate(miniC.x,miniC.y); ctx.scale(1,0.62);
+  var miniPit=ctx.createRadialGradient(0,0,2,0,0,26);
+  miniPit.addColorStop(0,"rgba(3,20,40,.55)");
+  miniPit.addColorStop(1,"rgba(3,20,40,0)");
+  ctx.beginPath(); ctx.arc(0,0,26,0,6.29); ctx.fillStyle=miniPit; ctx.fill();
+  ctx.restore();
   ctx.lineCap="round";
   pathPts(ctx,arcPts45(R+13,K,Math.PI*0.95,Math.PI*1.75),false);
   ctx.lineWidth=3.2; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
@@ -2396,7 +2731,7 @@ function drawMini(entities){
   entities.filter(function(e){ return !e.dead; })
     .sort(function(a,b){ return a.y-b.y; })
     .forEach(function(e){
-      var q=proj45(e.x*360,e.y*360,K), pr=Math.max(6.5,e.r*360*q.p);
+      var q=projBowl(e.x*360,e.y*360,K), pr=Math.max(6.5,e.r*360*q.p);
       ctx.save(); ctx.translate(q.x+2,q.y+pr*0.55); ctx.scale(1,0.36);
       ctx.beginPath(); ctx.arc(0,0,pr*0.95,0,6.29);
       ctx.fillStyle="rgba(5,24,48,.42)"; ctx.fill(); ctx.restore();
@@ -2412,6 +2747,15 @@ function drawMini(entities){
       ctx.beginPath(); ctx.arc(-pr*0.36,-pr*0.42,pr*0.2,0,6.29);
       ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fill();
       ctx.restore();
+      var mTop=e.topId?topById(e.topId):null;
+      if(mTop&&mTop.icon){
+        ctx.save();
+        ctx.font=Math.round(pr*1.15)+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.globalAlpha=e.out?0.4:1;
+        ctx.fillText(mTop.icon,q.x,q.y);
+        ctx.restore();
+      }
       if(!e.out && typeof e.hp==="number"){
         ctx.beginPath();
         ctx.ellipse(q.x,q.y,pr+3.5,(pr+3.5)*0.76,0,-Math.PI/2,-Math.PI/2+e.hp*6.283);
@@ -2591,7 +2935,7 @@ function glyphTraceMove(x,y){
 setInterval(function(){
   if(C.phase!=="battle") return;
   var remain=Math.max(0,C.orbCdEnd-Date.now());
-  $("orbCd").style.height=(remain/ORB_CD_MS*100)+"%";
+  $("orbCd").style.height=(remain/(C.orbCdTotal||ORB_CD_MS)*100)+"%";
   $("btnOrb").disabled=remain>0;
   if(G.id!==null){ G.remain=Math.max(0,G.remain-90); drawGlyph(); }
   else if(G.cd>0){ G.cd=Math.max(0,G.cd-90);
@@ -2682,7 +3026,7 @@ $("btnReady").addEventListener("click",function(){
 });
 $("btnOrb").addEventListener("click",function(){
   if(Date.now()<C.orbCdEnd) return;
-  C.orbCdEnd=Date.now()+ORB_CD_MS;
+  C.orbCdEnd=Date.now()+(C.orbCdTotal||ORB_CD_MS);
   var myId=C.state&&C.side?C.state.current[C.side]:null;
   sfx("orb",{attr:myId?topById(myId).attr:null}); vibrateFor("orb",{});
   sendToHost({t:"orb"});
