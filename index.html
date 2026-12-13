@@ -490,6 +490,30 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
 .custom-preview .face{width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:30px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .custom-preview .nm{font-size:19px;font-weight:900}
 .custom-preview .sub{color:var(--muted);font-weight:800;font-size:13.5px;line-height:1.5}
+/* 我的陀螺：多顆保存＋代碼/QR 帶著走 */
+.top-card-wrap{display:flex;flex-direction:column;gap:6px}
+.top-card-wrap .top-card{flex:1}
+.card-actions{display:flex;gap:6px}
+.card-actions button{flex:1;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:11px;padding:6px 2px;font-weight:900;font-size:13.5px;min-height:42px}
+.card-actions button:active{transform:scale(.96)}
+.card-actions button.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.card-actions button.danger.armed{background:var(--red);color:#fff;border-color:var(--red-d)}
+.card-actions button:disabled{opacity:.45}
+.custom-portable{margin-top:14px;border:2px solid var(--gold);border-radius:16px;padding:14px;background:color-mix(in srgb,var(--gold) 8%,var(--panel))}
+.custom-portable h4{margin:0 0 4px;font-size:18px;font-weight:900}
+.custom-portable .hint{margin-bottom:10px}
+.code-row{display:flex;gap:8px;flex-wrap:wrap}
+.code-row input{flex:1;min-width:180px;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:9px 12px;font-size:16px;font-weight:900;letter-spacing:.04em;background:var(--panel);color:var(--ink);font-family:ui-monospace,Menlo,monospace}
+.code-row .btn{padding:10px 18px;font-size:16px}
+.export-flex{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+.export-main{flex:1;min-width:230px}
+.top-qr{background:#fff;padding:12px;border-radius:14px;line-height:0;text-align:center}
+.top-qr img,.top-qr canvas{width:168px;height:168px}
+.top-qr .qr-cap{line-height:1.45;color:#12314d;font-weight:900;font-size:13px;margin-top:8px;max-width:168px}
+.import-notice{max-width:820px;margin:14px auto 0;background:color-mix(in srgb,var(--ok) 14%,var(--panel));border:2px solid var(--ok);border-radius:16px;padding:14px 18px;font-weight:800;line-height:1.6;box-shadow:var(--shadow)}
+.menu-custom-note{color:var(--muted);font-size:14px;line-height:1.6;margin:12px auto 0;max-width:640px;text-align:center}
+.builder-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.builder-head h4{flex:1;margin:0}
 
 /* ---------- 電腦難度 ---------- */
 .diff-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-weight:900;color:var(--muted)}
@@ -536,6 +560,7 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
         <span class="go">輸入代碼加入 ↓</span>
       </button>
     </div>
+    <div class="import-notice hidden" id="importNotice" role="status"></div>
     <div class="join-box">
       <h3>用房間代碼加入</h3>
       <p>看平板畫面上顯示的 6 碼代碼，輸入後按加入。</p>
@@ -558,8 +583,9 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
         <button class="diff-btn" type="button" data-level="normal" aria-pressed="true">普通</button>
         <button class="diff-btn" type="button" data-level="hard" aria-pressed="false">困難</button>
       </div>
+      <p class="menu-custom-note" id="menuCustomNote"></p>
     </div>
-    <p class="footer-note">連線方式：三台裝置透過瀏覽器即時連線（WebRTC）同步，不需要註冊任何服務。<br>平板在哪裡開都可以，QR Code 會帶手機到公開網址加入房間；掃不到就用手機瀏覽器開 milkcoffeemilk.github.io/battle-top-qr，輸入平板上的房間代碼。</p>
+    <p class="footer-note">連線方式：三台裝置透過瀏覽器即時連線（WebRTC）同步，不需要註冊任何服務。<br>平板在哪裡開都可以，QR Code 會帶手機到公開網址加入房間；掃不到就用手機瀏覽器開 milkcoffeemilk.github.io/battle-top-qr，輸入平板上的房間代碼。<br>自己做的陀螺會保留在那台裝置；換手機、換平板、換場地時，用每顆陀螺的「代碼」或 QR Code 帶過去匯入，就能在新裝置繼續用。</p>
   </section>
 
   <!-- ======== 平板主畫面 ======== -->
@@ -590,6 +616,7 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
         <p id="lobbyText">第一支藍方、第二支紅方；掃不到也可輸房間代碼加入。</p>
         <div class="room-code"><small>房間代碼</small><span id="roomCodeText">------</span></div>
         <p class="join-url">掃不到時，手機瀏覽器開<br><b>milkcoffeemilk.github.io/<wbr>battle-top-qr</b><br>再輸入上方房間代碼</p>
+        <p id="lobbyCustomNote" style="margin-top:8px"></p>
         <button class="btn gold hidden" id="btnHostRetry" type="button" style="margin-top:12px">重新連線</button>
       </div>
     </div>
@@ -608,7 +635,7 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做一顆專屬的。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
+        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（可以做很多顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
         <div class="star-bar"><span class="stars">★ <span id="starCount">0</span></span><span class="how">贏一場 +3 顆星，贏整場再 +8 顆；點鎖定的陀螺花星星解鎖</span></div>
         <div class="diff-row in-card hidden" id="localDiffRow" aria-label="電腦對手難度">
           <span>電腦難度</span>
@@ -619,9 +646,36 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
         <div class="cat-tabs" id="catTabs" role="tablist" aria-label="陀螺類別"></div>
         <div class="picked-row" id="pickedRow"></div>
         <div class="top-grid" id="topGrid"></div>
+        <div class="custom-portable hidden" id="customPortable">
+          <h4>把陀螺帶著走（換裝置也保留）</h4>
+          <p class="hint">自己做的陀螺會保留在這台裝置。換手機、換平板、換場地時：在舊裝置點陀螺下面的「代碼・QR」，用新裝置掃 QR Code，或把陀螺代碼貼到新裝置下面匯入，陀螺就會存進新裝置，之後就能選上場。</p>
+          <div class="export-flex">
+            <div class="export-main">
+              <p class="hint" id="exportName" style="margin:0 0 8px"></p>
+              <div class="code-row">
+                <input id="exportCode" readonly aria-label="陀螺代碼">
+                <button class="btn gold" id="btnCopyCode" type="button">複製代碼</button>
+              </div>
+              <p class="hint" style="margin:8px 0 0">代碼裡有名字、屬性、顏色、圖示、形狀和特性；另一台裝置匯入後會一模一樣。</p>
+            </div>
+            <div class="top-qr">
+              <div id="topQrBox" aria-label="匯入陀螺的 QR Code"></div>
+              <div class="qr-cap">另一台手機／平板掃這個 QR，就會把這顆陀螺匯入那台裝置</div>
+            </div>
+          </div>
+          <h4 style="margin-top:16px">匯入陀螺</h4>
+          <p class="hint">把另一台裝置的陀螺代碼（或匯入連結）貼進來，陀螺就會保留在這台裝置。</p>
+          <div class="code-row">
+            <input id="importCode" placeholder="貼上陀螺代碼（TOP-…）或匯入連結" autocomplete="off" aria-label="匯入陀螺代碼">
+            <button class="btn" id="btnImportTop" type="button">匯入陀螺</button>
+          </div>
+        </div>
         <div class="custom-builder hidden" id="customBuilder">
-          <h4>建立我的陀螺</h4>
-          <p class="hint">取名字、選屬性、顏色、圖示、形狀和特性，存好就能選上場。數值和一般陀螺同級，不會超模。</p>
+          <div class="builder-head">
+            <h4 id="customBuilderTitle">建立我的陀螺</h4>
+            <button class="mini-btn" id="btnNewCustom" type="button">＋ 做一顆新的</button>
+          </div>
+          <p class="hint">取名字、選屬性、顏色、圖示、形狀和特性，存好就能選上場。可以做很多顆，每顆都有自己的代碼和 QR，換裝置帶著走。數值和一般陀螺同級，不會超模。</p>
           <label for="customName">陀螺名字（最多 8 個字）</label>
           <input id="customName" type="text" maxlength="8" placeholder="例如：閃電小龍" autocomplete="off">
           <label for="customAttr">屬性（決定相剋和符文絕招）</label>
@@ -896,7 +950,7 @@ var CUSTOM_SHAPES=[
 ];
 function normalizeCustomDef(def){
   if(!def||typeof def!=="object") return null;
-  var name=String(def.name||"").trim().slice(0,8);
+  var name=Array.from(String(def.name||"").trim()).slice(0,8).join("");
   if(!name) name="我的陀螺";
   var attr=ATTRS[def.attr]?def.attr:"火";
   var color=CUSTOM_COLORS.indexOf(def.color)>=0?def.color:CUSTOM_COLORS[1];
@@ -931,6 +985,108 @@ function decodeCustomTop(id){
     return top;
   }catch(e){ return null; }
 }
+function customDefFromTop(t){
+  return t?normalizeCustomDef({name:t.name,attr:t.attr,color:t.color,
+    icon:t.icon,shape:t.shape,trait:t.trait}):null;
+}
+/* 陀螺代碼（可攜帶保留）：把名字/屬性/顏色/圖示/形狀/特性編成短碼，
+   換手機/平板/場地時貼上代碼或掃 QR（?top=代碼）就匯入新裝置並保留。
+   格式 TOP-XXXX-…（base32，不分大小寫，附檢查碼防打錯）。 */
+var TOP_CODE_ALPHABET="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function base32Encode(bytes){
+  var bits=0,val=0,out="";
+  for(var i=0;i<bytes.length;i++){
+    val=(val<<8)|bytes[i]; bits+=8;
+    while(bits>=5){ bits-=5; out+=TOP_CODE_ALPHABET[(val>>>bits)&31]; }
+    val&=(1<<bits)-1;
+  }
+  if(bits>0) out+=TOP_CODE_ALPHABET[(val<<(5-bits))&31];
+  return out;
+}
+function base32Decode(str){
+  var bits=0,val=0,out=[];
+  for(var i=0;i<str.length;i++){
+    var idx=TOP_CODE_ALPHABET.indexOf(str[i]);
+    if(idx<0) return null;
+    val=(val<<5)|idx; bits+=5;
+    if(bits>=8){ bits-=8; out.push((val>>>bits)&255); }
+    val&=(1<<bits)-1;
+  }
+  return out;
+}
+function topCodeChecksum(bytes){
+  var c=90;
+  for(var i=0;i<bytes.length;i++) c=((c*31)+bytes[i])&255;
+  return c;
+}
+function topCodeForDef(def){
+  var d=normalizeCustomDef(def); if(!d) return "";
+  var attrs=Object.keys(ATTRS), traits=Object.keys(CUSTOM_TRAITS);
+  var shapes=CUSTOM_SHAPES.map(function(x){return x.id;});
+  var attr=attrs.indexOf(d.attr), color=CUSTOM_COLORS.indexOf(d.color),
+      icon=CUSTOM_ICONS.indexOf(d.icon), shape=shapes.indexOf(d.shape),
+      trait=traits.indexOf(d.trait);
+  /* 欄位打包成 2 bytes；中文名字用 UTF-16 較短就用 UTF-16，代碼更短 */
+  var utf8=Array.from(new TextEncoder().encode(d.name));
+  var utf16=[];
+  for(var i=0;i<d.name.length;i++){
+    var c=d.name.charCodeAt(i); utf16.push(c&255,(c>>8)&255);
+  }
+  var use16=utf16.length<utf8.length;
+  var bytes=[attr|(color<<4)|((icon&1)<<7),
+             (icon>>1)|(shape<<3)|(trait<<6),
+             0xA0|(use16?1:0)].concat(use16?utf16:utf8);
+  bytes.push(topCodeChecksum(bytes));
+  var raw=base32Encode(bytes), groups=[];
+  for(var j=0;j<raw.length;j+=4) groups.push(raw.slice(j,j+4));
+  return "TOP-"+groups.join("-");
+}
+function defFromTopCodeBytes(bytes){
+  if(!bytes||bytes.length<5) return null;
+  var body=bytes.slice(0,-1);
+  if(topCodeChecksum(body)!==bytes[bytes.length-1]) return null;
+  if((body[2]&0xFE)!==0xA0) return null;
+  var attrs=Object.keys(ATTRS), traits=Object.keys(CUSTOM_TRAITS);
+  var shapes=CUSTOM_SHAPES.map(function(x){return x.id;});
+  var attr=body[0]&15, color=(body[0]>>4)&7,
+      icon=((body[0]>>7)&1)|((body[1]&7)<<1),
+      shape=(body[1]>>3)&7, trait=(body[1]>>6)&3;
+  if(attr>=attrs.length||color>=CUSTOM_COLORS.length||
+     icon>=CUSTOM_ICONS.length||shape>=shapes.length||
+     trait>=traits.length) return null;
+  var nameBytes=body.slice(3), name;
+  if(body[2]&1){
+    if(nameBytes.length%2) return null;
+    name="";
+    for(var i=0;i<nameBytes.length;i+=2)
+      name+=String.fromCharCode(nameBytes[i]|(nameBytes[i+1]<<8));
+  }else{
+    try{
+      name=new TextDecoder("utf-8",{fatal:true})
+        .decode(new Uint8Array(nameBytes));
+    }catch(e){ return null; }
+  }
+  if(!name.trim()) return null;
+  return normalizeCustomDef({name:name,attr:attrs[attr],
+    color:CUSTOM_COLORS[color],icon:CUSTOM_ICONS[icon],
+    shape:shapes[shape],trait:traits[trait]});
+}
+function defFromTopCode(input){
+  var s=String(input||"").trim(); if(!s) return null;
+  var m=s.match(/[?&#]top=([^&\s]+)/i);
+  if(m){ try{ s=decodeURIComponent(m[1]); }catch(e){ s=m[1]; } }
+  if(s.indexOf("custom:")===0) return customDefFromTop(decodeCustomTop(s));
+  var cleaned=s.replace(/[\s-]/g,"").toUpperCase();
+  var candidates=[cleaned];
+  if(cleaned.indexOf("TOP")===0) candidates.unshift(cleaned.slice(3));
+  for(var i=0;i<candidates.length;i++){
+    var c=candidates[i];
+    if(!/^[A-Z2-7]+$/.test(c)||c.length<8) continue;
+    var def=defFromTopCodeBytes(base32Decode(c));
+    if(def) return def;
+  }
+  return null;
+}
 function topById(id){
   if(typeof id==="string"&&id.indexOf("custom:")===0){
     var ct=decodeCustomTop(id);
@@ -962,7 +1118,7 @@ function defaultUnlockedIds(){
   return ids;
 }
 function loadProfile(){
-  var base={stars:0,unlocked:defaultUnlockedIds(),customTop:null,
+  var base={stars:0,unlocked:defaultUnlockedIds(),customTop:null,customTops:[],
     difficulty:"normal",musicEnabled:true,musicVolume:0.35};
   try{
     var raw=localStorage.getItem(PROFILE_KEY);
@@ -976,7 +1132,17 @@ function loadProfile(){
              TOPS.some(function(t){return t.id===id;})) base.unlocked.push(id);
         });
       }
-      base.customTop=normalizeCustomDef(saved.customTop);
+      /* 自訂陀螺多顆保存；舊版只有一顆 customTop，自動搬進清單 */
+      var seenCustom={};
+      var pushCustom=function(def){
+        var d=normalizeCustomDef(def); if(!d) return;
+        var id=customTopId(d);
+        if(seenCustom[id]||base.customTops.length>=99) return;
+        seenCustom[id]=1; base.customTops.push(d);
+      };
+      if(Array.isArray(saved.customTops)) saved.customTops.forEach(pushCustom);
+      pushCustom(saved.customTop);
+      base.customTop=base.customTops[0]||null;
       if(["easy","normal","hard"].indexOf(saved.difficulty)>=0) base.difficulty=saved.difficulty;
       if(typeof saved.musicEnabled==="boolean") base.musicEnabled=saved.musicEnabled;
       if(typeof saved.musicVolume==="number") base.musicVolume=clamp(saved.musicVolume,0,1);
@@ -987,6 +1153,38 @@ function loadProfile(){
 var Profile=loadProfile();
 function saveProfile(){
   try{ localStorage.setItem(PROFILE_KEY,JSON.stringify(Profile)); }catch(e){}
+}
+function syncCustomProfile(){ Profile.customTop=Profile.customTops[0]||null; }
+function addCustomTop(def){
+  var d=normalizeCustomDef(def); if(!d) return null;
+  var id=customTopId(d);
+  for(var i=0;i<Profile.customTops.length;i++)
+    if(customTopId(Profile.customTops[i])===id)
+      return {def:Profile.customTops[i],id:id,added:false};
+  if(Profile.customTops.length>=99) return {def:d,id:id,added:false,full:true};
+  Profile.customTops.push(d); syncCustomProfile(); saveProfile();
+  return {def:d,id:id,added:true};
+}
+/* 平板記住看過的自訂陀螺：手機選角同步過來的定義存進平板本機，
+   下次同一台平板開房間還在（單機/當控制器時也能選上場）。 */
+function learnCustomTopsFromPicks(picks){
+  if(!Array.isArray(picks)) return;
+  picks.forEach(function(id){
+    if(typeof id!=="string"||id.indexOf("custom:")!==0) return;
+    var t=decodeCustomTop(id); if(!t) return;
+    var r=addCustomTop(customDefFromTop(t));
+    if(r&&r.added){
+      toast("已記住自訂陀螺「"+r.def.name+"」，下次這台平板開房間還在");
+      updateMenuCustomNote();
+    }
+  });
+}
+function updateMenuCustomNote(){
+  var el=$("menuCustomNote"); if(!el) return;
+  var n=Profile.customTops.length;
+  el.textContent=n
+    ? "這台裝置保留著 "+n+" 顆自己做的陀螺，選角時到「我的陀螺」就能選上場；換手機或平板時，用每顆的代碼或 QR 帶過去。"
+    : "自己做的陀螺會保留在這台裝置；換手機或平板時，用代碼或 QR 把陀螺帶過去。";
 }
 function isUnlocked(top){
   return !!(top&&(top.custom||Profile.unlocked.indexOf(top.id)>=0));
@@ -1988,10 +2186,13 @@ function hostHandle(side, data){
   if(!data || !data.t) return;
   var p=S.players[side];
   if(data.t==="pick" && Array.isArray(data.picks)){
-    p.picks=data.picks.slice(0,3); hostRender(); broadcastState();
+    p.picks=data.picks.slice(0,3);
+    if(S.mode==="host") learnCustomTopsFromPicks(p.picks);
+    hostRender(); broadcastState();
   }
   else if(data.t==="ready" && Array.isArray(data.picks) && data.picks.length===3){
     p.picks=data.picks.slice(0,3); p.ready=true; if(!p.local) sfx("ready");
+    if(S.mode==="host") learnCustomTopsFromPicks(p.picks);
     hostRender(); broadcastState();
     maybeStartLaunch();
   }
@@ -4105,6 +4306,10 @@ function hostRender(){
     $("lobbyText").textContent = both
       ? "斷線時重新掃碼即可回到房間。"
       : "第一支藍方、第二支紅方；掃不到也可輸房間代碼加入。";
+    var cn=$("lobbyCustomNote");
+    if(cn) cn.textContent=Profile.customTops.length
+      ? "這台平板已記住 "+Profile.customTops.length+" 顆自訂陀螺，下次開房間還在；手機選的自訂陀螺會自動記在這裡。"
+      : "手機選的自訂陀螺會自動記在這台平板，下次開房間還在。";
   }
 }
 function updateSpinBars(){
@@ -4484,7 +4689,9 @@ function buildTopGrid(){
   updateStarUi();
   $("localDiffRow").classList.toggle("hidden",!C.local);
   $("customBuilder").classList.toggle("hidden",C.cat!=="我的");
+  $("customPortable").classList.toggle("hidden",C.cat!=="我的");
   $("btnSaveCustom").disabled=C.readySent;
+  $("btnNewCustom").disabled=C.readySent;
   /* 類別分頁：一次只看一類 8 顆，頁籤上顯示該類已選顆數 */
   var tabs=$("catTabs"); tabs.innerHTML="";
   CATS.forEach(function(cat){
@@ -4528,10 +4735,10 @@ function buildTopGrid(){
   });
   var grid=$("topGrid"); grid.innerHTML="";
   var list=C.cat==="我的"
-    ? (Profile.customTop?[topById(customTopId(Profile.customTop))]:[])
+    ? Profile.customTops.map(function(d){ return topById(customTopId(d)); })
     : TOPS.filter(function(t){return t.cat===C.cat;});
   if(!list.length){
-    grid.innerHTML='<div class="custom-empty">還沒有自己的陀螺<br>在下面工坊做一顆，存好就能選上場！</div>';
+    grid.innerHTML='<div class="custom-empty">還沒有自己的陀螺<br>在下面工坊做一顆，或貼上陀螺代碼匯入，存好就能選上場！</div>';
   }
   list.forEach(function(t){
     var idx=C.selected.indexOf(t.id);
@@ -4581,8 +4788,25 @@ function buildTopGrid(){
       buildTopGrid();
       sendToHost({t:"pick",picks:C.selected.slice()});
     });
-    grid.appendChild(btn);
+    if(t.custom){
+      var wrap=document.createElement("div"); wrap.className="top-card-wrap";
+      wrap.appendChild(btn);
+      var acts=document.createElement("div"); acts.className="card-actions";
+      acts.appendChild(customActionBtn("代碼・QR",function(){ showTopCode(t); }));
+      acts.appendChild(customActionBtn("編輯",function(){ editCustomTop(t); }));
+      var delBtn=customActionBtn(
+        pendingDeleteId===t.id?"確定刪除？":"刪除",
+        function(){ deleteCustomTop(t); });
+      delBtn.classList.add("danger");
+      if(pendingDeleteId===t.id) delBtn.classList.add("armed");
+      acts.appendChild(delBtn);
+      wrap.appendChild(acts);
+      grid.appendChild(wrap);
+    }else{
+      grid.appendChild(btn);
+    }
   });
+  if(C.cat==="我的") renderPortablePanel();
   var ready=$("btnReady");
   if(C.readySent){ ready.disabled=true; ready.textContent="已準備好，等對手…"; }
   else if(C.selected.length===3){ ready.disabled=false; ready.textContent="準備好了，開打！"; }
@@ -4591,6 +4815,120 @@ function buildTopGrid(){
 }
 /* ================= 自訂陀螺工坊 ================= */
 var CustomDraft={color:"#f5a623",icon:"⭐",shape:"star",trait:"atk"};
+var exportTopId=null, pendingDeleteId=null, editingCustomId=null, lastQrForId=null;
+function customActionBtn(label,fn){
+  var b=document.createElement("button");
+  b.type="button"; b.textContent=label; b.disabled=C.readySent;
+  b.addEventListener("click",function(){
+    if(C.readySent) return; sfx("click"); fn();
+  });
+  return b;
+}
+function currentExportDef(){
+  var defs=Profile.customTops;
+  if(!defs.length) return null;
+  for(var i=0;i<defs.length;i++)
+    if(customTopId(defs[i])===exportTopId) return defs[i];
+  return defs[defs.length-1];
+}
+function renderPortablePanel(){
+  var d=currentExportDef();
+  var codeEl=$("exportCode"), nameEl=$("exportName"), qrBox=$("topQrBox");
+  if(!d){
+    nameEl.textContent="還沒有自己的陀螺，先在下面工坊做一顆，或匯入一顆。";
+    codeEl.value=""; $("btnCopyCode").disabled=true;
+    if(lastQrForId!==null){ qrBox.innerHTML=""; lastQrForId=null; }
+    return;
+  }
+  var id=customTopId(d); exportTopId=id;
+  var code=topCodeForDef(d);
+  nameEl.innerHTML="「<b>"+esc(d.name)+"</b>」的陀螺代碼（"+d.attr+"屬性）：";
+  if(codeEl.value!==code) codeEl.value=code;
+  $("btnCopyCode").disabled=false;
+  if(lastQrForId!==id){
+    lastQrForId=id; qrBox.innerHTML="";
+    if(window.QRCode){
+      try{
+        new QRCode(qrBox,{text:PUBLIC_JOIN_URL+"?top="+encodeURIComponent(code),
+          width:336,height:336,correctLevel:QRCode.CorrectLevel.M});
+      }catch(e){
+        qrBox.innerHTML='<div style="width:168px;height:168px;display:grid;place-items:center;color:#12314d;font-weight:900;text-align:center">QR 產生失敗<br>請用代碼匯入</div>';
+      }
+    }
+  }
+}
+function showTopCode(t){
+  exportTopId=t.id; pendingDeleteId=null;
+  buildTopGrid();
+  $("customPortable").scrollIntoView({behavior:"smooth",block:"center"});
+  toast("「"+t.name+"」的代碼和 QR 在下面，換裝置時掃 QR 或貼代碼匯入");
+}
+function loadBuilderDef(def,editingId){
+  editingCustomId=editingId||null;
+  CustomDraft=def
+    ? {color:def.color,icon:def.icon,shape:def.shape,trait:def.trait}
+    : {color:"#f5a623",icon:"⭐",shape:"star",trait:"atk"};
+  $("customName").value=def?def.name:"";
+  buildCustomBuilder(def?def.attr:"火");
+}
+function updateBuilderTitle(){
+  $("customBuilderTitle").textContent=editingCustomId?"編輯我的陀螺":"建立我的陀螺";
+  $("btnSaveCustom").textContent=editingCustomId?"儲存修改":"存好我的陀螺";
+}
+function editCustomTop(t){
+  pendingDeleteId=null;
+  loadBuilderDef(customDefFromTop(t),t.id);
+  buildTopGrid();
+  $("customBuilder").scrollIntoView({behavior:"smooth",block:"start"});
+  toast("正在編輯「"+t.name+"」，改好按儲存修改");
+}
+function deleteCustomTop(t){
+  if(pendingDeleteId!==t.id){
+    pendingDeleteId=t.id; buildTopGrid();
+    toast("再按一次「確定刪除？」就會刪掉「"+t.name+"」（有代碼或 QR 還能匯入回來）");
+    return;
+  }
+  pendingDeleteId=null;
+  Profile.customTops=Profile.customTops.filter(function(d){
+    return customTopId(d)!==t.id;
+  });
+  syncCustomProfile(); saveProfile();
+  var i=C.selected.indexOf(t.id);
+  if(i>=0) C.selected.splice(i,1);
+  if(editingCustomId===t.id) loadBuilderDef(null,null);
+  if(exportTopId===t.id){ exportTopId=null; lastQrForId=null; }
+  updateMenuCustomNote();
+  sfx("unpick"); toast("已刪除「"+t.name+"」");
+  buildTopGrid();
+  sendToHost({t:"pick",picks:C.selected.slice()});
+}
+function importTopFromInput(){
+  if(C.readySent){ toast("已準備好，不能再改陀螺"); return; }
+  var def=defFromTopCode($("importCode").value);
+  if(!def){ sfx("error"); toast("代碼看不懂，請確認有完整複製（TOP- 開頭）"); return; }
+  var r=addCustomTop(def);
+  if(r&&r.full){ toast("陀螺盒滿了（99 顆），先刪掉不要的"); return; }
+  $("importCode").value="";
+  exportTopId=r.id; pendingDeleteId=null;
+  C.cat="我的"; updateMenuCustomNote();
+  sfx("unlock"); vibrateFor("unlock",{});
+  toast(r.added
+    ? "已匯入「"+def.name+"」，存進這台裝置了，點卡片選它上場"
+    : "「"+def.name+"」已經在這台裝置裡了");
+  buildTopGrid();
+}
+function copyTopCode(){
+  var el=$("exportCode"); if(!el.value) return;
+  function done(){ toast("陀螺代碼複製好了，貼到另一台裝置匯入"); }
+  function fallback(){
+    el.focus(); el.select();
+    try{ if(document.execCommand("copy")){ done(); return; } }catch(e){}
+    toast("代碼已選取，長按或按複製把它帶走");
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(el.value).then(done).catch(fallback);
+  }else fallback();
+}
 function customDraftDef(){
   return normalizeCustomDef({
     name:$("customName").value, attr:$("customAttr").value,
@@ -4629,12 +4967,7 @@ function buildChoiceRow(elId,items,getValue,onPick,render){
     box.appendChild(b);
   });
 }
-function buildCustomBuilder(){
-  var saved=Profile.customTop;
-  if(saved){
-    CustomDraft={color:saved.color,icon:saved.icon,shape:saved.shape,trait:saved.trait};
-    $("customName").value=saved.name;
-  }
+function buildCustomBuilder(attrValue){
   var attrSel=$("customAttr"); attrSel.innerHTML="";
   Object.keys(ATTRS).forEach(function(attr){
     var opt=document.createElement("option");
@@ -4642,7 +4975,7 @@ function buildCustomBuilder(){
     opt.textContent=attr+"屬性（剋 "+ATTRS[attr].beats.join("、")+"・大絕招："+ULT[attr].name+"）";
     attrSel.appendChild(opt);
   });
-  attrSel.value=saved?saved.attr:"火";
+  attrSel.value=ATTRS[attrValue]?attrValue:"火";
   buildChoiceRow("customColors",
     CUSTOM_COLORS.map(function(c){return {value:c};}),
     function(){return CustomDraft.color;},
@@ -4675,18 +5008,36 @@ function buildCustomBuilder(){
       b.className="choice-btn trait-choice";
       b.innerHTML=esc(item.label)+"<small>"+esc(item.desc)+"</small>";
     });
+  updateBuilderTitle();
   updateCustomPreview();
 }
 function saveCustomTop(){
   if(C.readySent) return;
   var def=customDraftDef();
-  var oldId=Profile.customTop?customTopId(Profile.customTop):null;
-  Profile.customTop=def; saveProfile();
   var newId=customTopId(def);
-  var idx=oldId?C.selected.indexOf(oldId):-1;
-  if(idx>=0) C.selected[idx]=newId;
+  if(editingCustomId){
+    var idx=-1;
+    Profile.customTops.forEach(function(d,i){
+      if(customTopId(d)===editingCustomId) idx=i;
+    });
+    var dup=Profile.customTops.some(function(d,i){
+      return i!==idx&&customTopId(d)===newId;
+    });
+    if(dup){ toast("已經有一顆一模一樣的陀螺了"); return; }
+    if(idx>=0) Profile.customTops[idx]=def;
+    else Profile.customTops.push(def);
+    var si=C.selected.indexOf(editingCustomId);
+    if(si>=0) C.selected[si]=newId;
+    syncCustomProfile(); saveProfile();
+  }else{
+    var r=addCustomTop(def);
+    if(r&&r.full){ toast("陀螺盒滿了（99 顆），先刪掉不要的"); return; }
+    if(r&&!r.added) toast("這顆陀螺已經在「我的陀螺」裡了");
+  }
+  editingCustomId=newId; exportTopId=newId; pendingDeleteId=null;
+  updateBuilderTitle(); updateMenuCustomNote();
   sfx("unlock"); vibrateFor("unlock",{});
-  toast("我的陀螺「"+def.name+"」存好了！點卡片選它上場");
+  toast("「"+def.name+"」存好了！點卡片選它上場；代碼和 QR 在上面，換裝置帶著走");
   buildTopGrid();
   sendToHost({t:"pick",picks:C.selected.slice()});
 }
@@ -5266,6 +5617,19 @@ $("btnQuickRematch").addEventListener("click",function(){
 $("btnHostQuick").addEventListener("click",function(){ hostQuickRematch(); });
 $("btnFloatReset").addEventListener("click",function(){ resetFloatPositions(); });
 $("btnSaveCustom").addEventListener("click",saveCustomTop);
+$("btnNewCustom").addEventListener("click",function(){
+  if(C.readySent) return;
+  pendingDeleteId=null;
+  loadBuilderDef(null,null);
+  buildTopGrid();
+  $("customBuilder").scrollIntoView({behavior:"smooth",block:"start"});
+  toast("做一顆新的陀螺，存好後會有它自己的代碼和 QR");
+});
+$("btnImportTop").addEventListener("click",importTopFromInput);
+$("importCode").addEventListener("keydown",function(ev){
+  if(ev.key==="Enter") importTopFromInput();
+});
+$("btnCopyCode").addEventListener("click",copyTopCode);
 $("customName").addEventListener("input",updateCustomPreview);
 $("customAttr").addEventListener("change",updateCustomPreview);
 /* 電腦難度選擇（選單與單機選角畫面同步，存在這台裝置） */
@@ -5326,13 +5690,48 @@ $("btnHostReset").addEventListener("click",function(){
   setupBoxInteractions();
   applyMusicUi();
   updateDifficultyUi();
-  buildCustomBuilder();
+  if(Profile.customTops.length)
+    loadBuilderDef(Profile.customTops[0],customTopId(Profile.customTops[0]));
+  else loadBuilderDef(null,null);
   buildTopGrid();
   drawArena();
   var params=new URLSearchParams(location.search);
   var room=params.get("room")||params.get("r");
+  /* 掃陀螺 QR 開啟：?top=代碼 自動匯入這台裝置並保留（可與 room 併用） */
+  var topParam=params.get("top");
+  var importedName=null, importFailed=false;
+  if(topParam){
+    var idef=defFromTopCode(topParam);
+    if(idef){
+      var ir=addCustomTop(idef);
+      if(ir){ importedName=idef.name; exportTopId=ir.id; }
+    }else importFailed=true;
+    try{
+      params.delete("top");
+      var qs=params.toString();
+      history.replaceState(null,"",
+        location.pathname+(qs?"?"+qs:"")+location.hash);
+    }catch(e){}
+  }
+  updateMenuCustomNote();
+  if(importedName&&!room){
+    var notice=$("importNotice");
+    notice.textContent="已把陀螺「"+importedName+"」匯入這台裝置並保留下來！"
+      +"開房間、掃碼加入或單機試玩，選角時到「我的陀螺」就能選它上場。";
+    notice.classList.remove("hidden");
+    toast("已匯入陀螺「"+importedName+"」");
+  }else if(importFailed&&!room){
+    var notice2=$("importNotice");
+    notice2.textContent="這個陀螺代碼看不懂，沒有匯入。請重新掃 QR，"
+      +"或在選角畫面「我的陀螺」貼上完整代碼匯入。";
+    notice2.classList.remove("hidden");
+  }
   if(room){
     $("joinCode").value=room.toUpperCase();
+    if(importedName){
+      C.cat="我的";
+      toast("已匯入陀螺「"+importedName+"」，在「我的陀螺」裡");
+    }
     joinRoom(room);
   }
 })();
