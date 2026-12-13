@@ -105,37 +105,80 @@ h1,h2,h3{margin:0}
 .statusbar .spacer{flex:1}
 .mini-btn{background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 16px;font-weight:800;font-size:14.5px;min-height:38px}
 
-/* ---------- host ---------- */
-/* 藍方卡緊貼左上角、紅方卡緊貼右上角，競技場單欄置中放大，不再被左右欄擠壓 */
+/* ---------- host：陀螺盒＋出戰卡＋可拖移資訊元件 ---------- */
+/* 藍方陀螺盒預設左上、紅方右上，可拖盒子標題或按「換邊」互換；
+   出戰陀螺＋血條在盒子旁邊（靠場地中央那側），跟著盒子一起換邊。 */
 .host-main{display:block}
-.side-panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow)}
+.side-panel{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow)}
 .side-panel.blue{border-top:6px solid var(--blue)}
 .side-panel.red{border-top:6px solid var(--red)}
+.box-head{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px 8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px}
+.box-head:active{cursor:grabbing}
+.box-head h3{flex:1 1 auto;min-width:0;white-space:nowrap;line-height:1.25}
+.box-head h3 .box-sub{display:block;font-size:12.5px;font-weight:800;color:var(--muted)}
+.swap-btn{flex:none;border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--panel));color:var(--ink);
+  border-radius:999px;padding:5px 12px;font-weight:900;font-size:14px;min-height:38px;cursor:pointer}
+.swap-btn:active{transform:scale(.95)}
+.box-hint{font-size:12px;color:var(--muted);font-weight:700;line-height:1.45;margin-top:8px}
+.side-panel.drop-hint{outline:4px dashed var(--gold);outline-offset:3px}
+.side-panel.box-dragging{z-index:60;box-shadow:0 18px 40px rgba(10,40,70,.35)}
+/* 出戰卡：目前出戰陀螺（大圖示＋名字）＋下方大血條＋轉速條 */
+.now-top{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:10px 12px 12px;
+  box-shadow:var(--shadow);text-align:center}
+.now-top.blue{border-top:6px solid var(--blue)} .now-top.red{border-top:6px solid var(--red)}
+.now-top .now-label{font-size:12.5px;font-weight:900;color:var(--muted);letter-spacing:.06em}
+.now-top .face{width:56px;height:56px;border-radius:50%;margin:5px auto 3px;display:grid;place-items:center;
+  font-weight:900;color:#fff;font-size:32px;text-shadow:0 1px 3px rgba(0,0,0,.4);
+  box-shadow:inset 0 -7px 11px rgba(0,0,0,.22),inset 0 6px 10px rgba(255,255,255,.45)}
+.now-top .now-name{font-size:20px;font-weight:900;line-height:1.2;word-break:break-all}
+.now-top .now-attr{display:inline-block;margin-top:3px;font-size:12.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 10px}
+.now-top .bar{margin-top:5px}
+.now-top .bar.hp{height:19px;border-width:1.5px}
+.now-top .bar.spin{height:11px}
+.now-top .bar-label{font-size:13px;margin-top:8px}
+.now-top.lowhp{border-color:var(--red);animation:lowhp 1s ease-in-out infinite alternate}
+@keyframes lowhp{from{box-shadow:var(--shadow)}to{box-shadow:0 0 0 4px rgba(232,58,78,.4),var(--shadow)}}
+@media(prefers-reduced-motion:reduce){.now-top.lowhp{animation:none}}
 @media(min-width:641px){
-  :root{--corner-w:clamp(150px,19vw,204px)}
-  /* fixed 貼齊視窗邊緣（間距 0）：不用 absolute（會受容器置中／padding 影響），
-     也不加 safe-area 偏移（有瀏海的裝置會在角落留空區域） */
+  :root{--corner-w:clamp(160px,18vw,204px);--now-w:clamp(118px,14vw,158px)}
+  /* fixed 貼齊視窗邊緣（間距 0）：不用 absolute（會受容器置中／padding 影響） */
   .side-panel{position:fixed;top:0;margin:0;z-index:35;width:var(--corner-w)}
-  .side-panel.blue{left:0;border-left:none;border-radius:0 0 18px 0}
-  .side-panel.red{right:0;border-right:none;border-radius:0 0 0 18px}
-  /* 頂部正中央：音效列＋比分／狀態列，左右避開角落卡不重疊 */
-  body.host-mode .sound-bar,.statusbar{justify-content:center;margin-inline:calc(var(--corner-w) + 14px)}
-  .statusbar .spacer{display:none}
-  /* 加入狀態已顯示在角落卡（等待加入／選陀螺中／已準備好），頂部只留比分與操作鈕 */
+  .side-panel.blue{left:0;right:auto;border-left:none;border-right:2px solid var(--line);border-radius:0 0 18px 0}
+  .side-panel.red{right:0;left:auto;border-right:none;border-left:2px solid var(--line);border-radius:0 0 0 18px}
+  /* 換邊後：藍盒到右上、紅盒到左上（只換顯示位置，身分／比分不變） */
+  body.boxes-swapped .side-panel.blue{left:auto;right:0;border-left:2px solid var(--line);border-right:none;border-radius:0 0 0 18px}
+  body.boxes-swapped .side-panel.red{right:auto;left:0;border-right:2px solid var(--line);border-left:none;border-radius:0 0 18px 0}
+  /* 出戰卡在盒子靠中央那一側 */
+  .now-top{position:absolute;top:76px;width:var(--now-w);z-index:34}
+  .side-panel.blue .now-top{left:calc(100% + 8px);right:auto}
+  .side-panel.red .now-top{right:calc(100% + 8px);left:auto}
+  body.boxes-swapped .side-panel.blue .now-top{right:calc(100% + 8px);left:auto}
+  body.boxes-swapped .side-panel.red .now-top{left:calc(100% + 8px);right:auto}
+  /* 加入狀態已顯示在陀螺盒（等待加入／選陀螺中／已準備好），頂部只留比分與操作鈕 */
   #chipBlue,#chipRed{display:none}
   #chipRound{font-size:16px;padding:8px 18px}
+  .statusbar .spacer{display:none}
 }
 @media(max-width:640px){
   .host-main{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
   .arena-wrap{grid-column:1/-1;order:-1}
+  .now-top{margin-top:10px}
+  body.boxes-swapped .side-panel.blue{order:2}
+  body.boxes-swapped .side-panel.red{order:1}
 }
-.side-panel h3{font-size:19px;font-weight:900;display:flex;align-items:center;gap:8px}
+.side-panel h3{font-size:19px;font-weight:900}
 .side-panel.blue h3{color:var(--blue)} .side-panel.red h3{color:var(--red)}
 .wins{font-size:17px;letter-spacing:3px;color:var(--gold);min-height:21px}
 .wins .off{color:var(--line)}
 .pick-slot{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1.5px dashed var(--line);border-radius:13px;padding:6px 9px;margin-top:6px;min-height:46px}
 .pick-slot.filled{border-style:solid}
 .pick-slot.current{outline:3px solid var(--gold);outline-offset:1px}
+.pick-slot.draggable{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.pick-slot.draggable:active{cursor:grabbing}
+.pick-slot.draggable:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pick-slot.drag-src{opacity:.32}
+.pick-slot.drop-target{outline:3px solid var(--gold);outline-offset:1px;background:color-mix(in srgb,var(--gold) 20%,var(--panel))}
+.pick-slot .grip{flex:none;color:var(--muted);font-weight:900;font-size:15px;letter-spacing:-2px}
 .pick-slot .face{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;color:#fff;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .pick-slot .nm{font-weight:900;font-size:15.5px;line-height:1.2}
 .pick-slot .sub{font-size:12px;color:var(--muted);font-weight:700}
@@ -147,24 +190,48 @@ h1,h2,h3{margin:0}
 .bar-label{font-size:12.5px;font-weight:800;color:var(--muted);margin-top:6px;display:flex;justify-content:space-between}
 .ready-tag{margin-top:8px;font-weight:900;font-size:14.5px;color:var(--muted)}
 .ready-tag.yes{color:var(--ok)}
+/* 拖移中的跟隨影子（陀螺／已選晶片共用） */
+.drag-ghost{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-50%) rotate(-2deg) scale(1.06);
+  box-shadow:0 16px 34px rgba(10,40,70,.4);opacity:.96}
+/* 上方資訊元件（聲音／比分／提示橫幅）：平板畫面浮在場地上，可拖移、記住位置 */
+.drag-handle{display:none}
+body.host-mode .wrap{max-width:none;padding:6px 6px 16px}
+body.host-mode .floatable{position:fixed;z-index:46;left:50%;transform:translateX(-50%);
+  max-width:96vw;touch-action:none;user-select:none;-webkit-user-select:none}
+/* 單機試玩控制器在場地下方：資訊元件跟著頁面捲，不固定蓋住控制器 */
+body.local-mode .floatable{position:absolute}
+body.host-mode .sound-bar.floatable{top:8px}
+body.host-mode .statusbar.floatable{top:60px}
+body.host-mode .banner.floatable{top:112px}
+body.host-mode .floatable.placed{transform:none}
+body.host-mode .sound-bar.floatable,body.host-mode .statusbar.floatable{
+  background:color-mix(in srgb,var(--panel) 90%,transparent);border:1.5px solid var(--line);
+  border-radius:18px;padding:6px 12px;box-shadow:var(--shadow);backdrop-filter:blur(6px);
+  justify-content:center;margin:0}
+body.host-mode .sound-vol input{width:78px}
+body.host-mode .drag-handle{display:inline-grid;place-items:center;flex:none;width:34px;height:38px;
+  border-radius:11px;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--ink);
+  font-weight:900;font-size:17px;cursor:grab;touch-action:none}
+body.host-mode .drag-handle:active{cursor:grabbing}
+body.host-mode .floatable.dragging{outline:3px dashed var(--gold);outline-offset:2px;opacity:.97;cursor:grabbing}
 
-/* QR Code 在左下角、資訊卡在左右上角；說明橫幅移到場地上方（不疊場地），
-   競技場扣掉音效列＋比分列＋橫幅的高度，圓盡量放大 */
-.arena-wrap{position:relative;max-width:min(100%,calc(100dvh - 204px));min-width:280px;margin:0 auto;width:100%}
-/* 單機試玩下方還有控制器，競技場維持原本大小不用捲太遠 */
-body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
+/* 競技場盡量佔滿平板畫面：資訊元件浮在場地上方（可拖開），
+   場地只扣掉一點邊距，幾乎用滿整個視窗高度 */
+.arena-wrap{position:relative;max-width:min(100%,calc(100dvh - 12px));min-width:280px;margin:0 auto;width:100%}
+/* 單機試玩下方還有控制器，場地放大但留一點讓控制器露頭 */
+body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 170px))}
 /* 陰影與邊緣厚度畫在 canvas 裡，場地晃動時一起動；CSS 不再加固定陰影免得雙層邊 */
 #arena{width:100%;aspect-ratio:1;display:block}
-/* 說明／符文／絕招文字：場地上方一條，字體小一點，不遮場地與藍紅卡 */
+/* 說明／符文／絕招橫幅：浮在場地上方，可拖把手移開；文字加陰影壓在場地上也清楚 */
 .banner{
-  pointer-events:none;text-align:center;padding:2px 10px 6px;min-height:66px;
-  display:flex;flex-direction:column;justify-content:center;
+  text-align:center;padding:32px 14px 6px;min-height:66px;width:min(620px,94vw);
+  display:flex;flex-direction:column;justify-content:center;position:relative;
 }
-@media(min-width:641px){
-  .banner{margin-inline:calc(var(--corner-w) + 14px)}
-}
+body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:auto;height:26px;padding:0 14px;border-radius:999px;font-size:13px;white-space:nowrap}
+.banner .big,.banner .small{text-shadow:0 1px 0 var(--panel),0 0 12px var(--panel),0 0 22px var(--panel)}
 @media(max-width:640px){
-  .banner{grid-column:1/-1;order:-2;min-height:58px}
+  .banner{min-height:58px}
 }
 .banner .big{
   font-size:clamp(20px,3.6vw,32px);font-weight:900;line-height:1.2;
@@ -261,7 +328,11 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
 .picked-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 12px;min-height:38px}
 .picked-row .plabel{font-weight:900;color:var(--muted);font-size:14px}
 .picked-chip{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 16%,var(--panel));
-  color:var(--ink);border-radius:999px;padding:6px 13px;font-weight:900;font-size:15px;min-height:38px}
+  color:var(--ink);border-radius:999px;padding:6px 13px;font-weight:900;font-size:15px;min-height:38px;
+  cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.picked-chip:active{cursor:grabbing}
+.picked-chip.drag-src{opacity:.32}
+.picked-chip.drop-target{outline:3px solid var(--gold);outline-offset:1px}
 .picked-none{color:var(--muted);font-weight:700;font-size:14px}
 .top-grid{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}
 .top-card .trait{font-size:13px;font-weight:900;color:var(--warn);margin-top:5px;line-height:1.4;min-height:36px}
@@ -300,6 +371,9 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
 .angle-btn.on{background:var(--gold);border-color:#c47f0e;color:#3a2600}
 .power-meter{height:16px;border-radius:99px;background:var(--panel2);border:1.5px solid var(--line);overflow:hidden;margin-top:10px}
 .power-meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--gold),var(--red));transition:width .05s}
+.launch-result{margin-top:10px;text-align:center;font-weight:900;font-size:16.5px;line-height:1.5;
+  background:color-mix(in srgb,var(--gold) 16%,var(--panel));border:2px solid var(--gold);
+  border-radius:14px;padding:9px 12px}
 .angle-row{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;font-weight:900;color:var(--muted)}
 .angle-arrow{display:inline-block;font-size:24px;color:var(--gold);transition:transform .05s}
 
@@ -325,9 +399,21 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
 .glyph-time>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--red))}
 #glyphCanvas{width:min(300px,100%);aspect-ratio:1;display:block;margin:10px auto 4px;touch-action:none;border-radius:14px;background:var(--panel);border:1.5px solid var(--line)}
 .glyph-zone .hint{text-align:center;margin:6px 0 0}
-.spin-rows{margin-top:12px;display:grid;gap:8px}
-.spin-row{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:10px;font-weight:900;font-size:14px}
-.spin-row .bar{margin:0}
+/* 手機戰鬥面板：雙方出戰陀螺＋大血條，自己的那組特別標示 */
+.ctrl-nows{margin-top:12px;display:grid;gap:10px}
+.ctrl-now{display:flex;gap:12px;align-items:center;background:var(--panel2);border:2px solid var(--line);
+  border-radius:16px;padding:10px 12px}
+.ctrl-now.blue{border-left:7px solid var(--blue)} .ctrl-now.red{border-left:7px solid var(--red)}
+.ctrl-now.mine{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,166,35,.35)}
+.ctrl-now .face{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-weight:900;color:#fff;font-size:29px;text-shadow:0 1px 3px rgba(0,0,0,.4);
+  box-shadow:inset 0 -6px 10px rgba(0,0,0,.22),inset 0 5px 8px rgba(255,255,255,.45)}
+.ctrl-now .now-main{flex:1;min-width:0}
+.ctrl-now .now-name{font-size:18px;font-weight:900;line-height:1.25}
+.ctrl-now .bar{margin-top:4px}
+.ctrl-now .bar.hp{height:17px;border-width:1.5px}
+.ctrl-now .bar.spin{height:10px}
+.ctrl-now .bar-label{margin-top:6px;font-size:12.5px}
 .big-action{width:100%;font-size:20px;padding:16px;border-radius:16px;margin-top:14px}
 .toast{
   position:fixed;left:50%;top:16px;transform:translateX(-50%) translateY(-80px);z-index:50;
@@ -416,7 +502,8 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
 </head>
 <body>
 <div class="wrap">
-  <div class="sound-bar" aria-label="音效設定">
+  <div class="sound-bar floatable" data-float="sound" aria-label="音效設定">
+    <span class="drag-handle" data-drag-handle title="拖移這個元件的位置" aria-label="拖移音效設定位置">⠿</span>
     <span class="sound-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音效</span>
     <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">開</button>
     <label class="sound-vol">音量 <input id="soundVolume" type="range" min="0" max="100" value="45" aria-label="音效音量"></label>
@@ -474,18 +561,20 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
 
   <!-- ======== 平板主畫面 ======== -->
   <section id="hostView" class="hidden">
-    <div class="statusbar">
+    <div class="statusbar floatable" data-float="status">
+      <span class="drag-handle" data-drag-handle title="拖移這個元件的位置" aria-label="拖移比分列位置">⠿</span>
       <span class="chip" id="chipBlue"><span class="dot"></span><span>藍方等待加入</span></span>
       <span class="chip" id="chipRed"><span class="dot"></span><span>紅方等待加入</span></span>
       <span class="chip" id="chipRound"><span class="dot"></span><span>準備中</span></span>
       <span class="spacer"></span>
       <button class="mini-btn hidden" id="btnHostQuick" type="button">再來一場（同陣容）</button>
+      <button class="mini-btn" id="btnFloatReset" type="button" title="把聲音、比分、提示移回上方預設位置">重置位置</button>
       <button class="mini-btn" id="btnHostReset" type="button">重新開始</button>
       <button class="mini-btn" id="btnHostExit" type="button">離開房間</button>
     </div>
     <div class="host-main">
       <aside class="side-panel blue" id="panelBlue"></aside>
-      <div class="banner" id="banner" role="status"><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
+      <div class="banner floatable" data-float="banner" id="banner" role="status"><span class="drag-handle" data-drag-handle title="拖移提示橫幅的位置" aria-label="拖移提示橫幅位置">⠿ 拖移提示</span><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
       <div class="arena-wrap">
         <canvas id="arena" width="720" height="720" aria-label="競技場"></canvas>
       </div>
@@ -515,7 +604,7 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做一顆專屬的。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
+        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做一顆專屬的。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
         <div class="star-bar"><span class="stars">★ <span id="starCount">0</span></span><span class="how">贏一場 +3 顆星，贏整場再 +8 顆；點鎖定的陀螺花星星解鎖</span></div>
         <div class="diff-row in-card hidden" id="localDiffRow" aria-label="電腦對手難度">
           <span>電腦難度</span>
@@ -553,11 +642,12 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
         <div class="current-top" id="launchTop"></div>
         <div class="launch-zone" id="launchZone">
           <div class="launch-head"><span id="launchPatternName">發射圖案</span><span class="timer" id="launchTimer">15 秒</span></div>
-          <p class="hint launch-hint">兩個人圖案一模一樣！從綠色起點沿路徑描完，描得越完整、越準、越快，力道越強；描錯太多或超時，就依完成度用較弱力道發射。</p>
+          <p class="hint launch-hint">兩個人圖案一模一樣！從綠色起點沿路徑描完，力道看速度：<b>3 秒內描完＝100% 力道</b>，越慢力道越少（拖到 15 秒約剩 35%）；描不準或沒描完還會再打折。</p>
           <div class="glyph-time"><i id="launchTimeFill"></i></div>
           <canvas id="launchCanvas" width="320" height="320" aria-label="發射圖案描畫區"></canvas>
-          <div class="launch-labels"><span id="launchProgText">完成度 0%</span><span class="pw" id="launchPowerText">力道 15%</span></div>
-          <div class="power-meter"><i id="powerFill"></i></div>
+          <div class="launch-labels"><span id="launchProgText">完成度 0%・用了 0.0 秒</span><span class="pw" id="launchPowerText">力道 100%</span></div>
+          <div class="power-meter"><i id="powerFill" style="width:100%"></i></div>
+          <div class="launch-result hidden" id="launchResult" role="status"></div>
           <div class="angle-row">發射角度
             <span class="angle-btns" role="group" aria-label="發射角度">
               <button class="angle-btn" type="button" data-angle="22" aria-pressed="false">↖ 往上</button>
@@ -587,11 +677,27 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 308px))}
           <div class="glyph-time"><i id="glyphTimeFill"></i></div>
           <canvas id="glyphCanvas" width="320" height="320" aria-label="符文描畫區"></canvas>
         </div>
-        <div class="spin-rows">
-          <div class="spin-row"><span style="color:var(--blue)">藍方血條</span><div class="bar hp"><i id="hpBlue" style="width:100%"></i></div></div>
-          <div class="spin-row"><span style="color:var(--red)">紅方血條</span><div class="bar hp"><i id="hpRed" style="width:100%"></i></div></div>
-          <div class="spin-row"><span style="color:var(--blue)">藍方轉速</span><div class="bar spin"><i id="spinBlue" style="width:100%"></i></div></div>
-          <div class="spin-row"><span style="color:var(--red)">紅方轉速</span><div class="bar spin"><i id="spinRed" style="width:100%"></i></div></div>
+        <div class="ctrl-nows">
+          <div class="ctrl-now blue" id="ctrlNowBlue">
+            <span class="face" id="nowFaceBlue" style="background:var(--blue)">?</span>
+            <div class="now-main">
+              <div class="now-name" id="nowNameBlue">藍方出戰</div>
+              <div class="bar-label"><span>血條</span><span id="hpPctBlue"></span></div>
+              <div class="bar hp"><i id="hpBlue" style="width:100%"></i></div>
+              <div class="bar-label"><span>轉速</span><span id="spinPctBlue"></span></div>
+              <div class="bar spin"><i id="spinBlue" style="width:100%"></i></div>
+            </div>
+          </div>
+          <div class="ctrl-now red" id="ctrlNowRed">
+            <span class="face" id="nowFaceRed" style="background:var(--red)">?</span>
+            <div class="now-main">
+              <div class="now-name" id="nowNameRed">紅方出戰</div>
+              <div class="bar-label"><span>血條</span><span id="hpPctRed"></span></div>
+              <div class="bar hp"><i id="hpRed" style="width:100%"></i></div>
+              <div class="bar-label"><span>轉速</span><span id="spinPctRed"></span></div>
+              <div class="bar spin"><i id="spinRed" style="width:100%"></i></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1376,8 +1482,8 @@ var S = {
   room:"", peer:null,
   conns:{blue:null, red:null},
   players:{
-    blue:{joined:false, picks:[], ready:false, launch:null, orbReadyAt:0, ai:false, local:false},
-    red :{joined:false, picks:[], ready:false, launch:null, orbReadyAt:0, ai:false, local:false}
+    blue:{joined:false, picks:[], ready:false, launch:null, launchInfo:null, orbReadyAt:0, ai:false, local:false},
+    red :{joined:false, picks:[], ready:false, launch:null, launchInfo:null, orbReadyAt:0, ai:false, local:false}
   },
   round:1, wins:{blue:0, red:0}, matchId:1,
   entities:[], orbs:[], effects:[], ultFx:[], zones:[], ultFlash:null, pairCd:{}, nextEntId:1,
@@ -1412,6 +1518,295 @@ function show(view){
   $("menuView").classList.toggle("hidden", view!=="menu");
   $("hostView").classList.toggle("hidden", !(view==="host"||view==="local"));
   $("ctrlView").classList.toggle("hidden", !(view==="controller"||view==="local"));
+  if(view==="host"||view==="local") requestAnimationFrame(applyFloatPositions);
+  else clearFloatInline();
+}
+
+/* ================= 版面：陀螺盒換邊＋資訊元件拖移（位置記在這台裝置） =================
+   換邊只換藍／紅陀螺盒的顯示位置，不動玩家身分、手機控制與比分。
+   聲音列／比分列／提示橫幅浮在場地上，拖把手（或長按空白處）可移開擋住場地的地方。 */
+var LAYOUT_KEY="beytop-layout-v1";
+var Layout={boxSwapped:false,floats:{}};
+try{
+  var savedLayout=JSON.parse(localStorage.getItem(LAYOUT_KEY)||"null");
+  if(savedLayout&&typeof savedLayout==="object"){
+    Layout.boxSwapped=!!savedLayout.boxSwapped;
+    if(savedLayout.floats&&typeof savedLayout.floats==="object") Layout.floats=savedLayout.floats;
+  }
+}catch(e){}
+function saveLayout(){
+  try{ localStorage.setItem(LAYOUT_KEY,JSON.stringify(Layout)); }catch(e){}
+}
+function applyBoxSwapClass(){
+  document.body.classList.toggle("boxes-swapped",Layout.boxSwapped);
+}
+function panelRects(){
+  return {blue:$("panelBlue").getBoundingClientRect(),red:$("panelRed").getBoundingClientRect()};
+}
+function flipPanels(before){
+  if(arenaFx.reduced||!before) return;
+  ["blue","red"].forEach(function(side){
+    var el=side==="blue"?$("panelBlue"):$("panelRed");
+    var after=el.getBoundingClientRect();
+    var dx=before[side].left-after.left, dy=before[side].top-after.top;
+    if(Math.abs(dx)>2||Math.abs(dy)>2){
+      el.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"translate(0,0)"}],
+        {duration:340,easing:"cubic-bezier(.2,.9,.25,1)"});
+    }
+  });
+}
+function toggleBoxSwap(before){
+  before=before||panelRects();
+  Layout.boxSwapped=!Layout.boxSwapped;
+  applyBoxSwapClass(); saveLayout();
+  flipPanels(before);
+  sfx("click");
+  toast(Layout.boxSwapped?"陀螺盒換邊：藍方在右邊、紅方在左邊":"陀螺盒換回來：藍方在左邊、紅方在右邊");
+}
+/* ---- 可拖移資訊元件 ---- */
+function floatKey(id){
+  /* 平板主畫面（fixed）與單機（absolute 跟著捲）位置分開記，互不干擾 */
+  return document.body.classList.contains("local-mode")?id+"Local":id;
+}
+function floatEls(){
+  return Array.prototype.slice.call(document.querySelectorAll(".floatable[data-float]"));
+}
+function placeFloat(el,x,y){
+  var w=el.offsetWidth,h=el.offsetHeight;
+  x=clamp(x,0,Math.max(0,window.innerWidth-w));
+  var maxY=document.body.classList.contains("local-mode")
+    ? Math.max(window.innerHeight,document.documentElement.scrollHeight-80)
+    : window.innerHeight-Math.min(h,80);
+  y=clamp(y,0,Math.max(0,maxY));
+  el.classList.add("placed");
+  el.style.left=Math.round(x)+"px"; el.style.top=Math.round(y)+"px";
+  return {x:Math.round(x),y:Math.round(y)};
+}
+function clearFloatInline(){
+  floatEls().forEach(function(el){
+    el.classList.remove("placed","dragging");
+    el.style.left=""; el.style.top=""; el.style.maxWidth="";
+  });
+}
+function applyFloatPositions(){
+  if(!document.body.classList.contains("host-mode")) return;
+  var els=floatEls(); if(!els.length) return;
+  var byId={}; els.forEach(function(el){ byId[el.getAttribute("data-float")]=el; });
+  /* 預設寬度：聲音列避開左右陀螺盒，比分／橫幅再避開盒旁的出戰卡 */
+  var cornerW=($("panelBlue")&&$("panelBlue").offsetWidth)||174;
+  var nowEl=document.querySelector(".now-top");
+  var nowW=(nowEl&&nowEl.offsetWidth)||140;
+  var wide=Math.max(320,window.innerWidth-2*cornerW-24);
+  var center=Math.max(320,window.innerWidth-2*(cornerW+nowW+24));
+  if(byId.sound&&!Layout.floats[floatKey("sound")]) byId.sound.style.maxWidth=Math.min(wide,window.innerWidth*0.96)+"px";
+  ["status","banner"].forEach(function(id){
+    if(byId[id]&&!Layout.floats[floatKey(id)]) byId[id].style.maxWidth=Math.min(center,window.innerWidth*0.96)+"px";
+  });
+  /* 預設由上往下置中疊：聲音 → 比分 → 提示橫幅 */
+  var y=8, defaults={};
+  ["sound","status","banner"].forEach(function(id){
+    var el=byId[id]; if(!el) return;
+    defaults[id]={x:(window.innerWidth-el.offsetWidth)/2,y:y};
+    y+=el.offsetHeight+6;
+  });
+  els.forEach(function(el){
+    var id=el.getAttribute("data-float");
+    var pos=Layout.floats[floatKey(id)]||defaults[id];
+    if(pos) placeFloat(el,pos.x,pos.y);
+  });
+}
+function resetFloatPositions(){
+  ["sound","status","banner"].forEach(function(id){ delete Layout.floats[floatKey(id)]; });
+  saveLayout();
+  floatEls().forEach(function(el){ el.style.maxWidth=""; });
+  applyFloatPositions();
+  toast("聲音、比分、提示已移回上方預設位置");
+}
+function setupFloatDrag(){
+  floatEls().forEach(function(el){
+    var id=el.getAttribute("data-float");
+    var drag=null, pressTimer=null, pressStart=null;
+    function startDrag(ev){
+      var r=el.getBoundingClientRect();
+      var local=document.body.classList.contains("local-mode");
+      el.style.maxWidth="96vw";
+      drag={dx:ev.clientX-r.left,dy:ev.clientY-r.top,local:local};
+      placeFloat(el,r.left+(local?window.scrollX:0),r.top+(local?window.scrollY:0));
+      el.classList.add("dragging");
+      try{ el.setPointerCapture(ev.pointerId); }catch(e){}
+    }
+    el.addEventListener("pointerdown",function(ev){
+      if(!document.body.classList.contains("host-mode")) return;
+      var onHandle=ev.target.closest&&ev.target.closest("[data-drag-handle]");
+      if(onHandle){ ev.preventDefault(); startDrag(ev); return; }
+      /* 長按空白處拖移：按鈕／滑桿／標籤上不啟動，避免跟點擊衝突 */
+      if(ev.target.closest&&ev.target.closest("button,input,select,a,label")) return;
+      pressStart={x:ev.clientX,y:ev.clientY};
+      clearTimeout(pressTimer);
+      pressTimer=setTimeout(function(){ if(pressStart) startDrag(ev); },450);
+    });
+    el.addEventListener("pointermove",function(ev){
+      if(pressStart&&!drag&&Math.hypot(ev.clientX-pressStart.x,ev.clientY-pressStart.y)>10){
+        clearTimeout(pressTimer); pressStart=null;
+      }
+      if(!drag) return;
+      ev.preventDefault();
+      placeFloat(el,ev.clientX-drag.dx+(drag.local?window.scrollX:0),
+        ev.clientY-drag.dy+(drag.local?window.scrollY:0));
+    });
+    function endDrag(){
+      clearTimeout(pressTimer); pressStart=null;
+      if(!drag) return;
+      var wasLocal=drag.local;
+      drag=null; el.classList.remove("dragging");
+      var r=el.getBoundingClientRect();
+      Layout.floats[floatKey(id)]={x:Math.round(r.left+(wasLocal?window.scrollX:0)),
+        y:Math.round(r.top+(wasLocal?window.scrollY:0))};
+      saveLayout();
+    }
+    el.addEventListener("pointerup",endDrag);
+    el.addEventListener("pointercancel",endDrag);
+    el.addEventListener("dblclick",function(ev){
+      if(ev.target.closest&&ev.target.closest("[data-drag-handle]")){
+        delete Layout.floats[floatKey(id)]; saveLayout();
+        el.style.maxWidth=""; applyFloatPositions();
+        toast("這個元件已移回預設位置");
+      }
+    });
+  });
+  window.addEventListener("resize",function(){ applyFloatPositions(); });
+}
+/* ---- 陀螺盒拖移換邊＋盒內陀螺拖移換出場順序 ---- */
+function makeDragGhost(el,x,y){
+  var r=el.getBoundingClientRect();
+  var ghost=el.cloneNode(true);
+  ghost.classList.add("drag-ghost");
+  ghost.classList.remove("drag-src","drop-target");
+  ghost.style.width=r.width+"px";
+  ghost.style.left=x+"px"; ghost.style.top=y+"px";
+  ghost.style.margin="0";
+  document.body.appendChild(ghost);
+  return ghost;
+}
+function reorderPicksHost(side,from,to){
+  var p=S.players[side];
+  if(S.phase!=="lobby"&&S.phase!=="matchEnd") return false;
+  if(from===to||from<0||to<0||from>=p.picks.length||to>=p.picks.length) return false;
+  var moved=p.picks.splice(from,1)[0];
+  p.picks.splice(to,0,moved);
+  hostRender(); broadcastState();
+  /* 同步回該方手機的陀螺盒（單機藍方也走同一條路） */
+  if(p.joined&&!p.ai) deliver(side,{t:"reorder",picks:p.picks.slice()});
+  sfx("pick");
+  if(!p.local) toast(sideName(side)+"出場順序更新："+
+    p.picks.map(function(id,i){return (i+1)+"."+topById(id).name;}).join("、"));
+  return true;
+}
+function setupBoxInteractions(){
+  ["blue","red"].forEach(function(side){
+    var panel=side==="blue"?$("panelBlue"):$("panelRed");
+    if(!panel) return;
+    panel.addEventListener("click",function(ev){
+      if(ev.target.closest&&ev.target.closest(".swap-btn")) toggleBoxSwap();
+    });
+    panel.addEventListener("keydown",function(ev){
+      var slot=ev.target.closest?ev.target.closest(".pick-slot.draggable"):null;
+      if(!slot) return;
+      var idx=+slot.getAttribute("data-index");
+      var to=ev.key==="ArrowUp"?idx-1:ev.key==="ArrowDown"?idx+1:null;
+      if(to===null) return;
+      ev.preventDefault();
+      if(reorderPicksHost(side,idx,to)){
+        var next=panel.querySelector('.pick-slot[data-index="'+to+'"]');
+        if(next) next.focus();
+      }
+    });
+    panel.addEventListener("pointerdown",function(ev){
+      if(ev.target.closest&&ev.target.closest(".swap-btn")) return;
+      var slot=ev.target.closest?ev.target.closest(".pick-slot.draggable"):null;
+      var head=ev.target.closest?ev.target.closest(".box-head"):null;
+      if(slot) startSlotDrag(ev,side,panel,slot);
+      else if(head) startBoxDrag(ev,side,panel);
+    });
+  });
+}
+function startSlotDrag(ev,side,panel,slot){
+  var from=+slot.getAttribute("data-index");
+  var startX=ev.clientX,startY=ev.clientY,dragging=false,ghost=null,target=from;
+  function slots(){
+    return Array.prototype.slice.call(panel.querySelectorAll(".pick-slot.filled"));
+  }
+  function onMove(e2){
+    if(!dragging){
+      if(Math.hypot(e2.clientX-startX,e2.clientY-startY)<7) return;
+      dragging=true;
+      ghost=makeDragGhost(slot,e2.clientX,e2.clientY);
+      slot.classList.add("drag-src");
+    }
+    e2.preventDefault();
+    ghost.style.left=e2.clientX+"px"; ghost.style.top=e2.clientY+"px";
+    var best=1e9;
+    slots().forEach(function(el){
+      var r=el.getBoundingClientRect();
+      var d=Math.abs(e2.clientY-(r.top+r.height/2));
+      var idx=+el.getAttribute("data-index");
+      el.classList.remove("drop-target");
+      if(d<best){ best=d; target=idx; }
+    });
+    target=clamp(target,0,S.players[side].picks.length-1);
+    var tEl=panel.querySelector('.pick-slot[data-index="'+target+'"]');
+    if(tEl&&target!==from) tEl.classList.add("drop-target");
+  }
+  function onUp(){
+    window.removeEventListener("pointermove",onMove);
+    window.removeEventListener("pointerup",onUp);
+    window.removeEventListener("pointercancel",onUp);
+    if(ghost) ghost.remove();
+    slot.classList.remove("drag-src");
+    slots().forEach(function(el){ el.classList.remove("drop-target"); });
+    if(dragging) reorderPicksHost(side,from,target);
+  }
+  window.addEventListener("pointermove",onMove,{passive:false});
+  window.addEventListener("pointerup",onUp);
+  window.addEventListener("pointercancel",onUp);
+}
+function startBoxDrag(ev,side,panel){
+  var startX=ev.clientX,startY=ev.clientY,dragging=false,wantSwap=false;
+  var otherPanel=side==="blue"?$("panelRed"):$("panelBlue");
+  function currentlyLeft(){
+    return (side==="blue")!==Layout.boxSwapped;
+  }
+  function onMove(e2){
+    var dx=e2.clientX-startX, dy=e2.clientY-startY;
+    if(!dragging&&Math.hypot(dx,dy)<8) return;
+    dragging=true;
+    e2.preventDefault();
+    panel.classList.add("box-dragging");
+    panel.style.transform="translate("+dx+"px,"+dy+"px)";
+    wantSwap=currentlyLeft()?e2.clientX>window.innerWidth/2:e2.clientX<window.innerWidth/2;
+    otherPanel.classList.toggle("drop-hint",wantSwap);
+    panel.classList.toggle("drop-hint",wantSwap);
+  }
+  function onUp(){
+    window.removeEventListener("pointermove",onMove);
+    window.removeEventListener("pointerup",onUp);
+    window.removeEventListener("pointercancel",onUp);
+    otherPanel.classList.remove("drop-hint");
+    panel.classList.remove("drop-hint","box-dragging");
+    if(!dragging) return;
+    var before=panelRects();
+    panel.style.transform="";
+    if(wantSwap) toggleBoxSwap(before);
+    else if(!arenaFx.reduced){
+      var dx=before[side].left-panel.getBoundingClientRect().left;
+      var dy=before[side].top-panel.getBoundingClientRect().top;
+      panel.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"translate(0,0)"}],
+        {duration:260,easing:"cubic-bezier(.2,.9,.25,1)"});
+    }
+  }
+  window.addEventListener("pointermove",onMove,{passive:false});
+  window.addEventListener("pointerup",onUp);
+  window.addEventListener("pointercancel",onUp);
 }
 
 /* ================= 房間 / 連線 ================= */
@@ -1518,7 +1913,7 @@ function hostAccept(conn){
 }
 function hostPlayerLeft(side){
   if(!S.players[side].joined) return;
-  S.players[side].joined=false; S.players[side].ready=false; S.players[side].launch=null;
+  S.players[side].joined=false; S.players[side].ready=false; S.players[side].launch=null; S.players[side].launchInfo=null;
   S.conns[side]=null;
   sfx("error"); toast(sideName(side)+"斷線了，掃碼可重新加入");
   if(S.phase!=="lobby" && S.phase!=="matchEnd"){
@@ -1540,6 +1935,7 @@ function stateFor(side){
     joined:{blue:S.players.blue.joined, red:S.players.red.joined},
     ready:{blue:S.players.blue.ready, red:S.players.red.ready},
     launched:{blue:!!S.players.blue.launch, red:!!S.players.red.launch},
+    launchInfo:{blue:S.players.blue.launchInfo, red:S.players.red.launchInfo},
     current:{blue:currentTopId("blue"), red:currentTopId("red")},
     picks:{blue:S.players.blue.picks.slice(), red:S.players.red.picks.slice()},
     orbCdMs:Math.max(0, S.players[side].orbReadyAt-now),
@@ -1593,7 +1989,13 @@ function hostHandle(side, data){
   }
   else if(data.t==="launch" && S.phase==="launch"){
     p.launch={power:clamp(+data.power||0.6,0.15,1), angle:clamp(+data.angle||0,-35,35)}; if(!p.local) sfx("pick");
-    setBanner(sideName(side)+"描好了！", S.players[other(side)].launch ? "倒數發射" : "等"+sideName(other(side))+"描圖案…");
+    p.launchInfo={
+      secs:clamp(+data.secs||0,0,20), power:p.launch.power,
+      prog:clamp(+data.prog==null?1:+data.prog,0,1),
+      acc:clamp(+data.acc==null?1:+data.acc,0,1)};
+    setBanner(sideName(side)+"描好了！用了 "+p.launchInfo.secs.toFixed(1)+" 秒・力道 "+
+      Math.round(p.launch.power*100)+"%",
+      S.players[other(side)].launch ? "倒數發射" : "等"+sideName(other(side))+"描圖案…");
     hostRender(); broadcastState();
     if(S.players.blue.launch && S.players.red.launch) startCountdown();
   }
@@ -1625,6 +2027,7 @@ function hostQuickRematch(){
   S.players.blue.ready=true; S.players.red.ready=true;
   S.phase="launch"; S.round=1; newLaunchPattern();
   S.players.blue.launch=null; S.players.red.launch=null;
+  S.players.blue.launchInfo=null; S.players.red.launchInfo=null;
   setBanner("再來一場（同陣容）！","第 1 場，描圖案發射！");
   hostRender(); broadcastState(); drawArena();
   aiMaybeLaunch();
@@ -1643,19 +2046,25 @@ function maybeStartLaunch(){
   if(S.players.blue.ready && S.players.red.ready){
     S.phase="launch"; S.round=1; sfx("ready"); newLaunchPattern();
     S.players.blue.launch=null; S.players.red.launch=null;
+  S.players.blue.launchInfo=null; S.players.red.launchInfo=null;
     setBanner("第 1 場","兩個人描同一個圖案發射！");
     hostRender(); broadcastState();
     aiMaybeLaunch();
   }
 }
+function launchInfoText(side){
+  var info=S.players[side].launchInfo;
+  return info?sideName(side)+" "+info.secs.toFixed(1)+" 秒・力道 "+Math.round(info.power*100)+"%":"";
+}
 function startCountdown(){
   S.phase="countdown";
   var n=3;
+  var bothInfo=[launchInfoText("blue"),launchInfoText("red")].filter(Boolean).join("　");
   hostSfx("count",{},"both");
-  setBanner(String(n),"準備發射…"); broadcastState();
+  setBanner(String(n),bothInfo||"準備發射…"); broadcastState();
   var step=function(){
     n--;
-    if(n>0){ hostSfx("count",{},"both"); setBanner(String(n),"準備發射…"); broadcastState(); later(step,700); }
+    if(n>0){ hostSfx("count",{},"both"); setBanner(String(n),bothInfo||"準備發射…"); broadcastState(); later(step,700); }
     else { hostSfx("go",{},"both"); setBanner("發射！",""); broadcastState(); startBattle(); }
   };
   later(step,700);
@@ -1670,7 +2079,7 @@ function resetMatch(first){
   if(!first) S.matchId++;
   ["blue","red"].forEach(function(side){
     var p=S.players[side];
-    p.picks=[]; p.ready=false; p.launch=null; p.orbReadyAt=0;
+    p.picks=[]; p.ready=false; p.launch=null; p.launchInfo=null; p.orbReadyAt=0;
   });
   cancelAnimationFrame(S.raf);
   drawArena();
@@ -1683,17 +2092,24 @@ function aiPick(){
 function aiMaybeLaunch(){
   if(!S.players.red.ai || S.phase!=="launch") return;
   var cfg=aiCfg();
-  /* 電腦描同一個圖案：依難度有對應完成度，力道公式與玩家相同 */
-  var compRange={easy:[0.45,0.68],normal:[0.72,0.92],hard:[0.92,1]}[S.aiDifficulty]||[0.72,0.92];
-  var delayAdd={easy:2600,normal:1800,hard:1100}[S.aiDifficulty]||1800;
+  /* 電腦描同一個圖案，依難度有描繪時間／準確度／完成度，
+     力道公式與玩家完全相同（3 秒內描完＝100%，越慢越少） */
+  var drawRange={easy:[5.5,8.5],normal:[3.8,6],hard:[2.4,3.6]}[S.aiDifficulty]||[3.8,6];
+  var accRange={easy:[0.78,0.9],normal:[0.88,0.97],hard:[0.95,1]}[S.aiDifficulty]||[0.88,0.97];
+  var compRange={easy:[0.75,1],normal:[0.92,1],hard:[1,1]}[S.aiDifficulty]||[0.92,1];
+  var drawSecs=randRange(drawRange);
+  var acc=randRange(accRange);
+  var comp=randRange(compRange);
+  if(comp>0.97) comp=1;
+  var power=launchPowerFrom(comp,acc,drawSecs,comp>=1);
+  /* 反應時間＋實際描繪時間後才發射，玩家等得到、看得懂 */
+  var waitMs=randRange([500,1000])+drawSecs*1000;
   later(function(){
     if(S.phase!=="launch" || S.players.red.launch) return;
-    var comp=randRange(compRange);
-    var power=comp>=0.99 ? randRange([0.9,1])
-      : clamp(0.15+0.5*comp,0.15,0.68);
     hostHandle("red",{t:"launch",power:power,
-      angle:(Math.random()*2-1)*cfg.angle});
-  }, randRange(cfg.delay)+delayAdd);
+      angle:(Math.random()*2-1)*cfg.angle,
+      secs:drawSecs,prog:comp,acc:acc});
+  }, waitMs);
 }
 function nextRoundOrEnd(){
   S.ko=null; S.pendingKo=null; S.arenaEvent=null; stopBgm();
@@ -1713,6 +2129,7 @@ function nextRoundOrEnd(){
   S.round++;
   S.phase="launch"; newLaunchPattern();
   S.players.blue.launch=null; S.players.red.launch=null;
+  S.players.blue.launchInfo=null; S.players.red.launchInfo=null;
   S.entities=[]; S.orbs=[]; S.ultFx=[]; S.zones=[]; S.ultFlash=null;
   setBanner("第 "+S.round+" 場","換下一顆陀螺，描新圖案發射！");
   hostRender(); broadcastState(); drawArena();
@@ -3590,7 +4007,8 @@ function setBanner(big,small,tone){
   var b=$("banner");
   $("bannerBig").textContent=S.msg;
   $("bannerSmall").textContent=S.msgSmall;
-  b.className="banner"+(tone?" "+tone:"");
+  b.className="banner floatable"+(b.classList.contains("placed")?" placed":"")
+    +(b.classList.contains("dragging")?" dragging":"")+(tone?" "+tone:"");
   void b.offsetWidth; b.classList.add("pop");
 }
 function winsStars(n){
@@ -3600,14 +4018,21 @@ function winsStars(n){
 }
 function sidePanelHtml(side){
   var p=S.players[side];
-  var html="<h3>"+sideName(side)+(p.ai?"（電腦・"+aiCfg().label+"）":p.local?"（你）":"")+"</h3>";
+  var canReorder=(S.phase==="lobby"||S.phase==="matchEnd");
+  var html='<div class="box-head" title="拖我可以把陀螺盒換邊">'
+    +"<h3>"+sideName(side)+"陀螺盒"+(p.ai?'<span class="box-sub">電腦・'+aiCfg().label+"</span>":p.local?'<span class="box-sub">你</span>':"")+"</h3>"
+    +'<button class="swap-btn" type="button" aria-label="藍方與紅方陀螺盒互換邊">⇆ 換邊</button></div>';
   html+='<div class="wins">'+winsStars(S.wins[side])+"</div>";
   for(var i=0;i<3;i++){
     var id=p.picks[i];
     var cur=(S.phase!=="lobby" && S.round===i+1);
     if(id){
       var t=topById(id);
-      html+='<div class="pick-slot filled'+(cur?" current":"")+'">'
+      html+='<div class="pick-slot filled'+(cur?" current":"")+(canReorder?" draggable":"")+'"'
+        +' data-side="'+side+'" data-index="'+i+'"'
+        +(canReorder?' tabindex="0" role="button" aria-label="第 '+(i+1)+' 場 '+esc(t.name)+'，拖移或按上下鍵換出場順序"':"")
+        +">"
+        +(canReorder?'<span class="grip" aria-hidden="true">⠿</span>':"")
         +'<span class="face'+(t.shape?" sh-"+t.shape:"")+'" style="background:'+t.color+'">'+esc(t.icon||t.name.charAt(0))+"</span>"
         +'<span><span class="nm">'+esc(t.name)+'</span> '
         +'<span class="sub" style="color:'+ATTRS[t.attr].color+'">'+t.attr+"屬性</span>"
@@ -3616,10 +4041,6 @@ function sidePanelHtml(side){
       html+='<div class="pick-slot empty"><span class="face" style="background:var(--line)">'+(i+1)+'</span><span class="nm">還沒選</span></div>';
     }
   }
-  html+='<div class="bar-label"><span>血條</span><span id="hpPct-'+side+'"></span></div>'
-      +'<div class="bar hp"><i id="hpBar-'+side+'" style="width:0%"></i></div>'
-      +'<div class="bar-label"><span>轉速</span><span id="spinPct-'+side+'"></span></div>'
-      +'<div class="bar spin"><i id="spinBar-'+side+'" style="width:0%"></i></div>';
   var tag, yes=false;
   if(!p.joined) tag="等待手機加入…";
   else if(S.phase==="lobby") { tag=p.ready?"已準備好 ✓":"選陀螺中…"; yes=p.ready; }
@@ -3627,6 +4048,31 @@ function sidePanelHtml(side){
   else if(S.phase==="battle") { tag="戰鬥中"; yes=true; }
   else tag="";
   html+='<div class="ready-tag'+(yes?" yes":"")+'">'+tag+"</div>";
+  html+='<div class="box-hint">'+(canReorder
+    ? "拖陀螺換出場順序・拖標題或按換邊互換盒子"
+    : "戰鬥中順序鎖定・盒子仍可換邊")+"</div>";
+  /* 出戰卡：放在陀螺盒旁邊，目前出戰陀螺＋下方大血條，跟著盒子換邊 */
+  var nowId=S.phase==="lobby"?(p.picks[0]||null):currentTopId(side);
+  var nowLabel=S.phase==="lobby"?"第 1 場預備"
+    :S.phase==="battle"||S.phase==="roundEnd"?"目前出戰"
+    :S.phase==="matchEnd"?"最後出戰":"第 "+S.round+" 場出戰";
+  html+='<div class="now-top '+side+'" id="now-'+side+'">'
+    +'<div class="now-label">'+sideName(side)+"・"+nowLabel+"</div>";
+  if(nowId){
+    var nt=topById(nowId);
+    html+='<span class="face'+(nt.shape?" sh-"+nt.shape:"")+'" style="background:'+nt.color+'">'
+      +esc(nt.icon||nt.name.charAt(0))+"</span>"
+      +'<div class="now-name">'+esc(nt.name)+"</div>"
+      +'<span class="now-attr" style="background:'+ATTRS[nt.attr].color+'">'+nt.attr+"屬性</span>";
+  }else{
+    html+='<span class="face" style="background:var(--line)">?</span>'
+      +'<div class="now-name">還沒選陀螺</div>';
+  }
+  html+='<div class="bar-label"><span>血條</span><span id="hpPct-'+side+'"></span></div>'
+      +'<div class="bar hp"><i id="hpBar-'+side+'" style="width:0%"></i></div>'
+      +'<div class="bar-label"><span>轉速</span><span id="spinPct-'+side+'"></span></div>'
+      +'<div class="bar spin"><i id="spinBar-'+side+'" style="width:0%"></i></div>'
+      +"</div>";
   return html;
 }
 function hostRender(){
@@ -3645,6 +4091,7 @@ function hostRender(){
   var both=S.players.blue.joined&&S.players.red.joined;
   $("lobbyBar").classList.toggle("compact", both||S.phase!=="lobby");
   $("btnHostQuick").classList.toggle("hidden", S.phase!=="matchEnd");
+  applyFloatPositions();
   if(S.mode==="host"){
     $("lobbyTitle").textContent = both ? "雙方都加入了" : "手機掃 QR Code 加入";
     $("lobbyText").textContent = both
@@ -3657,14 +4104,20 @@ function updateSpinBars(){
     var bar=$("spinBar-"+side), pct=$("spinPct-"+side);
     if(!bar) return;
     var inBattle=(S.phase==="battle"||S.phase==="roundEnd");
-    var v=Math.round(sideSpin(side)*100);
+    var hasTop=!!(S.phase==="lobby"?S.players[side].picks[0]:currentTopId(side));
+    var v=inBattle?Math.round(sideSpin(side)*100):0;
     bar.style.width=v+"%";
-    if(pct) pct.textContent=inBattle?v+"%":"";
+    if(pct) pct.textContent=inBattle?v+"%":"—";
     var hbar=$("hpBar-"+side), hpct=$("hpPct-"+side);
     if(hbar){
-      var hv=Math.round(sideHp(side)*100);
+      /* 開打前血條滿格；戰鬥／結算顯示實際血量 */
+      var hv=(inBattle||S.phase==="matchEnd")
+        ? Math.round(sideHp(side)*100)
+        : (hasTop?100:0);
       hbar.style.width=hv+"%";
-      if(hpct) hpct.textContent=inBattle?hv+"%":"";
+      if(hpct) hpct.textContent=hasTop||inBattle?hv+"%":"—";
+      var nowCard=$("now-"+side);
+      if(nowCard) nowCard.classList.toggle("lowhp",inBattle&&hv<=30&&hv>0);
     }
   });
 }
@@ -3673,7 +4126,7 @@ function updateSpinBars(){
 var C = {
   side:null, room:"", peer:null, conn:null, connected:false,
   phase:"connecting", selected:[], readySent:false, launchSent:false,
-  matchId:0, state:null, orbCdEnd:0, orbCdTotal:7000, local:false, cat:"動物",
+  matchId:0, state:null, orbCdEnd:0, orbCdTotal:7000, local:false, cat:"動物", launchInfo:null,
   lastWins:null, matchAwardedFor:null, lastAwardText:""
 };
 var joinTimer=null;
@@ -3753,6 +4206,14 @@ function ctrlHandle(data){
   }
   if(data.t==="vibrate"){
     if(!C.local) vibratePattern(data.pattern);
+    return;
+  }
+  if(data.t==="reorder"&&Array.isArray(data.picks)){
+    /* 平板上拖陀螺盒裡的陀螺換了順序，同步回手機陀螺盒 */
+    C.selected=data.picks.slice(0,3).filter(function(id){return typeof id==="string";});
+    buildTopGrid();
+    toast("出場順序更新："+C.selected.map(function(id,i){
+      return (i+1)+"."+topById(id).name;}).join("、"));
     return;
   }
   if(data.t==="full"){
@@ -3849,8 +4310,13 @@ function ctrlHandle(data){
     $("launchMsg").innerHTML = st.phase==="countdown"
       ? esc(st.msg||"倒數中")+'<span class="small">陀螺馬上在平板上開打</span>'
       : C.launchSent
-        ? '描好了！<span class="small">'+(st.launched[opp]?"雙方都描好，倒數發射":"等對手描圖案…")+"</span>"
-        : '描圖案發射！<span class="small">從綠色起點描完圖案，越完整、越準、越快力道越強</span>';
+        ? '描好了！'+(C.launchInfo?"用了 "+C.launchInfo.secs.toFixed(1)+" 秒・力道 "+
+            Math.round(C.launchInfo.power*100)+"%":"")
+          +'<span class="small">'+(st.launchInfo&&st.launchInfo[opp]
+            ? "對手用了 "+st.launchInfo[opp].secs.toFixed(1)+" 秒・力道 "+
+              Math.round(st.launchInfo[opp].power*100)+"%，倒數發射"
+            : "等對手描圖案…")+"</span>"
+        : '描圖案發射！<span class="small">3 秒內描完力道 100%，越慢力道越少</span>';
     $("launchZone").style.opacity=C.launchSent?0.55:1;
     $("launchZone").style.pointerEvents=C.launchSent?"none":"auto";
     $("btnWeakLaunch").disabled=C.launchSent;
@@ -3895,10 +4361,27 @@ function ctrlHandle(data){
       orb.style.background="radial-gradient(circle at 35% 30%, #ffffff88, "+ATTRS[myTop2.attr].color+" 55%)";
       $("orbLbl").innerHTML=myTop2.attr+"屬性<br>光球";
     }
-    $("hpBlue").style.width=Math.round((st.hp?st.hp.blue:0)*100)+"%";
-    $("hpRed").style.width=Math.round((st.hp?st.hp.red:0)*100)+"%";
-    $("spinBlue").style.width=Math.round((st.spin?st.spin.blue:0)*100)+"%";
-    $("spinRed").style.width=Math.round((st.spin?st.spin.red:0)*100)+"%";
+    ["blue","red"].forEach(function(sd){
+      var cap=sd==="blue"?"Blue":"Red";
+      var hpv=Math.round((st.hp?st.hp[sd]:0)*100);
+      var spv=Math.round((st.spin?st.spin[sd]:0)*100);
+      $("hp"+cap).style.width=hpv+"%";
+      $("spin"+cap).style.width=spv+"%";
+      $("hpPct"+cap).textContent=hpv+"%";
+      $("spinPct"+cap).textContent=spv+"%";
+      $("ctrlNow"+cap).classList.toggle("mine",C.side===sd);
+      var tid=st.current?st.current[sd]:null;
+      var faceEl=$("nowFace"+cap);
+      if(tid&&faceEl.dataset.topId!==tid){
+        var tt=topById(tid);
+        faceEl.dataset.topId=tid;
+        faceEl.className="face"+(tt.shape?" sh-"+tt.shape:"");
+        faceEl.style.background=tt.color;
+        faceEl.textContent=tt.icon||tt.name.charAt(0);
+        $("nowName"+cap).textContent=sideName(sd)+"出戰・"+tt.name+"（"+tt.attr+"）"
+          +(C.side===sd?"・你":"");
+      }
+    });
     drawMini(st.entities||[]);
     updateGlyphUi(st);
   }
@@ -3914,6 +4397,56 @@ function statBar(label,val,color){
   return '<div class="sb"><span>'+label+'</span><span class="track">'
     +'<span class="fill" style="width:'+val+'%;background:'+color+'"></span></span>'
     +"<span>"+val+"</span></div>";
+}
+var chipDragSuppressUntil=0;
+/* 手機陀螺盒：拖移已選陀螺換出場順序（點一下仍是取消，準備後等待時也可拖） */
+function startChipDrag(ev,chip,from){
+  if(C.selected.length<2) return;
+  var startX=ev.clientX,startY=ev.clientY,dragging=false,ghost=null,target=from;
+  function chips(){
+    return Array.prototype.slice.call(document.querySelectorAll("#pickedRow .picked-chip"));
+  }
+  function onMove(e2){
+    if(!dragging){
+      if(Math.hypot(e2.clientX-startX,e2.clientY-startY)<8) return;
+      dragging=true;
+      ghost=makeDragGhost(chip,e2.clientX,e2.clientY);
+      chip.classList.add("drag-src");
+    }
+    e2.preventDefault();
+    ghost.style.left=e2.clientX+"px"; ghost.style.top=e2.clientY+"px";
+    var best=1e9;
+    chips().forEach(function(el){
+      var r=el.getBoundingClientRect();
+      var d=Math.hypot(e2.clientX-(r.left+r.width/2),e2.clientY-(r.top+r.height/2));
+      el.classList.remove("drop-target");
+      if(d<best){ best=d; target=+el.dataset.index; }
+    });
+    var tEl=chips()[target];
+    if(tEl&&target!==from) tEl.classList.add("drop-target");
+  }
+  function onUp(){
+    window.removeEventListener("pointermove",onMove);
+    window.removeEventListener("pointerup",onUp);
+    window.removeEventListener("pointercancel",onUp);
+    if(ghost) ghost.remove();
+    if(!dragging) return;
+    chipDragSuppressUntil=Date.now()+350;
+    if(target!==from){
+      var moved=C.selected.splice(from,1)[0];
+      C.selected.splice(target,0,moved);
+      sfx("pick");
+      toast("出場順序更新："+C.selected.map(function(id,i){
+        return (i+1)+"."+topById(id).name;}).join("、"));
+      buildTopGrid();
+      sendToHost({t:"pick",picks:C.selected.slice()});
+    }else{
+      chip.classList.remove("drag-src");
+    }
+  }
+  window.addEventListener("pointermove",onMove,{passive:false});
+  window.addEventListener("pointerup",onUp);
+  window.addEventListener("pointercancel",onUp);
 }
 function buildTopGrid(){
   updateStarUi();
@@ -3937,7 +4470,7 @@ function buildTopGrid(){
   /* 已選清單（跨類別都看得到，點一下取消） */
   var prow=$("pickedRow"); prow.innerHTML="";
   var pl=document.createElement("span"); pl.className="plabel";
-  pl.textContent="已選 "+C.selected.length+" / 3："; prow.appendChild(pl);
+  pl.textContent="我的陀螺盒（已選 "+C.selected.length+" / 3，拖移換順序）："; prow.appendChild(pl);
   if(!C.selected.length){
     var pn=document.createElement("span"); pn.className="picked-none";
     pn.textContent="還沒選，點下面卡片選陀螺"; prow.appendChild(pn);
@@ -3946,13 +4479,18 @@ function buildTopGrid(){
     var t=topById(id);
     var chip=document.createElement("button");
     chip.type="button"; chip.className="picked-chip";
-    chip.textContent=(i+1)+". "+(t.icon||"")+" "+t.name+" ✕";
-    chip.setAttribute("aria-label","取消選擇"+t.name);
+    chip.dataset.index=i;
+    chip.textContent="⠿ "+(i+1)+". "+(t.icon||"")+" "+t.name+" ✕";
+    chip.setAttribute("aria-label",t.name+"，拖移換出場順序，點一下取消選擇");
     chip.addEventListener("click",function(){
       if(C.readySent) return;
+      if(Date.now()<chipDragSuppressUntil) return;
       C.selected.splice(i,1); sfx("unpick");
       buildTopGrid();
       sendToHost({t:"pick",picks:C.selected.slice()});
+    });
+    chip.addEventListener("pointerdown",function(ev){
+      startChipDrag(ev,chip,i);
     });
     prow.appendChild(chip);
   });
@@ -4430,8 +4968,9 @@ setInterval(function(){
 },90);
 
 /* ================= 發射圖案描繪 =================
-   兩人同一圖案（平板產生同步）、同一時限；描得越完整、越準、越快力道越強，
-   描錯太多／沒描完／超時依完成度給較弱力道，不會完全不能發射。 */
+   兩人同一圖案（平板產生同步）、同一時限。力道以描圖案時間為主：
+   3 秒內描完＝100%，之後越慢越少，到 15 秒約剩 35%；
+   再乘上準確度與完成度。描錯太多／沒描完／超時依完成度給較弱力道。 */
 var L={seq:-1,idx:null,checks:[],prog:0,started:false,tracing:false,stray:0,
   devSum:0,devN:0,firstAt:0,shownAt:0,done:false,angle:0,
   lastX:0,lastY:0,tickStage:0};
@@ -4439,6 +4978,8 @@ function resetLaunchUi(){
   L.seq=-1; L.idx=null; L.checks=[]; L.prog=0; L.started=false; L.tracing=false;
   L.stray=0; L.devSum=0; L.devN=0; L.firstAt=0; L.shownAt=0; L.done=false;
   L.angle=0; L.tickStage=0;
+  C.launchInfo=null;
+  $("launchResult").classList.add("hidden");
   updateAngleUi(); drawLaunch();
 }
 function updateAngleUi(){
@@ -4457,20 +4998,31 @@ function launchAccuracy(){
   if(!L.devN) return 1;
   return clamp(1-(L.devSum/L.devN)/16,0.35,1);
 }
+/* 時間係數：3 秒內 100%，線性遞減到 15 秒 35% */
+function launchTimeFactor(secs){
+  if(secs<=3) return 1;
+  if(secs>=15) return 0.35;
+  return 1-(secs-3)/12*0.65;
+}
+/* 共用力道公式（玩家與電腦相同）：完成度 × 準確度 × 時間係數，
+   沒描完上限 85%，最低保底 15% 不會完全不能發射 */
+function launchPowerFrom(prog,acc,secs,complete){
+  var power=clamp(prog,0,1)*clamp(acc,0.5,1)*launchTimeFactor(secs);
+  if(!complete) power=Math.min(power,0.85);
+  return clamp(power,0.15,1);
+}
+function launchElapsedSecs(){
+  return L.firstAt?(Date.now()-L.firstAt)/1000:0;
+}
 function launchPower(complete){
-  var prog=launchProgress(), acc=launchAccuracy();
-  if(complete){
-    var elapsed=L.firstAt?Date.now()-L.firstAt:6000;
-    var speed=clamp(1.15-elapsed/7500,0,1); /* 描越快力道越完整 */
-    return clamp(0.58+0.42*(0.55*acc+0.45*speed),0.58,1);
-  }
-  /* 失敗／未完成：依完成度比例給較弱力道 */
-  return clamp(0.15+0.5*prog*acc,0.15,0.65);
+  return launchPowerFrom(launchProgress(),launchAccuracy(),launchElapsedSecs(),complete);
 }
 function updateLaunchBars(){
   var prog=launchProgress();
-  var pw=C.launchSent?null:launchPower(prog>=1);
-  $("launchProgText").textContent="完成度 "+Math.round(prog*100)+"%";
+  var secs=launchElapsedSecs();
+  /* 還沒開始描：顯示滿力道潛力（3 秒內描完＝100%） */
+  var pw=C.launchSent?null:(!L.started?1:launchPower(prog>=1));
+  $("launchProgText").textContent="完成度 "+Math.round(prog*100)+"%・用了 "+secs.toFixed(1)+" 秒";
   if(pw!=null){
     $("launchPowerText").textContent="力道 "+Math.round(pw*100)+"%";
     $("powerFill").style.width=Math.round(pw*100)+"%";
@@ -4487,6 +5039,8 @@ function updateLaunchUi(st){
     L.prog=0; L.started=false; L.tracing=false; L.stray=0;
     L.devSum=0; L.devN=0; L.firstAt=0; L.shownAt=Date.now();
     L.done=false; L.tickStage=0;
+    C.launchInfo=null;
+    $("launchResult").classList.add("hidden");
     $("launchPatternName").textContent="發射圖案・"+GLYPHS[lp.idx].name+"（兩人相同）";
     if(navigator.vibrate) try{navigator.vibrate([35,40,35]);}catch(e){}
   }
@@ -4545,17 +5099,23 @@ function drawLaunch(){
 function finishLaunch(complete,why){
   if(L.done||C.launchSent) return;
   L.done=true; L.tracing=false;
-  var power=launchPower(complete);
-  var prog=Math.round(launchProgress()*100);
+  var prog=launchProgress(), acc=launchAccuracy(), secs=launchElapsedSecs();
+  var power=launchPowerFrom(prog,acc,secs,complete);
+  var info={secs:secs,power:power,prog:prog,acc:acc};
+  var resultText="用了 "+secs.toFixed(1)+" 秒・完成度 "+Math.round(prog*100)
+    +"%・準確度 "+Math.round(acc*100)+"%・力道 "+Math.round(power*100)+"%";
+  var resEl=$("launchResult");
+  resEl.textContent=(complete?"描完了！":"發射！")+resultText;
+  resEl.classList.remove("hidden");
   if(complete){
     sfx("ready"); if(navigator.vibrate) try{navigator.vibrate([60,40,90]);}catch(e){}
-    toast("描完了！完成度 100%・力道 "+Math.round(power*100)+"%");
+    toast("描完了！"+resultText);
   }else{
     sfx("glyphFail"); if(navigator.vibrate) try{navigator.vibrate(110);}catch(e){}
-    toast((why||"沒描完")+"：完成度 "+prog+"%，用較弱力道 "+Math.round(power*100)+"% 發射");
+    toast((why||"沒描完")+"："+resultText);
   }
   drawLaunch();
-  doLaunch(power,L.angle);
+  doLaunch(power,L.angle,info);
 }
 function launchTraceMove(x,y){
   if(L.done||C.launchSent||!L.checks.length) return;
@@ -4622,15 +5182,20 @@ function launchTraceMove(x,y){
     });
   });
 })();
-function doLaunch(power,angle){
+function doLaunch(power,angle,info){
   if(C.launchSent) return;
   C.launchSent=true;
+  C.launchInfo=info||{secs:0,power:power,prog:1,acc:1};
   sfx("launch",{power:power}); vibrateFor("launch",{});
   $("powerFill").style.width=Math.round(power*100)+"%";
   $("launchPowerText").textContent="力道 "+Math.round(power*100)+"%";
-  sendToHost({t:"launch",power:power,angle:angle});
+  $("launchProgText").textContent="完成度 "+Math.round(C.launchInfo.prog*100)
+    +"%・用了 "+C.launchInfo.secs.toFixed(1)+" 秒";
+  sendToHost({t:"launch",power:power,angle:angle,
+    secs:C.launchInfo.secs,prog:C.launchInfo.prog,acc:C.launchInfo.acc});
   if(!C.local){
-    $("launchMsg").innerHTML='描好了！<span class="small">等對手描圖案…</span>';
+    $("launchMsg").innerHTML='描好了！用了 '+C.launchInfo.secs.toFixed(1)
+      +' 秒・力道 '+Math.round(power*100)+'%<span class="small">等對手描圖案…</span>';
   }
   $("launchZone").style.opacity=0.55;
   $("launchZone").style.pointerEvents="none";
@@ -4667,6 +5232,7 @@ $("btnQuickRematch").addEventListener("click",function(){
   sendToHost({t:"quickRematch"});
 });
 $("btnHostQuick").addEventListener("click",function(){ hostQuickRematch(); });
+$("btnFloatReset").addEventListener("click",function(){ resetFloatPositions(); });
 $("btnSaveCustom").addEventListener("click",saveCustomTop);
 $("customName").addEventListener("input",updateCustomPreview);
 $("customAttr").addEventListener("change",updateCustomPreview);
@@ -4706,8 +5272,8 @@ function leaveToMenu(){
   if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
   if(C.peer){ try{C.peer.destroy();}catch(e){} C.peer=null; }
   S.mode="menu"; C.side=null; C.local=false;
-  S.players.blue={joined:false,picks:[],ready:false,launch:null,orbReadyAt:0,ai:false,local:false};
-  S.players.red ={joined:false,picks:[],ready:false,launch:null,orbReadyAt:0,ai:false,local:false};
+  S.players.blue={joined:false,picks:[],ready:false,launch:null,launchInfo:null,orbReadyAt:0,ai:false,local:false};
+  S.players.red ={joined:false,picks:[],ready:false,launch:null,launchInfo:null,orbReadyAt:0,ai:false,local:false};
   S.conns={blue:null,red:null};
   show("menu");
 }
@@ -4722,6 +5288,9 @@ $("btnHostReset").addEventListener("click",function(){
 
 /* 掃 QR Code 開啟：網址帶房間參數就自動加入 */
 (function init(){
+  applyBoxSwapClass();
+  setupFloatDrag();
+  setupBoxInteractions();
   applyMusicUi();
   updateDifficultyUi();
   buildCustomBuilder();
