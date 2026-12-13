@@ -149,7 +149,8 @@ h1,h2,h3{margin:0}
 .arena-wrap{position:relative;max-width:min(100%,calc(100dvh - 126px));min-width:280px;margin:0 auto;width:100%}
 /* 單機試玩下方還有控制器，競技場維持原本大小不用捲太遠 */
 body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
-#arena{width:100%;aspect-ratio:1;display:block;border-radius:50%;box-shadow:var(--shadow),inset 0 0 0 2px var(--arena-ring)}
+/* 陰影與邊緣厚度畫在 canvas 裡，場地晃動時一起動；CSS 不再加固定陰影免得雙層邊 */
+#arena{width:100%;aspect-ratio:1;display:block;border-radius:50%}
 .banner{
   position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;padding:20px;
 }
@@ -1124,8 +1125,61 @@ function nextRoundOrEnd(){
 /* ================= 戰鬥模擬（平板權威計算） =================
    座標系：競技場中心 (0,0)，半徑 R=330（畫布 720） */
 var R=330;
+/* 場地晃動：彈簧回正＋冷卻＋強度上限，只在重擊事件觸發，幅度小、不頻繁。
+   只動 canvas 裡的競技場，藍紅卡／比分／QR Code 等 UI 固定不晃。 */
+var arenaFx={x:0,y:0,vx:0,vy:0,tilt:0,tiltV:0,camX:0,camY:0,lastKick:0,lastT:0,
+  reduced:!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)};
+if(window.matchMedia){
+  var mqReduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  var onReduced=function(ev){ arenaFx.reduced=ev.matches; if(ev.matches) resetArenaFx(); };
+  if(mqReduced.addEventListener) mqReduced.addEventListener("change",onReduced);
+}
+function resetArenaFx(){
+  arenaFx.x=arenaFx.y=arenaFx.vx=arenaFx.vy=0;
+  arenaFx.tilt=arenaFx.tiltV=arenaFx.camX=arenaFx.camY=0;
+}
+/* power＝目標晃動幅度（720 畫布上的 px，上限 6.5）；一般事件有 1.1 秒冷卻，
+   極限衝擊／絕招等大事件可 force，但仍至少間隔 0.45 秒，避免連續抖動 */
+function kickArena(power,dx,dy,force){
+  if(arenaFx.reduced) return;
+  var now=performance.now();
+  if(now-arenaFx.lastKick < (force?450:1100)) return;
+  arenaFx.lastKick=now;
+  /* 衝量係數 14：扣掉阻尼後實際峰值約為 amp（最大約 6px），約 0.7 秒回正 */
+  var d=Math.hypot(dx,dy)||1, amp=Math.min(power,6.5), impulse=14;
+  arenaFx.vx+=dx/d*amp*impulse; arenaFx.vy+=dy/d*amp*impulse;
+  var vMax=6.5*impulse, v=Math.hypot(arenaFx.vx,arenaFx.vy);
+  if(v>vMax){ arenaFx.vx*=vMax/v; arenaFx.vy*=vMax/v; }
+  arenaFx.tiltV+=clamp((dx/d)*amp*0.0016,-0.011,0.011)*impulse;
+  arenaFx.tiltV=clamp(arenaFx.tiltV,-0.17,0.17);
+}
+/* 每幀推進彈簧與緩慢視角位移；視角只跟隨戰鬥中心一點點（上限約 4.5px） */
+function updateArenaFx(){
+  var now=performance.now();
+  var dt=arenaFx.lastT?Math.min(0.05,(now-arenaFx.lastT)/1000):0.016;
+  arenaFx.lastT=now;
+  if(arenaFx.reduced){ resetArenaFx(); return; }
+  var k=77, c=6.4; /* 約 1.4Hz、阻尼比約 0.36：晃一下就平滑回正 */
+  arenaFx.vx+=(-k*arenaFx.x-c*arenaFx.vx)*dt;
+  arenaFx.vy+=(-k*arenaFx.y-c*arenaFx.vy)*dt;
+  arenaFx.x+=arenaFx.vx*dt; arenaFx.y+=arenaFx.vy*dt;
+  arenaFx.tiltV+=(-k*arenaFx.tilt-c*arenaFx.tiltV)*dt;
+  arenaFx.tilt+=arenaFx.tiltV*dt;
+  if(Math.abs(arenaFx.x)<0.02&&Math.abs(arenaFx.vx)<0.4) arenaFx.x=arenaFx.vx=0;
+  if(Math.abs(arenaFx.y)<0.02&&Math.abs(arenaFx.vy)<0.4) arenaFx.y=arenaFx.vy=0;
+  if(Math.abs(arenaFx.tilt)<0.0002&&Math.abs(arenaFx.tiltV)<0.004) arenaFx.tilt=arenaFx.tiltV=0;
+  var tx=0, ty=0, n=0;
+  if(S.phase==="battle"||S.phase==="roundEnd"){
+    S.entities.forEach(function(e){ if(!e.out&&!e.dead){ tx+=e.x; ty+=e.y; n++; } });
+    if(n){ tx=clamp(tx/n*0.028,-4.5,4.5); ty=clamp(ty/n*0.028,-4.5,4.5); }
+  }
+  var ease=1-Math.exp(-dt*0.7); /* 移動緩慢，不追著陀螺跑 */
+  arenaFx.camX+=(tx-arenaFx.camX)*ease;
+  arenaFx.camY+=(ty-arenaFx.camY)*ease;
+}
 function startBattle(){
   S.phase="battle"; S.battleStartAt=Date.now(); S.lastLow={blue:0,red:0};
+  resetArenaFx();
   var gNow=Date.now();
   S.glyphs={blue:{active:null,nextAt:gNow+5500+Math.random()*3500},
             red:{active:null,nextAt:gNow+7000+Math.random()*3500}};
@@ -1315,6 +1369,7 @@ function castUlt(side,diff){
       e.r=Math.min(34,e.r+6); e.maxHp*=1.22; } });
     heal(mine,20*scale,12*scale);
   }
+  kickArena(3.8+diff*1.4, src.x||(side==="blue"?1:-1), src.y, true);
   addEffect(src.x,src.y-10,"絕招・"+ult.name+"！",ATTRS[attr].color,1900);
   setBanner(sideName(side)+"浮紋絕招・"+ult.name+"！",
     top.name+"（"+attr+"屬性）"+GLYPH_DIFF[diff]+"浮紋完成");
@@ -1330,6 +1385,7 @@ function eject(ent, fromX, fromY, why){
   var dx=ent.x-fromX, dy=ent.y-fromY, d=Math.hypot(dx,dy)||1;
   ent.out=true; ent.hp=0;
   ent.vx=dx/d*900; ent.vy=dy/d*900;
+  kickArena(6.5,dx,dy,true);
   addEffect(ent.x,ent.y,"打飛出場！","#f5a623"); hostSfx("extreme",{side:ent.side},"both");
   var top=topById(ent.topId);
   if(why) setBanner(why, top.name+" 被打飛到場外");
@@ -1438,6 +1494,7 @@ function stepBattle(dt){
         e.accelCd=6; e.boost=0.95;
         var tx=foe.x-e.x, ty=foe.y-e.y, td=Math.hypot(tx,ty)||1;
         e.vx=tx/td*560; e.vy=ty/td*560;
+        kickArena(3,tx,ty,false);
         addEffect(e.x,e.y,"極限衝擊！","#3d9bff");
         hostSfx("accel",{side:e.side},"both");
         setBanner("外圈加速！", topE.name+" 從外面衝進來，撞到就打飛出場！");
@@ -1509,12 +1566,12 @@ function stepBattle(dt){
     var knockB=12+dmgToB*2.5+(beats(ta.attr,tb.attr)?35:0);
     a.vx-=nx*knockA; a.vy-=ny*knockA;
     b.vx+=nx*knockB; b.vy+=ny*knockB;
-    if(beats(ta.attr,tb.attr)){ addEffect(mx,my,ta.attr+"克"+tb.attr+"！ -"+Math.round(dmgToB),ATTRS[ta.attr].color); sfx("counter",{attr:ta.attr,intensity:clamp(closing/560,0,1)}); }
-    else if(beats(tb.attr,ta.attr)){ addEffect(mx,my,tb.attr+"克"+ta.attr+"！ -"+Math.round(dmgToA),ATTRS[tb.attr].color); sfx("counter",{attr:tb.attr,intensity:clamp(closing/560,0,1)}); }
+    if(beats(ta.attr,tb.attr)){ addEffect(mx,my,ta.attr+"克"+tb.attr+"！ -"+Math.round(dmgToB),ATTRS[ta.attr].color); sfx("counter",{attr:ta.attr,intensity:clamp(closing/560,0,1)}); kickArena(Math.min(5,3.2+closing/240),nx,ny,false); }
+    else if(beats(tb.attr,ta.attr)){ addEffect(mx,my,tb.attr+"克"+ta.attr+"！ -"+Math.round(dmgToA),ATTRS[tb.attr].color); sfx("counter",{attr:tb.attr,intensity:clamp(closing/560,0,1)}); kickArena(Math.min(5,3.2+closing/240),-nx,-ny,false); }
     else{
       addEffect(mx,my,"砰！","#f5a623");
-      if(closing>330||Math.max(dmgToA,dmgToB)>8) sfx("heavy",{intensity:clamp(closing/600,0,1)});
-      else sfx("hit",{intensity:clamp(closing/520,0,1)});
+      if(closing>330||Math.max(dmgToA,dmgToB)>8){ sfx("heavy",{intensity:clamp(closing/600,0,1)}); kickArena(2.2,nx,ny,false); }
+      else sfx("hit",{intensity:clamp(closing/520,0,1)}); /* 一般輕撞場地不動，避免眼花 */
     }
     applyDamage(a,dmgToA,dmgToA*0.5);
     applyDamage(b,dmgToB,dmgToB*0.5);
@@ -1537,6 +1594,7 @@ function stepBattle(dt){
       // 光球只扣血／轉速＋小幅擊退，不會把對手打飛出場
       if(beats(o.attr,tt.attr)){
         target.vx+=ox*130; target.vy+=oy*130;
+        kickArena(3,ox,oy,false);
         addEffect(target.x,target.y,o.attr+"克"+tt.attr+"！ -11",ATTRS[o.attr].color);
         hostSfx("orbHit",{attr:o.attr,counter:true,side:target.side},"both");
         setBanner(o.attr+"屬性光球克"+tt.attr+"！", tt.name+" 血條大扣");
@@ -1605,32 +1663,118 @@ function cssVar(name){ return getComputedStyle(document.documentElement).getProp
 function drawArena(){
   var cv=$("arena"); if(!cv) return;
   var ctx=cv.getContext("2d");
+  var arenaCol=cssVar("--arena"), ringCol=cssVar("--arena-ring"),
+      lineCol=cssVar("--arena-line"), mutedCol=cssVar("--muted");
+  updateArenaFx();
   ctx.clearRect(0,0,720,720);
-  ctx.save(); ctx.translate(360,360);
-  // 場地
-  var grad=ctx.createRadialGradient(0,0,40,0,0,R+24);
-  grad.addColorStop(0,cssVar("--arena"));
-  grad.addColorStop(0.82,cssVar("--arena"));
-  grad.addColorStop(1,cssVar("--arena-ring"));
-  ctx.beginPath(); ctx.arc(0,0,R+22,0,6.29); ctx.fillStyle=grad; ctx.fill();
-  ctx.lineWidth=5; ctx.strokeStyle=cssVar("--arena-ring"); ctx.stroke();
+  ctx.save();
+  /* 場地本體的晃動／傾斜／緩慢視角位移（UI 不在 canvas 裡，不會跟著晃） */
+  ctx.translate(360+arenaFx.x-arenaFx.camX,360+arenaFx.y-arenaFx.camY);
+  ctx.rotate(arenaFx.tilt);
+  ctx.scale(1,1-Math.abs(arenaFx.tilt)*0.3);
+  /* 地面投影：場地像一個實體碗放在桌上 */
+  ctx.save(); ctx.translate(0,22); ctx.scale(1,0.94);
+  var gShadow=ctx.createRadialGradient(0,0,R*0.55,0,0,R+26);
+  gShadow.addColorStop(0,"rgba(10,35,60,.30)");
+  gShadow.addColorStop(0.82,"rgba(10,35,60,.20)");
+  gShadow.addColorStop(1,"rgba(10,35,60,0)");
+  ctx.beginPath(); ctx.arc(0,0,R+26,0,6.29); ctx.fillStyle=gShadow; ctx.fill();
+  ctx.restore();
+  /* 碗身側壁：往下偏移的深色圓，只露出一彎，形成邊緣厚度 */
+  ctx.beginPath(); ctx.arc(0,10,R+18,0,6.29); ctx.fillStyle=ringCol; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,10,R+18,0,6.29); ctx.fillStyle="rgba(0,20,45,.42)"; ctx.fill();
+  /* 碗緣上表面：左上受光、右下漸暗 */
+  ctx.beginPath(); ctx.arc(0,0,R+18,0,6.29); ctx.fillStyle=ringCol; ctx.fill();
+  var rimGrad=ctx.createLinearGradient(-R-18,-R-18,R+18,R+18);
+  rimGrad.addColorStop(0,"rgba(255,255,255,.50)");
+  rimGrad.addColorStop(0.42,"rgba(255,255,255,.05)");
+  rimGrad.addColorStop(0.78,"rgba(0,25,55,.10)");
+  rimGrad.addColorStop(1,"rgba(0,25,55,.34)");
+  ctx.beginPath(); ctx.arc(0,0,R+18,0,6.29); ctx.fillStyle=rimGrad; ctx.fill();
+  /* 碗狀凹面：中心較深、往外坡面漸亮，靠近碗緣再收進內圈陰影 */
+  var bowl=ctx.createRadialGradient(-46,-58,30,0,0,R+4);
+  bowl.addColorStop(0,arenaCol);
+  bowl.addColorStop(0.55,arenaCol);
+  bowl.addColorStop(0.86,lineCol);
+  bowl.addColorStop(0.97,ringCol);
+  bowl.addColorStop(1,ringCol);
+  ctx.beginPath(); ctx.arc(0,0,R+3,0,6.29); ctx.fillStyle=bowl; ctx.fill();
+  /* 凹面深淺：中心壓暗一點，左上柔光、右下暗角，光源固定在左上 */
+  var deep=ctx.createRadialGradient(0,0,10,0,0,R*0.72);
+  deep.addColorStop(0,"rgba(15,55,95,.13)");
+  deep.addColorStop(0.7,"rgba(15,55,95,.04)");
+  deep.addColorStop(1,"rgba(15,55,95,0)");
+  ctx.beginPath(); ctx.arc(0,0,R+3,0,6.29); ctx.fillStyle=deep; ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0,0,R+3,0,6.29); ctx.clip();
+  var sheen=ctx.createRadialGradient(-150,-170,20,-150,-170,470);
+  sheen.addColorStop(0,"rgba(255,255,255,.20)");
+  sheen.addColorStop(0.55,"rgba(255,255,255,.05)");
+  sheen.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=sheen; ctx.fillRect(-R-4,-R-4,(R+4)*2,(R+4)*2);
+  var shadeBR=ctx.createRadialGradient(190,210,40,190,210,460);
+  shadeBR.addColorStop(0,"rgba(8,35,65,.14)");
+  shadeBR.addColorStop(1,"rgba(8,35,65,0)");
+  ctx.fillStyle=shadeBR; ctx.fillRect(-R-4,-R-4,(R+4)*2,(R+4)*2);
+  ctx.restore();
+  /* 內圈陰影：碗壁在上方內側投下陰影，下方內側則反光 */
+  ctx.beginPath(); ctx.arc(0,0,R-3,0,6.29);
+  ctx.lineWidth=11; ctx.strokeStyle="rgba(10,45,80,.10)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,R-4,Math.PI*1.02,Math.PI*1.98);
+  ctx.lineWidth=13; ctx.strokeStyle="rgba(10,45,80,.17)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,R-4,Math.PI*0.08,Math.PI*0.92);
+  ctx.lineWidth=9; ctx.strokeStyle="rgba(255,255,255,.20)"; ctx.stroke();
+  /* 刻紋圓圈：深色下緣＋亮色上緣，像刻進碗面的溝槽 */
   [0.36,0.62,0.86].forEach(function(f){
-    ctx.beginPath(); ctx.arc(0,0,R*f,0,6.29);
-    ctx.lineWidth=2.5; ctx.strokeStyle=cssVar("--arena-line"); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,1.6,R*f,0,6.29);
+    ctx.lineWidth=2.6; ctx.strokeStyle="rgba(20,70,115,.20)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,-0.8,R*f,0,6.29);
+    ctx.lineWidth=2.4; ctx.strokeStyle=lineCol; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,-1.8,R*f,Math.PI*1.05,Math.PI*1.95);
+    ctx.lineWidth=1.4; ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.stroke();
   });
-  ctx.beginPath(); ctx.arc(0,0,26,0,6.29);
-  ctx.fillStyle=cssVar("--arena-line"); ctx.fill();
-  // 外圈加速器（四個區段）
+  /* 中心凹點 */
+  var pit=ctx.createRadialGradient(-7,-9,2,0,0,27);
+  pit.addColorStop(0,"rgba(15,55,95,.22)");
+  pit.addColorStop(0.75,lineCol);
+  pit.addColorStop(1,lineCol);
+  ctx.beginPath(); ctx.arc(0,0,26,0,6.29); ctx.fillStyle=pit; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,25,Math.PI*0.1,Math.PI*0.9);
+  ctx.lineWidth=2.4; ctx.strokeStyle="rgba(255,255,255,.45)"; ctx.stroke();
+  /* 碗緣高光與暗邊（斜面切邊感） */
+  ctx.beginPath(); ctx.arc(0,0,R+15.5,Math.PI*0.98,Math.PI*1.72);
+  ctx.lineWidth=4.5; ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,R+15.5,Math.PI*0.02,Math.PI*0.72);
+  ctx.lineWidth=4.5; ctx.strokeStyle="rgba(0,25,55,.28)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,R+18,0,6.29);
+  ctx.lineWidth=1.6; ctx.strokeStyle="rgba(10,45,80,.35)"; ctx.stroke();
+  /* 外圈加速器（四個凸起的墊片）：投影、墊身、上緣高光、下緣暗面、兩端圓頭 */
   for(var k=0;k<4;k++){
     var a0=-Math.PI + k*Math.PI/2, a1=a0+0.24*(Math.PI/2);
+    ctx.lineCap="round";
+    ctx.beginPath(); ctx.arc(0,4,R-9,a0,a1);
+    ctx.lineWidth=19; ctx.strokeStyle="rgba(8,45,90,.34)"; ctx.stroke();
     ctx.beginPath(); ctx.arc(0,0,R-9,a0,a1);
-    ctx.lineWidth=17; ctx.strokeStyle="rgba(61,155,255,.85)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,0,R-9,a0,a1);
-    ctx.lineWidth=5; ctx.strokeStyle="rgba(190,228,255,.95)"; ctx.stroke();
+    ctx.lineWidth=17; ctx.strokeStyle="#2f8fe8"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,3.6,R-9,a0,a1);
+    ctx.lineWidth=5; ctx.strokeStyle="rgba(10,70,140,.45)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,-3.4,R-9,a0,a1);
+    ctx.lineWidth=5.5; ctx.strokeStyle="rgba(205,236,255,.95)"; ctx.stroke();
+    [a0,a1].forEach(function(aa){
+      var px=Math.cos(aa)*(R-9), py=Math.sin(aa)*(R-9);
+      var cap=ctx.createRadialGradient(px-3,py-4,1,px,py,9.5);
+      cap.addColorStop(0,"#dff2ff"); cap.addColorStop(0.45,"#63b6f5"); cap.addColorStop(1,"#1c6fc4");
+      ctx.beginPath(); ctx.arc(px,py,8.6,0,6.29); ctx.fillStyle=cap; ctx.fill();
+      ctx.beginPath(); ctx.arc(px,py,2.2,0,6.29);
+      ctx.fillStyle="rgba(10,60,115,.55)"; ctx.fill();
+    });
+    ctx.lineCap="butt";
   }
-  ctx.fillStyle=cssVar("--muted");
-  ctx.font="800 17px 'Noto Sans TC',sans-serif"; ctx.textAlign="center";
-  ctx.fillText("外圈藍色區＝加速器",0,R+16>352?352:R+16);
+  ctx.font="800 15.5px 'Noto Sans TC',sans-serif"; ctx.textAlign="center";
+  ctx.lineWidth=4; ctx.strokeStyle="rgba(255,255,255,.55)";
+  ctx.strokeText("外圈藍色區＝加速器",0,R-30);
+  ctx.fillStyle=mutedCol;
+  ctx.fillText("外圈藍色區＝加速器",0,R-30);
   // 光球
   S.orbs.forEach(function(o){
     var c=ATTRS[o.attr].color;
@@ -1673,21 +1817,43 @@ function drawTop(ctx,e){
     ctx.beginPath(); ctx.arc(0,0,e.r+6+Math.sin(Date.now()/60)*2,0,6.29);
     ctx.lineWidth=3.5; ctx.strokeStyle="rgba(18,165,160,.85)"; ctx.stroke();
   }
-  // 影子
-  ctx.beginPath(); ctx.ellipse(3,e.r*0.72,e.r*0.92,e.r*0.34,0,0,6.29);
-  ctx.fillStyle="rgba(0,0,0,.18)"; ctx.fill();
+  /* 柔和投影：光源在左上，影子往右下；速度越快／極限衝擊／被打飛時像離地越高，
+     影子就越偏移、越擴散、越淡；慢下來時貼回碗面、較濃較小 */
+  var spd=Math.hypot(e.vx||0,e.vy||0);
+  var lift=clamp(spd/640,0,1)*0.55+(e.boost>0?0.3:0)+(e.out?0.35:0);
+  lift=clamp(lift,0,1);
+  var shX=3+lift*11, shY=e.r*0.66+lift*9, shR=e.r*(0.94+lift*0.22);
+  ctx.save(); ctx.translate(shX,shY); ctx.scale(1,0.38);
+  var shGrad=ctx.createRadialGradient(0,0,shR*0.15,0,0,shR);
+  shGrad.addColorStop(0,"rgba(8,30,55,"+(0.30-lift*0.13)+")");
+  shGrad.addColorStop(0.65,"rgba(8,30,55,"+(0.17-lift*0.07)+")");
+  shGrad.addColorStop(1,"rgba(8,30,55,0)");
+  ctx.beginPath(); ctx.arc(0,0,shR,0,6.29); ctx.fillStyle=shGrad; ctx.fill();
+  ctx.restore();
+  /* 接觸暗面：陀螺正下方一小圈，貼著碗面 */
+  ctx.save(); ctx.translate(1,e.r*0.6); ctx.scale(1,0.34);
+  var ctGrad=ctx.createRadialGradient(0,0,2,0,0,e.r*0.8);
+  ctGrad.addColorStop(0,"rgba(8,30,55,"+(0.20-lift*0.11)+")");
+  ctGrad.addColorStop(1,"rgba(8,30,55,0)");
+  ctx.beginPath(); ctx.arc(0,0,e.r*0.8,0,6.29); ctx.fillStyle=ctGrad; ctx.fill();
+  ctx.restore();
   ctx.rotate(e.rot);
-  // 齒輪外圈
+  // 齒輪外圈（本色＋上亮下暗的斜面光影，邊緣有厚度感）
   var teeth=e.transformed?12:9;
-  ctx.beginPath();
+  var gear=new Path2D();
   for(var i=0;i<teeth*2;i++){
     var a=i/(teeth*2)*6.283, rr=i%2? e.r*0.86 : e.r;
     var x=Math.cos(a)*rr, y=Math.sin(a)*rr;
-    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    if(i===0) gear.moveTo(x,y); else gear.lineTo(x,y);
   }
-  ctx.closePath();
-  ctx.fillStyle=top.color; ctx.fill();
-  ctx.lineWidth=2.5; ctx.strokeStyle="rgba(0,0,0,.28)"; ctx.stroke();
+  gear.closePath();
+  ctx.fillStyle=top.color; ctx.fill(gear);
+  var bevel=ctx.createLinearGradient(-e.r,-e.r,e.r,e.r);
+  bevel.addColorStop(0,"rgba(255,255,255,.34)");
+  bevel.addColorStop(0.45,"rgba(255,255,255,0)");
+  bevel.addColorStop(1,"rgba(0,0,0,.30)");
+  ctx.fillStyle=bevel; ctx.fill(gear);
+  ctx.lineWidth=2.5; ctx.strokeStyle="rgba(0,0,0,.28)"; ctx.stroke(gear);
   // 內圈與高光
   ctx.beginPath(); ctx.arc(0,0,e.r*0.62,0,6.29);
   ctx.fillStyle="rgba(255,255,255,.34)"; ctx.fill();
@@ -2003,9 +2169,20 @@ function drawMini(entities){
   var cv=$("miniArena"), ctx=cv.getContext("2d");
   ctx.clearRect(0,0,300,300);
   ctx.save(); ctx.translate(150,150);
+  /* 小地圖同樣是碗狀凹面（不晃動，手機面板保持穩定） */
+  ctx.beginPath(); ctx.arc(0,4,142,0,6.29);
+  ctx.fillStyle=cssVar("--arena-ring"); ctx.fill();
+  ctx.beginPath(); ctx.arc(0,4,142,0,6.29);
+  ctx.fillStyle="rgba(0,20,45,.35)"; ctx.fill();
+  var miniBowl=ctx.createRadialGradient(-20,-24,12,0,0,144);
+  miniBowl.addColorStop(0,cssVar("--arena"));
+  miniBowl.addColorStop(0.82,cssVar("--arena"));
+  miniBowl.addColorStop(0.96,cssVar("--arena-line"));
+  miniBowl.addColorStop(1,cssVar("--arena-ring"));
   ctx.beginPath(); ctx.arc(0,0,142,0,6.29);
-  ctx.fillStyle=cssVar("--arena"); ctx.fill();
-  ctx.lineWidth=4; ctx.strokeStyle=cssVar("--arena-ring"); ctx.stroke();
+  ctx.fillStyle=miniBowl; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,137,Math.PI*1.02,Math.PI*1.98);
+  ctx.lineWidth=6; ctx.strokeStyle="rgba(10,45,80,.16)"; ctx.stroke();
   ctx.beginPath(); ctx.arc(0,0,88,0,6.29);
   ctx.lineWidth=2; ctx.strokeStyle=cssVar("--arena-line"); ctx.stroke();
   entities.forEach(function(e){
