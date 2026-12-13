@@ -198,8 +198,7 @@ h1,h2,h3{margin:0}
 body.host-mode .wrap{max-width:none;padding:6px 6px 16px}
 body.host-mode .floatable{position:fixed;z-index:46;left:50%;transform:translateX(-50%);
   max-width:96vw;touch-action:none;user-select:none;-webkit-user-select:none}
-/* 單機試玩控制器在場地下方：資訊元件跟著頁面捲，不固定蓋住控制器 */
-body.local-mode .floatable{position:absolute}
+/* 單機模式版面在下方 body.local-mode 區塊：資訊列排在場地上方，不浮蓋場地 */
 body.host-mode .sound-bar.floatable{top:8px}
 body.host-mode .statusbar.floatable{top:60px}
 body.host-mode .banner.floatable{top:112px}
@@ -218,8 +217,7 @@ body.host-mode .floatable.dragging{outline:3px dashed var(--gold);outline-offset
 /* 競技場盡量佔滿平板畫面：資訊元件浮在場地上方（可拖開），
    場地只扣掉一點邊距，幾乎用滿整個視窗高度 */
 .arena-wrap{position:relative;max-width:min(100%,calc(100dvh - 12px));min-width:280px;margin:0 auto;width:100%}
-/* 單機試玩下方還有控制器，場地放大但留一點讓控制器露頭 */
-body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 170px))}
+/* 單機場地大小見下方 body.local-mode 區塊 */
 /* 陰影與邊緣厚度畫在 canvas 裡，場地晃動時一起動；CSS 不再加固定陰影免得雙層邊 */
 #arena{width:100%;aspect-ratio:1;display:block}
 /* 說明／符文／絕招橫幅：浮在場地上方，可拖把手移開；文字加陰影壓在場地上也清楚 */
@@ -250,6 +248,61 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
 .ult-notice.pop{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
 @media(prefers-reduced-motion:reduce){.ult-notice.pop{animation:none}}
 .glyph-status-top{font-size:13.5px !important;margin:6px 0 2px !important}
+
+
+/* ---------- 單機模式：場地為主，資訊不遮場地 ----------
+   聲音／比分／提示排在場地上方（跟著頁面排版，不浮在場地上），
+   場地在中間，控制器緊接場地下方，陀螺盒＋出戰卡移到控制器下方。
+   單機完全不用浮動位置記憶，之前拖到遮擋處的位置不會被繼承。 */
+body.local-mode .wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;
+  align-items:start;max-width:1100px;margin:0 auto;padding:8px 10px 26px}
+body.local-mode #hostView,body.local-mode .host-main{display:contents}
+body.local-mode .floatable{position:static;left:auto;top:auto;transform:none;
+  max-width:100%;touch-action:auto;justify-self:center}
+body.local-mode .drag-handle,body.local-mode .banner .drag-handle{display:none}
+body.local-mode .sound-bar,body.local-mode .statusbar,body.local-mode .banner,
+body.local-mode .arena-wrap,body.local-mode #ctrlView,body.local-mode .side-panel{min-width:0}
+body.local-mode .sound-bar.floatable{order:1;grid-column:1/-1;margin:0;gap:6px;
+  padding:6px 10px;font-size:13.5px;width:fit-content}
+body.local-mode .sound-vol input{width:58px}
+body.local-mode .sound-toggle{min-height:38px;padding:5px 10px;font-size:13.5px}
+body.local-mode .statusbar.floatable{order:2;grid-column:1/-1;margin:0;gap:6px;
+  padding:6px 10px;width:fit-content}
+body.local-mode .chip{padding:5px 10px;font-size:13.5px;min-height:34px}
+body.local-mode .mini-btn{padding:5px 11px;font-size:13.5px;min-height:34px}
+body.local-mode #chipBlue,body.local-mode #chipRed,body.local-mode #btnFloatReset{display:none}
+body.local-mode .banner.floatable{order:3;grid-column:1/-1;width:min(680px,100%);
+  min-height:0;padding:2px 10px;margin:0}
+body.local-mode .banner .big{font-size:clamp(19px,3.2vw,28px)}
+body.local-mode .banner .small{font-size:13.5px}
+body.local-mode .arena-wrap{order:4;grid-column:1/-1;justify-self:center;width:100%;
+  max-width:min(100%,64dvh,760px)}
+body.local-mode #ctrlView{order:5;grid-column:1/-1;width:100%}
+body.local-mode .side-panel{position:static;width:auto;padding:10px;border-radius:18px}
+body.local-mode .side-panel.blue{order:6;border-left:2px solid var(--line)}
+body.local-mode .side-panel.red{order:7;border-right:2px solid var(--line)}
+body.boxes-swapped.local-mode .side-panel.blue{order:7}
+body.boxes-swapped.local-mode .side-panel.red{order:6}
+body.local-mode .side-panel h3{font-size:17px}
+body.local-mode .pick-slot{min-height:40px;padding:5px 8px;margin-top:5px}
+body.local-mode .box-hint{display:none}
+body.local-mode .ready-tag{margin-top:6px;font-size:13.5px}
+body.local-mode .now-top{position:static;width:auto;margin-top:8px;padding:8px 10px 10px}
+body.local-mode .now-top .face{width:42px;height:42px;font-size:24px}
+body.local-mode .now-top .now-name{font-size:17px}
+body.local-mode .now-top .bar.hp{height:15px}
+@media(max-height:540px){
+  body.local-mode .arena-wrap{max-width:min(100%,50dvh,760px)}
+  body.local-mode .banner .big{font-size:18px}
+  body.local-mode .banner .small{font-size:12.5px}
+}
+@media(max-width:640px){
+  body.local-mode .wrap{padding:6px 6px 22px;gap:6px}
+  body.local-mode .sound-vol input{width:46px}
+  body.local-mode .chip,body.local-mode .mini-btn{font-size:12.5px;padding:4px 8px}
+  body.local-mode .side-panel h3{font-size:15.5px}
+  body.local-mode .pick-slot .nm{font-size:14px}
+}
 
 /* QR Code＋房間代碼固定在左下角小卡，不再佔下方整條，競技場才能放大 */
 .lobby-bar{
@@ -429,6 +482,8 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
 .sound-bar svg{width:20px;height:20px;color:var(--gold)}
 .sound-toggle{background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:900;font-size:14.5px;min-height:38px}
 .sound-toggle[aria-pressed="false"]{opacity:.6}
+.voice-status{font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.voice-status.ok{color:var(--ok)} .voice-status.warn{color:var(--warn)}
 .sound-vol{display:inline-flex;align-items:center;gap:7px}
 .sound-vol input{width:112px;accent-color:var(--gold);min-height:38px}
 @media(max-width:640px){.sound-bar{justify-content:center}.sound-vol input{width:96px}}
@@ -573,6 +628,8 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
     <label class="sound-vol">音量 <input id="musicVolume" type="range" min="0" max="100" value="35" aria-label="背景音樂音量"></label>
     <span class="sound-label">語音喊招</span>
     <button class="sound-toggle" id="voiceToggle" type="button" aria-pressed="true">開</button>
+    <button class="sound-toggle" id="btnVoiceTest" type="button">試聽喊招</button>
+    <span class="voice-status" id="voiceStatus" role="status">語音：點一下畫面解鎖</span>
   </div>
 
   <!-- ======== 選角色 ======== -->
@@ -1255,7 +1312,8 @@ function awardStars(n,reason){
 /* ================= 音效：Web Audio 即時合成（無音檔、無 CDN） =================
    平板播戰鬥音效；手機播自己的操作回饋＋震動。第一次點擊/觸碰解鎖音訊。 */
 var Sound={ctx:null,master:null,noiseBuf:null,enabled:true,volume:0.45,voices:0,last:{},ambient:null,pendingJoin:null,
-  voiceEnabled:Profile.voiceEnabled,voicePrimed:false,zhVoice:null,
+  voiceEnabled:Profile.voiceEnabled,voiceUnlocked:false,voiceUnlocking:false,
+  voiceListener:false,zhVoice:null,currentUtterance:null,shoutSeq:0,
   musicEnabled:Profile.musicEnabled,musicVolume:Profile.musicVolume,musicGain:null,
   musicTimer:0,musicStep:0,musicNextAt:0,musicPlaying:false,musicDuck:1};
 var ATTR_SOUND={
@@ -1303,42 +1361,122 @@ document.addEventListener("pointerdown",audioUnlock,true);
 document.addEventListener("keydown",audioUnlock,true);
 /* 語音喊招：平板（主畫面／單機）用瀏覽器 speechSynthesis 喊絕招名，
    中文語音、語速稍快、音調拉高有氣勢；手機只顯示字幕＋震動，不重複喊。
-   第一次點擊解鎖音訊時一併暖機語音清單；裝置不支援就安靜跳過，不出錯。 */
+   Android Chrome 注意事項（真機沒聲音的主因）：
+   1) 第一次使用者手勢時要先真的 speak 一個無聲 utterance 解鎖，
+      只載入語音清單不夠，之後非手勢觸發的 speak 會被默默丟掉。
+   2) cancel() 後立刻 speak 會被吞掉，要延遲一下再 speak。
+   3) 語音清單非同步載入（voiceschanged），找不到中文語音也要用
+      預設語音喊，不要放棄；utterance 要留著參照避免被回收。 */
+function voiceSupported(){
+  return ("speechSynthesis" in window)&&!!window.SpeechSynthesisUtterance;
+}
+function updateVoiceStatus(text){
+  var el=document.getElementById("voiceStatus"); if(!el) return;
+  if(!voiceSupported()){ el.textContent="語音：此裝置不支援"; el.className="voice-status warn"; return; }
+  if(!Sound.voiceEnabled){ el.textContent="語音：已關閉"; el.className="voice-status"; return; }
+  if(text){ el.textContent=text; el.className="voice-status ok"; return; }
+  if(Sound.voiceUnlocked){ el.textContent="語音：已解鎖"; el.className="voice-status ok"; }
+  else{ el.textContent="語音：點一下畫面解鎖"; el.className="voice-status warn"; }
+}
 function pickZhVoice(){
   try{
-    if(!("speechSynthesis" in window)) return null;
+    if(!voiceSupported()) return null;
     var vs=window.speechSynthesis.getVoices()||[];
     var zh=vs.filter(function(v){ return /^zh/i.test(v.lang||""); });
     Sound.zhVoice=zh.filter(function(v){ return /tw|hant/i.test(v.lang+" "+v.name); })[0]
-      ||zh[0]||null;
+      ||zh[0]
+      ||vs.filter(function(v){ return v.default; })[0]
+      ||vs[0]||null;
     return Sound.zhVoice;
   }catch(e){ return null; }
 }
-function voiceUnlock(){
-  if(Sound.voicePrimed) return;
-  Sound.voicePrimed=true;
+function voiceInit(){
+  if(!voiceSupported()){ updateVoiceStatus(); return; }
+  pickZhVoice();
+  if(Sound.voiceListener) return;
+  Sound.voiceListener=true;
   try{
-    if(!("speechSynthesis" in window)) return;
-    pickZhVoice();
     if(window.speechSynthesis.addEventListener)
-      window.speechSynthesis.addEventListener("voiceschanged",pickZhVoice);
-    else window.speechSynthesis.onvoiceschanged=pickZhVoice;
+      window.speechSynthesis.addEventListener("voiceschanged",function(){
+        pickZhVoice(); updateVoiceStatus();
+      });
+    else window.speechSynthesis.onvoiceschanged=function(){ pickZhVoice(); updateVoiceStatus(); };
   }catch(e){}
+}
+/* 在使用者手勢裡呼叫（audioUnlock）：播無聲短句解鎖語音引擎 */
+function voiceUnlock(){
+  voiceInit();
+  if(!voiceSupported()||Sound.voiceUnlocked||Sound.voiceUnlocking) return;
+  Sound.voiceUnlocking=true;
+  try{
+    var u=new SpeechSynthesisUtterance("。");
+    u.lang="zh-TW"; u.volume=0; u.rate=1;
+    var v=pickZhVoice();
+    if(v&&/^zh/i.test(v.lang||"")){ u.voice=v; u.lang=v.lang||"zh-TW"; }
+    Sound.currentUtterance=u;
+    var done=function(ok){
+      if(!Sound.voiceUnlocking) return;
+      Sound.voiceUnlocking=false;
+      if(ok) Sound.voiceUnlocked=true;
+      updateVoiceStatus();
+    };
+    u.onstart=function(){ done(true); };
+    u.onend=function(){ done(true); };
+    u.onerror=function(){ done(false); };
+    window.speechSynthesis.resume();
+    window.speechSynthesis.speak(u);
+    /* 有些 Android 對無聲句不回呼，逾時就當已解鎖，避免一直重播 */
+    setTimeout(function(){ done(true); },1500);
+  }catch(e){ Sound.voiceUnlocking=false; }
 }
 function shoutUlt(text){
-  if(!text||!Sound.voiceEnabled||!Sound.enabled) return;
+  if(!text||!Sound.voiceEnabled) return false;
+  if(!voiceSupported()){ updateVoiceStatus(); return false; }
+  voiceInit();
+  var seq=++Sound.shoutSeq;
+  /* 剛點試聽／第一次點擊時解鎖還在進行，先等一下再判斷要不要提示 */
+  if(!Sound.voiceUnlocked) setTimeout(function(){
+    if(seq===Sound.shoutSeq&&!Sound.voiceUnlocked)
+      toast("語音未解鎖：點一下畫面就能聽到喊招");
+  },700);
+  var speakNow=function(){
+    if(seq!==Sound.shoutSeq) return;
+    try{
+      var u=new SpeechSynthesisUtterance(text);
+      var v=Sound.zhVoice||pickZhVoice();
+      if(v){ u.voice=v; u.lang=v.lang||"zh-TW"; }
+      else u.lang="zh-TW";
+      u.rate=1.14; u.pitch=1.12; u.volume=1;
+      Sound.currentUtterance=u;
+      u.onstart=function(){
+        Sound.voiceUnlocked=true; Sound.voiceUnlocking=false;
+        updateVoiceStatus("語音：喊招中");
+      };
+      u.onend=function(){ updateVoiceStatus(); };
+      u.onerror=function(ev){
+        if(ev&&ev.error==="not-allowed"){
+          Sound.voiceUnlocked=false;
+          toast("語音未解鎖：點一下畫面就能聽到喊招");
+        }
+        updateVoiceStatus();
+      };
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  };
   try{
-    if(!("speechSynthesis" in window)||!window.SpeechSynthesisUtterance) return;
-    var u=new SpeechSynthesisUtterance(text);
-    u.lang="zh-TW"; u.rate=1.14; u.pitch=1.12; u.volume=1;
-    var v=Sound.zhVoice||pickZhVoice();
-    if(v) u.voice=v;
-    window.speechSynthesis.cancel(); /* 新招打斷舊喊聲，不排隊遲到 */
-    window.speechSynthesis.speak(u);
-  }catch(e){}
+    var synth=window.speechSynthesis;
+    if(synth.speaking||synth.pending){
+      synth.cancel(); /* 新招打斷舊喊聲；延遲再 speak，避免被 Android 吞掉 */
+      setTimeout(speakNow,90);
+    }else speakNow();
+  }catch(e){ speakNow(); }
+  return true;
 }
 function stopShout(){
-  try{ if("speechSynthesis" in window) window.speechSynthesis.cancel(); }catch(e){}
+  Sound.shoutSeq++;
+  try{ if(voiceSupported()) window.speechSynthesis.cancel(); }catch(e){}
+  updateVoiceStatus();
 }
 function soundGate(key,minMs){
   if(!Sound.enabled||!Sound.ctx||Sound.ctx.state!=="running") return false;
@@ -1753,6 +1891,7 @@ function applyVoiceUi(){
   var btn=$("voiceToggle"); if(!btn) return;
   btn.textContent=Sound.voiceEnabled?"開":"關";
   btn.setAttribute("aria-pressed",Sound.voiceEnabled?"true":"false");
+  updateVoiceStatus();
 }
 $("voiceToggle").addEventListener("click",function(){
   audioUnlock();
@@ -1763,6 +1902,16 @@ $("voiceToggle").addEventListener("click",function(){
   else stopShout();
 });
 applyVoiceUi();
+voiceInit();
+$("btnVoiceTest").addEventListener("click",function(){
+  audioUnlock();
+  if(!Sound.voiceEnabled){
+    Sound.voiceEnabled=true;
+    Profile.voiceEnabled=true; saveProfile();
+    applyVoiceUi();
+  }
+  shoutUlt("飛雷神之術！");
+});
 $("soundToggle").addEventListener("click",function(){
   audioUnlock(); Sound.enabled=!Sound.enabled; applySoundUi();
   if(Sound.enabled) setTimeout(function(){sfx("click");},30);
@@ -1793,7 +1942,7 @@ $("musicVolume").addEventListener("input",function(ev){
 document.addEventListener("click",function(ev){
   var b=ev.target.closest?ev.target.closest("button"):null;
   if(!b||b.disabled) return;
-  if(b.id==="soundToggle"||b.id==="voiceToggle"||b.id==="btnOrb"||b.id==="btnReady"||b.id==="btnWeakLaunch"||b.classList.contains("top-card")) return;
+  if(b.id==="soundToggle"||b.id==="voiceToggle"||b.id==="btnVoiceTest"||b.id==="btnOrb"||b.id==="btnReady"||b.id==="btnWeakLaunch"||b.classList.contains("top-card")) return;
   audioUnlock(); sfx("click");
 });
 
@@ -1843,7 +1992,9 @@ function show(view){
   $("menuView").classList.toggle("hidden", view!=="menu");
   $("hostView").classList.toggle("hidden", !(view==="host"||view==="local"));
   $("ctrlView").classList.toggle("hidden", !(view==="controller"||view==="local"));
-  if(view==="host"||view==="local") requestAnimationFrame(applyFloatPositions);
+  if(view!=="menu") window.scrollTo(0,0);
+  /* 單機資訊列排在場地上方，不浮蓋場地，也不繼承拖移位置 */
+  if(view==="host") requestAnimationFrame(applyFloatPositions);
   else clearFloatInline();
 }
 
@@ -1914,6 +2065,7 @@ function clearFloatInline(){
   });
 }
 function applyFloatPositions(){
+  if(document.body.classList.contains("local-mode")){ clearFloatInline(); return; }
   if(!document.body.classList.contains("host-mode")) return;
   var els=floatEls(); if(!els.length) return;
   var byId={}; els.forEach(function(el){ byId[el.getAttribute("data-float")]=el; });
@@ -1941,6 +2093,9 @@ function applyFloatPositions(){
   });
 }
 function resetFloatPositions(){
+  if(document.body.classList.contains("local-mode")){
+    toast("單機模式資訊列固定在場地上方，不會遮住場地"); return;
+  }
   ["sound","status","banner"].forEach(function(id){ delete Layout.floats[floatKey(id)]; });
   saveLayout();
   floatEls().forEach(function(el){ el.style.maxWidth=""; });
@@ -1962,6 +2117,7 @@ function setupFloatDrag(){
     }
     el.addEventListener("pointerdown",function(ev){
       if(!document.body.classList.contains("host-mode")) return;
+      if(document.body.classList.contains("local-mode")) return;
       var onHandle=ev.target.closest&&ev.target.closest("[data-drag-handle]");
       if(onHandle){ ev.preventDefault(); startDrag(ev); return; }
       /* 長按空白處拖移：按鈕／滑桿／標籤上不啟動，避免跟點擊衝突 */
