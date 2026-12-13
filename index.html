@@ -35,7 +35,7 @@ body{
 button{font-family:inherit;cursor:pointer;min-height:44px}
 h1,h2,h3{margin:0}
 .num{font-family:ui-rounded,"SF Pro Rounded","Noto Sans TC",sans-serif}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 30px}
+.wrap{max-width:1440px;margin:0 auto;padding:14px 14px 30px}
 .hidden{display:none !important}
 
 /* ---------- menu ---------- */
@@ -103,22 +103,22 @@ h1,h2,h3{margin:0}
 .mini-btn{background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 16px;font-weight:800;font-size:14.5px;min-height:38px}
 
 /* ---------- host ---------- */
-.host-main{display:grid;grid-template-columns:210px 1fr 210px;gap:12px;align-items:start}
+.host-main{display:grid;grid-template-columns:196px 1fr 196px;gap:10px;align-items:start}
 @media(max-width:860px){
   .host-main{grid-template-columns:1fr 1fr}
   .arena-wrap{grid-column:1/-1;order:-1}
 }
-.side-panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.side-panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow)}
 .side-panel.blue{border-top:6px solid var(--blue)}
 .side-panel.red{border-top:6px solid var(--red)}
 .side-panel h3{font-size:19px;font-weight:900;display:flex;align-items:center;gap:8px}
 .side-panel.blue h3{color:var(--blue)} .side-panel.red h3{color:var(--red)}
-.wins{font-size:20px;letter-spacing:3px;color:var(--gold);min-height:26px}
+.wins{font-size:17px;letter-spacing:3px;color:var(--gold);min-height:21px}
 .wins .off{color:var(--line)}
-.pick-slot{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1.5px dashed var(--line);border-radius:13px;padding:8px 10px;margin-top:8px;min-height:52px}
+.pick-slot{display:flex;align-items:center;gap:9px;background:var(--panel2);border:1.5px dashed var(--line);border-radius:13px;padding:6px 9px;margin-top:6px;min-height:46px}
 .pick-slot.filled{border-style:solid}
 .pick-slot.current{outline:3px solid var(--gold);outline-offset:1px}
-.pick-slot .face{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;color:#fff;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.pick-slot .face{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;color:#fff;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .pick-slot .nm{font-weight:900;font-size:15.5px;line-height:1.2}
 .pick-slot .sub{font-size:12px;color:var(--muted);font-weight:700}
 .pick-slot.empty .nm{color:var(--muted);font-weight:500;font-size:14px}
@@ -126,12 +126,14 @@ h1,h2,h3{margin:0}
 .bar>i{display:block;height:100%;border-radius:99px;transition:width .15s linear}
 .bar.spin>i{background:linear-gradient(90deg,var(--gold),#ffd92e)}
 .bar.hp>i{background:linear-gradient(90deg,#e83a4e,#ff8c2e 55%,#1faa59)}
-.bar-label{font-size:12.5px;font-weight:800;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between}
-.ready-tag{margin-top:10px;font-weight:900;font-size:14.5px;color:var(--muted)}
+.bar-label{font-size:12.5px;font-weight:800;color:var(--muted);margin-top:6px;display:flex;justify-content:space-between}
+.ready-tag{margin-top:8px;font-weight:900;font-size:14.5px;color:var(--muted)}
 .ready-tag.yes{color:var(--ok)}
 
-.arena-wrap{position:relative;max-width:min(100%,calc(100dvh - 230px));min-width:280px;margin:0 auto;width:100%}
-@media(max-width:860px){.arena-wrap{max-width:min(100%,62dvh)}}
+/* QR Code 移到左下角後，競技場只扣頂部音效列＋狀態列的高度，圓盡量放大 */
+.arena-wrap{position:relative;max-width:min(100%,calc(100dvh - 148px));min-width:280px;margin:0 auto;width:100%}
+/* 單機試玩下方還有控制器，競技場維持原本大小不用捲太遠 */
+body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
 #arena{width:100%;aspect-ratio:1;display:block;border-radius:50%;box-shadow:var(--shadow),inset 0 0 0 2px var(--arena-ring)}
 .banner{
   position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center;padding:20px;
@@ -145,19 +147,37 @@ h1,h2,h3{margin:0}
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.banner.pop .big{animation:none}}
 
+/* QR Code＋房間代碼固定在左下角小卡，不再佔下方整條，競技場才能放大 */
 .lobby-bar{
-  margin-top:12px;background:var(--panel);border:2px solid var(--line);border-radius:18px;
-  padding:16px;box-shadow:var(--shadow);display:flex;gap:18px;align-items:center;flex-wrap:wrap;
+  position:fixed;z-index:40;
+  left:max(12px,env(safe-area-inset-left,0px));
+  bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  width:212px;background:var(--panel);border:2px solid var(--line);border-radius:18px;
+  padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;
+  transition:opacity .25s;
 }
-.qr-box{background:#fff;padding:10px;border-radius:14px;line-height:0;flex:none}
-.qr-box img,.qr-box canvas{width:168px;height:168px}
-.lobby-info{flex:1;min-width:230px}
-.lobby-info h3{font-size:20px;font-weight:900;margin-bottom:4px}
-.lobby-info p{margin:0;color:var(--muted);line-height:1.6;font-size:15px}
-.room-code{font-family:ui-rounded,"SF Pro Rounded",monospace;font-size:40px;font-weight:800;letter-spacing:.28em;line-height:1.1}
-.room-code small{font-size:14px;letter-spacing:.1em;color:var(--muted);font-family:"Noto Sans TC",sans-serif;font-weight:800;display:block}
-.lobby-bar.compact .qr-box img,.lobby-bar.compact .qr-box canvas{width:84px;height:84px}
-.lobby-bar.compact .room-code{font-size:26px}
+.qr-box{background:#fff;padding:8px;border-radius:12px;line-height:0;align-self:center}
+.qr-box img,.qr-box canvas{width:172px;height:172px;transition:width .25s,height .25s}
+.lobby-info{min-width:0;text-align:center}
+.lobby-info h3{font-size:17px;font-weight:900;margin-bottom:2px}
+.lobby-info p{margin:0;color:var(--muted);line-height:1.45;font-size:13.5px}
+.room-code{font-family:ui-rounded,"SF Pro Rounded",monospace;font-size:30px;font-weight:800;letter-spacing:.22em;line-height:1.15;margin-top:2px}
+.room-code small{font-size:13px;letter-spacing:.08em;color:var(--muted);font-family:"Noto Sans TC",sans-serif;font-weight:800;margin-right:8px;vertical-align:middle}
+/* 雙方都加入／戰鬥中：縮小半透明，位置不變，斷線仍掃得到 */
+.lobby-bar.compact{width:152px;opacity:.92}
+.lobby-bar.compact:hover,.lobby-bar.compact:focus-within{opacity:1}
+.lobby-bar.compact .qr-box img,.lobby-bar.compact .qr-box canvas{width:112px;height:112px}
+.lobby-bar.compact .qr-box>div{width:112px !important;height:112px !important}
+.lobby-bar.compact .lobby-info h3{font-size:15px}
+.lobby-bar.compact .lobby-info p{display:none}
+.lobby-bar.compact .room-code{font-size:22px}
+@media(max-width:640px){
+  .lobby-bar{width:172px;padding:10px}
+  .qr-box img,.qr-box canvas{width:136px;height:136px}
+  .lobby-bar.compact{width:132px}
+  .lobby-bar.compact .qr-box img,.lobby-bar.compact .qr-box canvas{width:96px;height:96px}
+  .room-code{font-size:24px}
+}
 .host-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;justify-content:center}
 
 /* ---------- controller ---------- */
@@ -328,7 +348,7 @@ h1,h2,h3{margin:0}
       <div class="qr-box" id="qrBox" aria-label="加入房間的 QR Code"></div>
       <div class="lobby-info">
         <h3 id="lobbyTitle">手機掃 QR Code 加入</h3>
-        <p id="lobbyText">第一支掃碼的是藍方、第二支是紅方。掃不到也可以打開這個頁面，輸入房間代碼加入。</p>
+        <p id="lobbyText">第一支藍方、第二支紅方；掃不到也可輸房間代碼加入。</p>
         <div class="room-code"><small>房間代碼</small><span id="roomCodeText">------</span></div>
         <button class="btn gold hidden" id="btnHostRetry" type="button" style="margin-top:12px">重新連線</button>
       </div>
@@ -744,6 +764,7 @@ function currentTopId(side){
   return p.picks[Math.min(S.round-1, p.picks.length-1)] || null;
 }
 function show(view){
+  document.body.classList.toggle("local-mode", view==="local");
   $("menuView").classList.toggle("hidden", view!=="menu");
   $("hostView").classList.toggle("hidden", !(view==="host"||view==="local"));
   $("ctrlView").classList.toggle("hidden", !(view==="controller"||view==="local"));
@@ -764,7 +785,7 @@ function drawQr(code){
   if(window.QRCode){
     try{ new QRCode(box,{text:roomUrl(code),width:336,height:336,correctLevel:QRCode.CorrectLevel.M}); return; }catch(e){}
   }
-  box.innerHTML='<div style="width:168px;height:168px;display:grid;place-items:center;color:#12314d;font-weight:900;text-align:center;padding:12px">QR Code 載入失敗<br>請用房間代碼加入</div>';
+  box.innerHTML='<div style="width:172px;height:172px;display:grid;place-items:center;color:#12314d;font-weight:900;text-align:center;padding:12px">QR Code 載入失敗<br>請用房間代碼加入</div>';
 }
 
 function startHost(localMode){
@@ -1518,8 +1539,8 @@ function hostRender(){
   if(S.mode==="host"){
     $("lobbyTitle").textContent = both ? "雙方都加入了" : "手機掃 QR Code 加入";
     $("lobbyText").textContent = both
-      ? "斷線的話重新掃這個 QR Code 就能回到房間。"
-      : "第一支掃碼的是藍方、第二支是紅方。掃不到也可以打開這個頁面，輸入房間代碼加入。";
+      ? "斷線時重新掃碼即可回到房間。"
+      : "第一支藍方、第二支紅方；掃不到也可輸房間代碼加入。";
   }
 }
 function updateSpinBars(){
