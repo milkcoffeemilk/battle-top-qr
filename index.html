@@ -396,7 +396,7 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">點選三顆，順序就是第 1、2、3 場上場的順序。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火）；撞牆會反彈回場內。只有碰到外圈加速器、從外往內極限衝擊撞到對手，才能把對手打飛出場！戰鬥中手機會出現「浮紋」，照著路徑描完就能依屬性放出絕招，困難浮紋絕招更強。</p>
+        <p class="hint">點選三顆，順序就是第 1、2、3 場上場的順序。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火）；撞牆會反彈回場內。只有碰到外圈加速器、從外往內極限衝擊撞到對手，才能把對手打飛出場！戰鬥中手機會出現「符文」，照著路徑描完就能依屬性放出絕招，困難符文絕招更強。</p>
         <div class="top-grid" id="topGrid"></div>
         <button class="btn big-action" id="btnReady" type="button" disabled>選滿三顆才能準備</button>
         <p class="hint" id="pickStatus" style="margin:10px 0 0;text-align:center"></p>
@@ -428,10 +428,10 @@ body.local-mode .arena-wrap{max-width:min(100%,calc(100dvh - 230px))}
           <canvas id="miniArena" width="300" height="300" aria-label="戰況小地圖"></canvas>
         </div>
         <div class="glyph-zone" id="glyphZone">
-          <div class="glyph-head"><span>浮紋絕招</span><span class="diff" id="glyphDiff"></span></div>
+          <div class="glyph-head"><span>符文絕招</span><span class="diff" id="glyphDiff"></span></div>
           <div class="glyph-time"><i id="glyphTimeFill"></i></div>
-          <canvas id="glyphCanvas" width="320" height="320" aria-label="浮紋描畫區"></canvas>
-          <p class="hint" id="glyphStatus">戰鬥中浮紋會隨機出現，照著路徑描完就能放絕招！</p>
+          <canvas id="glyphCanvas" width="320" height="320" aria-label="符文描畫區"></canvas>
+          <p class="hint" id="glyphStatus">戰鬥中符文會隨機出現，照著路徑描完就能放絕招！</p>
         </div>
         <div class="spin-rows">
           <div class="spin-row"><span style="color:var(--blue)">藍方血條</span><div class="bar hp"><i id="hpBlue" style="width:100%"></i></div></div>
@@ -498,7 +498,7 @@ var TOPS = [
   {id:"putao",  name:"葡萄", attr:"暗", color:"#8e5bb5", atk:83, spin:74, spd:78, kind:"clone",     kindName:"分身型・一發射變五顆"},
   {id:"taotao", name:"桃桃", attr:"花", color:"#ffb3c8", atk:74, spin:86, spd:80, kind:"transform", kindName:"變身型・一發射變大"}
 ];
-/* 浮紋圖案：座標 0~100，依序描畫；diff 0簡單 1中等 2困難 */
+/* 符文圖案：座標 0~100，依序描畫；diff 0簡單 1中等 2困難 */
 function glyphArc(cx,cy,r,a0,a1,n){ var p=[]; for(var i=0;i<=n;i++){ var a=a0+(a1-a0)*i/n; p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]); } return p; }
 function glyphWave(y,amp,cycles,n){ var p=[]; for(var i=0;i<=n;i++){ var x=12+76*i/n; p.push([x,y+Math.sin(i/n*cycles*6.283)*amp]); } return p; }
 function glyphSpiral(n){ var p=[]; for(var i=0;i<=n;i++){ var t=i/n,a=t*6.283*2.2,r=6+t*36; p.push([50+Math.cos(a)*r,50+Math.sin(a)*r]); } return p; }
@@ -1259,7 +1259,7 @@ function spawnOrb(side){
   S.orbs.push({side:side,attr:top.attr,x:src.x,y:src.y,vx:dx/d*380,vy:dy/d*380,until:Date.now()+4200});
   return true;
 }
-/* ================= 浮紋絕招（主機排程，藍紅各自獨立） ================= */
+/* ================= 符文絕招（主機排程，藍紅各自獨立） ================= */
 function glyphStateFor(side,now){
   if(!S.glyphs) return null;
   var g=S.glyphs[side];
@@ -1275,7 +1275,7 @@ function glyphTick(now){
   ["blue","red"].forEach(function(side){
     var g=S.glyphs[side];
     if(g.active){
-      if(now>g.active.until) glyphResolve(side,g.active.id,false,"時間到了，浮紋消散了");
+      if(now>g.active.until) glyphResolve(side,g.active.id,false,"時間到了，符文消散了");
     }else if(now>=g.nextAt && aliveCount(side)>0){
       activateGlyph(side,now);
     }
@@ -1290,7 +1290,7 @@ function activateGlyph(side,now){
   S.glyphs[side].active={id:S.glyphSeq,idx:idx,diff:diff,until:now+total,total:total};
   if(S.mode==="local"&&side==="blue") sfx("glyphAppear");
   else sendSfx(side,"glyphAppear",{});
-  glyphNews(side,"浮紋出現！照著路徑描畫（"+GLYPH_DIFF[diff]+"）");
+  glyphNews(side,"符文出現！照著路徑描畫（"+GLYPH_DIFF[diff]+"）");
   if(S.players[side].ai){
     var gid=S.glyphSeq;
     later(function(){
@@ -1316,7 +1316,7 @@ function glyphResolve(side,id,success,why){
     g.nextAt=Date.now()+8000+Math.random()*3000;
     if(S.mode==="local"&&side==="blue") sfx("glyphFail");
     else sendSfx(side,"glyphFail",{});
-    glyphNews(side,why||"浮紋消散了，冷卻後會再出現");
+    glyphNews(side,why||"符文消散了，冷卻後會再出現");
   }
   broadcastState();
 }
@@ -1374,8 +1374,8 @@ function castUlt(side,diff){
   }
   kickArena(3.8+diff*1.4, src.x||(side==="blue"?1:-1), src.y, true);
   addEffect(src.x,src.y-10,"絕招・"+ult.name+"！",ATTRS[attr].color,1900);
-  setBanner(sideName(side)+"浮紋絕招・"+ult.name+"！",
-    top.name+"（"+attr+"屬性）"+GLYPH_DIFF[diff]+"浮紋完成");
+  setBanner(sideName(side)+"符文絕招・"+ult.name+"！",
+    top.name+"（"+attr+"屬性）"+GLYPH_DIFF[diff]+"符文完成");
   hostSfx("ult",{attr:attr,diff:diff,side:side},"both");
   glyphNews(side,"絕招成功："+ult.name+"！");
   glyphNews(other(side),sideName(side)+"使出絕招・"+ult.name+"！");
@@ -1670,12 +1670,41 @@ function mixCol(hex,target,t){
   var a=rgb(hex), b=rgb(target);
   return "rgb("+a.map(function(v,i){ return Math.round(v+(b[i]-v)*t); }).join(",")+")";
 }
+/* ===== 45 度角視角投影 =====
+   物理座標不變（中心 0,0、半徑 R 的圓）；繪製時把地面平面以仰角 45 度投影：
+   垂直方向壓縮 cos45°，再加透視除法——近處（下方）放大、遠處（上方）縮小。
+   場地、加速器、光球、陀螺、特效全走同一投影，相對位置與判定不受影響。 */
+var VIEW45={cos:0.7071,sin:0.7071,dist:1750};
+function proj45(x,y,k){
+  var d=VIEW45.dist-y*VIEW45.sin;
+  if(d<VIEW45.dist*0.42) d=VIEW45.dist*0.42;
+  var p=VIEW45.dist/d;
+  return {x:x*p*k, y:y*VIEW45.cos*p*k, s:p*k, p:p};
+}
+/* 物理圓（或圓弧）投影後的取樣點 */
+function arcPts45(rad,k,a0,a1){
+  var n=Math.max(10,Math.round(Math.abs(a1-a0)/6.2832*120)), pts=[];
+  for(var i=0;i<=n;i++){
+    var a=a0+(a1-a0)*i/n;
+    pts.push(proj45(Math.cos(a)*rad,Math.sin(a)*rad,k));
+  }
+  return pts;
+}
+function pathPts(ctx,pts,close){
+  ctx.beginPath();
+  pts.forEach(function(q,i){ if(i===0) ctx.moveTo(q.x,q.y); else ctx.lineTo(q.x,q.y); });
+  if(close) ctx.closePath();
+}
+/* 兩半徑之間的環帶（整圈或一段弧），厚度自然帶透視：前緣厚、後緣薄 */
+function bandPath45(ctx,rOut,rIn,k,a0,a1){
+  var outer=arcPts45(rOut,k,a0,a1), inner=arcPts45(rIn,k,a1,a0);
+  pathPts(ctx,outer.concat(inner),true);
+}
 function drawArena(){
   var cv=$("arena"); if(!cv) return;
   var ctx=cv.getContext("2d");
   var arenaCol=cssVar("--arena"), ringCol=cssVar("--arena-ring"),
       lineCol=cssVar("--arena-line"), mutedCol=cssVar("--muted");
-  /* 立體配色：碗緣／側壁／碗底都拉開明暗差，不再是淡色平塗 */
   var wallTop=mixCol(ringCol,"#1763a8",0.40), wallMid=mixCol(ringCol,"#0c4076",0.55),
       wallBot=mixCol(ringCol,"#041e38",0.68);
   var rimHi=mixCol(ringCol,"#e8f6ff",0.50), rimMid=mixCol(ringCol,"#4a9be0",0.40),
@@ -1686,313 +1715,329 @@ function drawArena(){
   updateArenaFx();
   ctx.clearRect(0,0,720,720);
   ctx.save();
-  /* 場地本體的晃動／傾斜／緩慢視角位移（UI 不在 canvas 裡，不會跟著晃）。
-     整體微縮＋垂直壓扁一點點，留出側壁與地面投影的空間，也帶出俯視碗的透視感；
-     陀螺位置等比例縮放，相對位置與判定完全不變。 */
-  ctx.translate(360+arenaFx.x-arenaFx.camX,350+arenaFx.y-arenaFx.camY);
+  /* 晃動只動場地本體（小幅、重撞才觸發）；投影中心上移，留出前緣厚壁與地面影 */
+  ctx.translate(360+arenaFx.x-arenaFx.camX,312+arenaFx.y-arenaFx.camY);
   ctx.rotate(arenaFx.tilt);
-  ctx.scale(0.97,0.94*(1-Math.abs(arenaFx.tilt)*0.3));
-  /* 地面投影：碗像實體一樣放在桌上，光源在左上，影子往右下擴散 */
-  ctx.save(); ctx.translate(16,42); ctx.scale(1,0.9);
-  var gShadow=ctx.createRadialGradient(0,0,R*0.5,0,0,R+46);
-  gShadow.addColorStop(0,"rgba(5,24,44,.52)");
-  gShadow.addColorStop(0.62,"rgba(5,24,44,.38)");
-  gShadow.addColorStop(0.85,"rgba(5,24,44,.16)");
-  gShadow.addColorStop(1,"rgba(5,24,44,0)");
-  ctx.beginPath(); ctx.arc(0,0,R+46,0,6.29); ctx.fillStyle=gShadow; ctx.fill();
-  ctx.restore();
-  /* 接觸陰影：碗底正下方較濃的一圈，碗才不會像浮在空中 */
-  ctx.save(); ctx.translate(6,27); ctx.scale(1,0.92);
-  var cShadow=ctx.createRadialGradient(0,0,R*0.72,0,0,R+26);
-  cShadow.addColorStop(0,"rgba(4,20,40,.42)");
-  cShadow.addColorStop(0.85,"rgba(4,20,40,.30)");
-  cShadow.addColorStop(1,"rgba(4,20,40,0)");
-  ctx.beginPath(); ctx.arc(0,0,R+26,0,6.29); ctx.fillStyle=cShadow; ctx.fill();
-  ctx.restore();
-  /* 碗身側壁：往下偏移 22px 的深色圓，只露出一彎厚壁；上亮下暗＋左亮右暗 */
-  var wallGrad=ctx.createLinearGradient(0,-R,0,R+34);
-  wallGrad.addColorStop(0,wallTop); wallGrad.addColorStop(0.55,wallMid); wallGrad.addColorStop(1,wallBot);
-  ctx.beginPath(); ctx.arc(0,22,R+18,0,6.29); ctx.fillStyle=wallGrad; ctx.fill();
-  var wallSide=ctx.createLinearGradient(-R-18,0,R+18,0);
-  wallSide.addColorStop(0,"rgba(255,255,255,.22)");
+  var K=0.97; /* 整體縮放：投影後碗寬約 682、前後緣約 -210～+278，盡量放大不裁切 */
+  var rimFront=proj45(0,R+18,K).y, rimBack=proj45(0,-(R+18),K).y;
+  var wallDepth=function(a){ return 15+40*Math.max(0,Math.sin(a)); }; /* 前緣壁最厚最高 */
+  /* 地面投影：碗放在桌上，光源左上，影子往右下擴散（橢圓） */
+  function groundShadow(cx,cy,rx,ry,a0,a1){
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(1,ry/rx);
+    var g=ctx.createRadialGradient(0,0,rx*0.45,0,0,rx);
+    g.addColorStop(0,"rgba(5,24,44,"+a0+")");
+    g.addColorStop(0.72,"rgba(5,24,44,"+a1+")");
+    g.addColorStop(1,"rgba(5,24,44,0)");
+    ctx.beginPath(); ctx.arc(0,0,rx,0,6.29); ctx.fillStyle=g; ctx.fill();
+    ctx.restore();
+  }
+  groundShadow(20,rimFront+26,346,60,0.50,0.30);
+  groundShadow(8,rimFront+14,326,46,0.44,0.30);
+  /* 前緣碗壁：沿前半圈碗緣往下擠出，中央最深、兩側收薄；後緣壁被碗緣遮住不畫 */
+  var wallTopPts=arcPts45(R+18,K,0,Math.PI);
+  var wallBotPts=wallTopPts.slice().reverse().map(function(q,i,arr){
+    var a=Math.PI-(Math.PI*i/(arr.length-1));
+    return {x:q.x*1.012, y:q.y+wallDepth(a)};
+  });
+  var wallPath=wallTopPts.concat(wallBotPts);
+  var wallGrad=ctx.createLinearGradient(0,0,0,rimFront+56);
+  wallGrad.addColorStop(0,wallTop); wallGrad.addColorStop(0.5,wallMid); wallGrad.addColorStop(1,wallBot);
+  pathPts(ctx,wallPath,true); ctx.fillStyle=wallGrad; ctx.fill();
+  var wallSide=ctx.createLinearGradient(-(R+18)*K,0,(R+18)*K,0);
+  wallSide.addColorStop(0,"rgba(255,255,255,.24)");
   wallSide.addColorStop(0.35,"rgba(255,255,255,0)");
   wallSide.addColorStop(0.75,"rgba(0,10,25,.20)");
-  wallSide.addColorStop(1,"rgba(0,10,25,.46)");
-  ctx.beginPath(); ctx.arc(0,22,R+18,0,6.29); ctx.fillStyle=wallSide; ctx.fill();
-  /* 側壁肋條：下半圈的短刻線，讓厚壁有實體結構感 */
-  ctx.lineWidth=3; ctx.strokeStyle="rgba(0,15,35,.20)"; ctx.lineCap="round";
-  for(var rib=0;rib<36;rib++){
-    var ra=rib/36*6.283; if(Math.sin(ra)<0.22) continue;
+  wallSide.addColorStop(1,"rgba(0,10,25,.48)");
+  pathPts(ctx,wallPath,true); ctx.fillStyle=wallSide; ctx.fill();
+  /* 側壁肋條：前緣短刻線，讓厚壁有實體結構 */
+  ctx.lineWidth=3; ctx.strokeStyle="rgba(0,15,35,.22)"; ctx.lineCap="round";
+  for(var rib=0;rib<=24;rib++){
+    var ra=rib/24*Math.PI; if(Math.sin(ra)<0.16) continue;
+    var rq=proj45(Math.cos(ra)*(R+16),Math.sin(ra)*(R+16),K);
     ctx.beginPath();
-    ctx.moveTo(Math.cos(ra)*(R+7),22+Math.sin(ra)*(R+7));
-    ctx.lineTo(Math.cos(ra)*(R+16),22+Math.sin(ra)*(R+16));
+    ctx.moveTo(rq.x,rq.y+5);
+    ctx.lineTo(rq.x*1.012,rq.y+wallDepth(ra)-5);
     ctx.stroke();
   }
   ctx.lineCap="butt";
-  /* 碗底反光：側壁下緣一彎淡藍光，像桌面反射 */
-  ctx.beginPath(); ctx.arc(0,22,R+15.5,Math.PI*0.18,Math.PI*0.82);
-  ctx.lineWidth=3; ctx.strokeStyle="rgba(150,205,250,.38)"; ctx.stroke();
-  /* 碗緣上表面：左上受光、右下漸暗，明暗差拉大 */
-  var rimGrad=ctx.createLinearGradient(-R-18,-R-18,R+18,R+18);
+  /* 碗壁下緣反光：桌面反射的一彎淡藍光 */
+  var reflPts=arcPts45(R+18,K,Math.PI*0.16,Math.PI*0.84).map(function(q,i,arr){
+    var a=Math.PI*0.16+(Math.PI*0.68*i/(arr.length-1));
+    return {x:q.x*1.012, y:q.y+wallDepth(a)-2.5};
+  });
+  pathPts(ctx,reflPts,false);
+  ctx.lineWidth=3; ctx.strokeStyle="rgba(150,205,250,.42)"; ctx.stroke();
+  /* 碗緣上表面：透視橢圓環，左上受光、右下漸暗；前緣環帶厚、後緣薄 */
+  var rimGrad=ctx.createLinearGradient(-(R+18)*K,rimBack,(R+18)*K,rimFront);
   rimGrad.addColorStop(0,rimHi); rimGrad.addColorStop(0.38,rimMid);
   rimGrad.addColorStop(0.72,ringCol); rimGrad.addColorStop(1,rimLo);
-  ctx.beginPath(); ctx.arc(0,0,R+18,0,6.29); ctx.fillStyle=rimGrad; ctx.fill();
-  /* 碗狀凹面：中心深、往外漸亮、靠近碗緣轉入斜坡暗部，凹陷感明顯 */
-  var bowl=ctx.createRadialGradient(-18,-24,10,0,0,R+3);
-  bowl.addColorStop(0,floorDeep);
-  bowl.addColorStop(0.34,floorMid);
-  bowl.addColorStop(0.62,floorLit);
-  bowl.addColorStop(0.84,floorSlope);
-  bowl.addColorStop(0.96,slope);
-  bowl.addColorStop(1,slopeTop);
-  ctx.beginPath(); ctx.arc(0,0,R+3,0,6.29); ctx.fillStyle=bowl; ctx.fill();
+  pathPts(ctx,arcPts45(R+18,K,0,6.2832),true); ctx.fillStyle=rimGrad; ctx.fill();
+  /* 碗內凹面：後緣斜坡暗、中心深、前緣斜坡受光——45 度看碗的深度線索 */
+  var floorGrad=ctx.createLinearGradient(0,rimBack,0,rimFront);
+  floorGrad.addColorStop(0,slopeTop);
+  floorGrad.addColorStop(0.16,slope);
+  floorGrad.addColorStop(0.36,floorMid);
+  floorGrad.addColorStop(0.52,floorDeep);
+  floorGrad.addColorStop(0.68,floorMid);
+  floorGrad.addColorStop(0.86,floorLit);
+  floorGrad.addColorStop(1,floorSlope);
+  pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.fillStyle=floorGrad; ctx.fill();
   ctx.save();
-  ctx.beginPath(); ctx.arc(0,0,R+3,0,6.29); ctx.clip();
-  /* 固定光源：左上強柔光、右下暗角、中心再壓深一層 */
-  var sheen=ctx.createRadialGradient(-195,-215,30,-195,-215,440);
-  sheen.addColorStop(0,"rgba(255,255,255,.30)");
-  sheen.addColorStop(0.5,"rgba(255,255,255,.12)");
-  sheen.addColorStop(1,"rgba(255,255,255,0)");
-  ctx.fillStyle=sheen; ctx.fillRect(-R-4,-R-4,(R+4)*2,(R+4)*2);
-  var shadeBR=ctx.createRadialGradient(215,235,40,215,235,500);
-  shadeBR.addColorStop(0,"rgba(4,26,50,.34)");
-  shadeBR.addColorStop(0.55,"rgba(4,26,50,.16)");
-  shadeBR.addColorStop(1,"rgba(4,26,50,0)");
-  ctx.fillStyle=shadeBR; ctx.fillRect(-R-4,-R-4,(R+4)*2,(R+4)*2);
-  var deep=ctx.createRadialGradient(0,0,8,0,0,R*0.55);
-  deep.addColorStop(0,"rgba(8,38,68,.30)");
-  deep.addColorStop(0.7,"rgba(8,38,68,.07)");
+  pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.clip();
+  /* 中心凹陷壓深（橢圓）＋左上柔光＋右下暗角 */
+  ctx.save(); ctx.scale(1,0.66);
+  var deep=ctx.createRadialGradient(0,0,8,0,0,R*0.56*K);
+  deep.addColorStop(0,"rgba(8,38,68,.34)");
+  deep.addColorStop(0.7,"rgba(8,38,68,.08)");
   deep.addColorStop(1,"rgba(8,38,68,0)");
-  ctx.fillStyle=deep; ctx.fillRect(-R-4,-R-4,(R+4)*2,(R+4)*2);
+  ctx.fillStyle=deep; ctx.fillRect(-360,-360,720,720);
   ctx.restore();
-  /* 內側斜坡：上方內壁在陰影裡、下方內壁反光——碗最關鍵的立體線索，兩層漸層帶 */
-  var slopeShade=ctx.createLinearGradient(0,-R,0,R);
-  slopeShade.addColorStop(0,"rgba(5,28,52,.60)");
-  slopeShade.addColorStop(0.30,"rgba(5,28,52,.24)");
+  var sheen=ctx.createRadialGradient(-190,-170,30,-190,-170,430);
+  sheen.addColorStop(0,"rgba(255,255,255,.30)");
+  sheen.addColorStop(0.5,"rgba(255,255,255,.11)");
+  sheen.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=sheen; ctx.fillRect(-360,-300,720,620);
+  var shadeBR=ctx.createRadialGradient(210,190,40,210,190,480);
+  shadeBR.addColorStop(0,"rgba(4,26,50,.32)");
+  shadeBR.addColorStop(0.55,"rgba(4,26,50,.15)");
+  shadeBR.addColorStop(1,"rgba(4,26,50,0)");
+  ctx.fillStyle=shadeBR; ctx.fillRect(-360,-300,720,620);
+  ctx.restore();
+  /* 內側斜坡光影帶：上方（後緣）內壁在陰影裡、下方（前緣）內壁反光 */
+  var slopeShade=ctx.createLinearGradient(0,rimBack,0,rimFront);
+  slopeShade.addColorStop(0,"rgba(5,28,52,.62)");
+  slopeShade.addColorStop(0.30,"rgba(5,28,52,.22)");
   slopeShade.addColorStop(0.52,"rgba(5,28,52,0)");
-  slopeShade.addColorStop(0.74,"rgba(255,255,255,.12)");
-  slopeShade.addColorStop(1,"rgba(255,255,255,.75)");
-  ctx.beginPath(); ctx.arc(0,0,R-17,0,6.29);
-  ctx.lineWidth=36; ctx.strokeStyle=slopeShade; ctx.stroke();
-  var slopeShade2=ctx.createLinearGradient(0,-R,0,R);
-  slopeShade2.addColorStop(0,"rgba(5,28,52,.36)");
-  slopeShade2.addColorStop(0.42,"rgba(5,28,52,0)");
-  slopeShade2.addColorStop(1,"rgba(255,255,255,.45)");
-  ctx.beginPath(); ctx.arc(0,0,R-44,0,6.29);
-  ctx.lineWidth=18; ctx.strokeStyle=slopeShade2; ctx.stroke();
-  /* 刻紋圓圈：上緣陰影＋下緣高光，像刻進碗面的溝槽 */
+  slopeShade.addColorStop(0.76,"rgba(255,255,255,.14)");
+  slopeShade.addColorStop(1,"rgba(255,255,255,.78)");
+  bandPath45(ctx,R+3,R-34,K,0,6.2832); ctx.fillStyle=slopeShade; ctx.fill();
+  var slopeShade2=ctx.createLinearGradient(0,rimBack,0,rimFront);
+  slopeShade2.addColorStop(0,"rgba(5,28,52,.34)");
+  slopeShade2.addColorStop(0.44,"rgba(5,28,52,0)");
+  slopeShade2.addColorStop(1,"rgba(255,255,255,.42)");
+  bandPath45(ctx,R-34,R-58,K,0,6.2832); ctx.fillStyle=slopeShade2; ctx.fill();
+  /* 刻紋橢圓圈：上緣陰影＋下緣高光，像刻進碗面的溝槽 */
   [0.36,0.62,0.86].forEach(function(f){
-    ctx.beginPath(); ctx.arc(0,-1.6,R*f,0,6.29);
-    ctx.lineWidth=3.6; ctx.strokeStyle="rgba(10,45,80,.36)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,2.2,R*f,0,6.29);
-    ctx.lineWidth=2.4; ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.stroke();
+    ctx.save(); ctx.translate(0,-1.6);
+    pathPts(ctx,arcPts45(R*f,K,0,6.2832),true);
+    ctx.lineWidth=3.4; ctx.strokeStyle="rgba(10,45,80,.36)"; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(0,2.2);
+    pathPts(ctx,arcPts45(R*f,K,0,6.2832),true);
+    ctx.lineWidth=2.2; ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.stroke(); ctx.restore();
   });
-  /* 中心凹點：深色凹坑＋下緣反光彎月 */
-  var pit=ctx.createRadialGradient(-8,-10,2,0,0,34);
+  /* 中心凹點：深色凹坑（橢圓）＋前緣反光、後緣陰影 */
+  var pit=ctx.createRadialGradient(-7,-8,2,0,0,34);
   pit.addColorStop(0,mixCol(floorDeep,"#06233f",0.55));
   pit.addColorStop(0.55,floorDeep);
   pit.addColorStop(0.85,slope);
   pit.addColorStop(1,"rgba(20,60,100,0)");
-  ctx.beginPath(); ctx.arc(0,0,33,0,6.29); ctx.fillStyle=pit; ctx.fill();
-  ctx.beginPath(); ctx.arc(0,0,29,Math.PI*0.08,Math.PI*0.92);
+  pathPts(ctx,arcPts45(33,K,0,6.2832),true); ctx.fillStyle=pit; ctx.fill();
+  pathPts(ctx,arcPts45(29,K,Math.PI*0.08,Math.PI*0.92),false);
   ctx.lineWidth=3.5; ctx.strokeStyle="rgba(255,255,255,.65)"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,0,29,Math.PI*1.08,Math.PI*1.92);
+  pathPts(ctx,arcPts45(29,K,Math.PI*1.08,Math.PI*1.92),false);
   ctx.lineWidth=3; ctx.strokeStyle="rgba(5,28,52,.50)"; ctx.stroke();
-  /* 碗緣切邊：左上高光、右下暗邊、內唇上影下光 */
+  /* 碗緣切邊：左上高光、右下暗邊、內唇後影前光 */
   ctx.lineCap="round";
-  ctx.beginPath(); ctx.arc(0,0,R+14.5,Math.PI*0.95,Math.PI*1.75);
-  ctx.lineWidth=6; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,0,R+14.5,Math.PI*0.02,Math.PI*0.70);
-  ctx.lineWidth=6; ctx.strokeStyle="rgba(3,20,40,.50)"; ctx.stroke();
+  pathPts(ctx,arcPts45(R+13.5,K,Math.PI*0.95,Math.PI*1.75),false);
+  ctx.lineWidth=5.5; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
+  pathPts(ctx,arcPts45(R+13.5,K,Math.PI*0.02,Math.PI*0.70),false);
+  ctx.lineWidth=5.5; ctx.strokeStyle="rgba(3,20,40,.50)"; ctx.stroke();
   ctx.lineCap="butt";
-  ctx.beginPath(); ctx.arc(0,0,R+2.5,Math.PI*1.02,Math.PI*1.98);
+  pathPts(ctx,arcPts45(R+2.5,K,Math.PI*1.02,Math.PI*1.98),false);
   ctx.lineWidth=4.5; ctx.strokeStyle="rgba(5,28,52,.60)"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,0,R+2.5,Math.PI*0.08,Math.PI*0.92);
+  pathPts(ctx,arcPts45(R+2.5,K,Math.PI*0.08,Math.PI*0.92),false);
   ctx.lineWidth=4; ctx.strokeStyle="rgba(255,255,255,.50)"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,0,R+18,0,6.29);
+  pathPts(ctx,arcPts45(R+18,K,0,6.2832),true);
   ctx.lineWidth=2; ctx.strokeStyle="rgba(4,24,46,.60)"; ctx.stroke();
-  /* 外圈加速器（四個凸起的墊片）：投影、側面、頂面、高光、暗邊、兩端圓頭螺栓 */
+  /* 外圈加速器（四個凸起墊片）：投影、側面、頂面、高光、暗邊、兩端螺栓；
+     墊片是環帶，前緣的厚、後緣的薄，符合透視 */
   for(var k=0;k<4;k++){
-    var a0=-Math.PI + k*Math.PI/2, a1=a0+0.24*(Math.PI/2);
-    ctx.lineCap="round";
-    ctx.beginPath(); ctx.arc(7,11,R-9,a0,a1);
-    ctx.lineWidth=23; ctx.strokeStyle="rgba(4,24,48,.48)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,6,R-9,a0,a1);
-    ctx.lineWidth=19; ctx.strokeStyle="#0d4d8f"; ctx.stroke();
-    var padGrad=ctx.createLinearGradient(-R,-R,R,R);
+    var a0=-Math.PI+k*Math.PI/2, a1=a0+0.24*(Math.PI/2);
+    ctx.save(); ctx.translate(6,8);
+    bandPath45(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle="rgba(4,24,48,.45)"; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(0,5);
+    bandPath45(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle="#0d4d8f"; ctx.fill(); ctx.restore();
+    var padGrad=ctx.createLinearGradient(-(R)*K,rimBack,R*K,rimFront);
     padGrad.addColorStop(0,"#8fd0ff"); padGrad.addColorStop(0.5,"#2f8fe8"); padGrad.addColorStop(1,"#1663b8");
-    ctx.beginPath(); ctx.arc(0,0,R-9,a0,a1);
-    ctx.lineWidth=19; ctx.strokeStyle=padGrad; ctx.stroke();
-    var padTop=ctx.createLinearGradient(-R,-R,R,R);
+    bandPath45(ctx,R+1,R-21,K,a0,a1); ctx.fillStyle=padGrad; ctx.fill();
+    var padTop=ctx.createLinearGradient(-R*K,rimBack,R*K,rimFront);
     padTop.addColorStop(0,"#cdeaff"); padTop.addColorStop(0.55,"#57b2f2"); padTop.addColorStop(1,"#2b7fd4");
-    ctx.beginPath(); ctx.arc(0,-2.5,R-9,a0,a1);
-    ctx.lineWidth=11; ctx.strokeStyle=padTop; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,-6.5,R-9,a0,a1);
-    ctx.lineWidth=3.5; ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,7.5,R-9,a0,a1);
-    ctx.lineWidth=3; ctx.strokeStyle="rgba(6,45,90,.65)"; ctx.stroke();
-    [a0,a1].forEach(function(aa){
-      var px=Math.cos(aa)*(R-9), py=Math.sin(aa)*(R-9);
-      ctx.save(); ctx.translate(px+3,py+6); ctx.scale(1,0.45);
-      ctx.beginPath(); ctx.arc(0,0,10,0,6.29);
-      ctx.fillStyle="rgba(4,24,48,.38)"; ctx.fill(); ctx.restore();
-      var cap=ctx.createRadialGradient(px-3.5,py-4.5,1,px,py,10);
-      cap.addColorStop(0,"#eaf7ff"); cap.addColorStop(0.45,"#63b6f5"); cap.addColorStop(1,"#145a9e");
-      ctx.beginPath(); ctx.arc(px,py,9.5,0,6.29); ctx.fillStyle=cap; ctx.fill();
-      ctx.lineWidth=1.6; ctx.strokeStyle="rgba(6,45,90,.55)"; ctx.stroke();
-      ctx.beginPath(); ctx.arc(px,py,2.4,0,6.29);
-      ctx.fillStyle="rgba(8,50,95,.65)"; ctx.fill();
-      ctx.beginPath(); ctx.arc(px-3.2,py-4,2,0,6.29);
-      ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fill();
-    });
+    bandPath45(ctx,R-4,R-17,K,a0,a1); ctx.fillStyle=padTop; ctx.fill();
+    ctx.lineCap="round";
+    pathPts(ctx,arcPts45(R-6,K,a0,a1),false);
+    ctx.lineWidth=3.2; ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.stroke();
+    pathPts(ctx,arcPts45(R-19.5,K,a0,a1),false);
+    ctx.lineWidth=2.8; ctx.strokeStyle="rgba(6,45,90,.65)"; ctx.stroke();
     ctx.lineCap="butt";
+    [a0,a1].forEach(function(aa){
+      var q=proj45(Math.cos(aa)*(R-10),Math.sin(aa)*(R-10),K);
+      var cr=10*q.p;
+      ctx.save(); ctx.translate(q.x+3,q.y+6); ctx.scale(1,0.42);
+      ctx.beginPath(); ctx.arc(0,0,cr,0,6.29);
+      ctx.fillStyle="rgba(4,24,48,.38)"; ctx.fill(); ctx.restore();
+      var cap=ctx.createRadialGradient(q.x-3.5,q.y-4.5,1,q.x,q.y,cr);
+      cap.addColorStop(0,"#eaf7ff"); cap.addColorStop(0.45,"#63b6f5"); cap.addColorStop(1,"#145a9e");
+      ctx.save(); ctx.translate(q.x,q.y); ctx.scale(1,0.72);
+      ctx.beginPath(); ctx.arc(0,0,cr,0,6.29); ctx.fillStyle=cap; ctx.fill();
+      ctx.lineWidth=1.6; ctx.strokeStyle="rgba(6,45,90,.55)"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0,2.4,0,6.29);
+      ctx.fillStyle="rgba(8,50,95,.65)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(-3.2,-4,2,0,6.29);
+      ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fill();
+      ctx.restore();
+    });
   }
+  /* 提示文字保持正向好讀，位置走投影（前緣內側） */
+  var hintQ=proj45(0,R-64,K);
   ctx.font="800 16px 'Noto Sans TC',sans-serif"; ctx.textAlign="center";
   ctx.lineWidth=5; ctx.strokeStyle="rgba(255,255,255,.65)";
-  ctx.strokeText("外圈藍色區＝加速器",0,R-56);
+  ctx.strokeText("外圈藍色區＝加速器",hintQ.x,hintQ.y);
   ctx.fillStyle=mutedCol;
-  ctx.fillText("外圈藍色區＝加速器",0,R-56);
-  // 光球（帶地面投影與亮核）
-  S.orbs.forEach(function(o){
-    var c=ATTRS[o.attr].color;
-    ctx.save(); ctx.translate(o.x+4,o.y+13); ctx.scale(1,0.4);
-    ctx.beginPath(); ctx.arc(0,0,15,0,6.29);
-    ctx.fillStyle="rgba(5,26,50,.34)"; ctx.fill(); ctx.restore();
-    var g=ctx.createRadialGradient(o.x-4,o.y-5,2,o.x,o.y,24);
-    g.addColorStop(0,"#ffffff"); g.addColorStop(0.38,c); g.addColorStop(1,"rgba(0,0,0,0)");
-    ctx.beginPath(); ctx.arc(o.x,o.y,24,0,6.29); ctx.fillStyle=g; ctx.fill();
-    ctx.beginPath(); ctx.arc(o.x-4,o.y-5,4.5,0,6.29);
-    ctx.fillStyle="rgba(255,255,255,.95)"; ctx.fill();
-    ctx.fillStyle="#fff"; ctx.font="900 17px 'Noto Sans TC',sans-serif";
-    ctx.fillText(o.attr,o.x,o.y+6);
+  ctx.fillText("外圈藍色區＝加速器",hintQ.x,hintQ.y);
+  /* 光球與陀螺依物理 y 排序繪製：遠的先畫、近的蓋住遠的 */
+  var drawables=[];
+  S.orbs.forEach(function(o){ drawables.push({y:o.y,orb:o}); });
+  S.entities.forEach(function(e){ if(!e.dead) drawables.push({y:e.y,ent:e}); });
+  drawables.sort(function(a,b){ return a.y-b.y; });
+  drawables.forEach(function(d){
+    if(d.orb){
+      var o=d.orb, q=proj45(o.x,o.y,K), c=ATTRS[o.attr].color, orad=24*q.p;
+      ctx.save(); ctx.translate(q.x+4*q.p,q.y+13*q.p); ctx.scale(1,0.4);
+      ctx.beginPath(); ctx.arc(0,0,15*q.p,0,6.29);
+      ctx.fillStyle="rgba(5,26,50,.34)"; ctx.fill(); ctx.restore();
+      var g=ctx.createRadialGradient(q.x-4*q.p,q.y-5*q.p,2,q.x,q.y,orad);
+      g.addColorStop(0,"#ffffff"); g.addColorStop(0.38,c); g.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.beginPath(); ctx.arc(q.x,q.y,orad,0,6.29); ctx.fillStyle=g; ctx.fill();
+      ctx.beginPath(); ctx.arc(q.x-4*q.p,q.y-5*q.p,4.5*q.p,0,6.29);
+      ctx.fillStyle="rgba(255,255,255,.95)"; ctx.fill();
+      ctx.fillStyle="#fff"; ctx.font="900 "+Math.round(17*q.p)+"px 'Noto Sans TC',sans-serif";
+      ctx.fillText(o.attr,q.x,q.y+6*q.p);
+    }else{
+      drawTop(ctx,d.ent,K);
+    }
   });
-  // 陀螺
-  S.entities.forEach(function(e){ if(!e.dead) drawTop(ctx,e); });
-  // 特效文字
+  /* 特效文字：位置走投影，文字本身正向不壓扁 */
   var now=Date.now();
   S.effects.forEach(function(ef){
-    var t=(now-ef.born)/(ef.dur||1100);
+    var t=(now-ef.born)/(ef.dur||1100), q=proj45(ef.x,ef.y,K);
     ctx.globalAlpha=1-t;
-    ctx.font="900 "+(30+t*14)+"px 'Noto Sans TC',sans-serif";
+    ctx.font="900 "+Math.round((30+t*14)*clamp(q.p,0.85,1.15))+"px 'Noto Sans TC',sans-serif";
     ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,.35)";
-    var y=ef.y-34-t*44;
-    ctx.strokeText(ef.text,ef.x,y);
-    ctx.fillStyle=ef.color; ctx.fillText(ef.text,ef.x,y);
+    var y=q.y-34-t*44;
+    ctx.strokeText(ef.text,q.x,y);
+    ctx.fillStyle=ef.color; ctx.fillText(ef.text,q.x,y);
     ctx.globalAlpha=1;
   });
   ctx.restore();
 }
-function drawTop(ctx,e){
+function drawTop(ctx,e,K){
   var top=topById(e.topId);
-  ctx.save(); ctx.translate(e.x,e.y);
-  if(e.boost>0){
-    ctx.beginPath(); ctx.arc(0,0,e.r+13+Math.sin(Date.now()/40)*3,0,6.29);
-    ctx.lineWidth=5; ctx.strokeStyle="rgba(61,155,255,.9)"; ctx.stroke();
+  var q=proj45(e.x,e.y,K), rr=e.r*q.p; /* 近大遠小 */
+  ctx.save(); ctx.translate(q.x,q.y);
+  /* 地面光環貼著碗面：橢圓（水平圓在 45 度下的樣子） */
+  function floorRing(rad,lw,style,fill){
+    ctx.save(); ctx.scale(1,0.72);
+    ctx.beginPath(); ctx.arc(0,0,rad,0,6.29);
+    if(fill){ ctx.fillStyle=fill; ctx.fill(); }
+    ctx.lineWidth=lw; ctx.strokeStyle=style; ctx.stroke();
+    ctx.restore();
   }
-  if(e.shieldUntil&&Date.now()<e.shieldUntil){
-    ctx.beginPath(); ctx.arc(0,0,e.r+9,0,6.29);
-    ctx.lineWidth=4; ctx.strokeStyle="rgba(46,184,113,.85)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,0,e.r+9,0,6.29);
-    ctx.fillStyle="rgba(46,184,113,.14)"; ctx.fill();
-  }
-  if(e.hasteUntil&&Date.now()<e.hasteUntil){
-    ctx.beginPath(); ctx.arc(0,0,e.r+6+Math.sin(Date.now()/60)*2,0,6.29);
-    ctx.lineWidth=3.5; ctx.strokeStyle="rgba(18,165,160,.85)"; ctx.stroke();
-  }
-  /* 投影：光源在左上，影子往右下；速度越快／極限衝擊／被打飛時像離地越高，
-     影子就越偏移、越擴散、越淡；慢下來時貼回碗面、較濃較小 */
+  if(e.boost>0) floorRing(rr+13*q.p+Math.sin(Date.now()/40)*3,5,"rgba(61,155,255,.9)");
+  if(e.shieldUntil&&Date.now()<e.shieldUntil)
+    floorRing(rr+9*q.p,4,"rgba(46,184,113,.85)","rgba(46,184,113,.14)");
+  if(e.hasteUntil&&Date.now()<e.hasteUntil)
+    floorRing(rr+6*q.p+Math.sin(Date.now()/60)*2,3.5,"rgba(18,165,160,.85)");
+  /* 投影：光源左上，影子往右下；速度越快／極限衝擊／被打飛時離地越高，影子越偏移擴散變淡 */
   var spd=Math.hypot(e.vx||0,e.vy||0);
   var lift=clamp(spd/640,0,1)*0.55+(e.boost>0?0.3:0)+(e.out?0.35:0);
   lift=clamp(lift,0,1);
-  var shX=4+lift*13, shY=e.r*0.72+lift*10, shR=e.r*(0.98+lift*0.24);
-  ctx.save(); ctx.translate(shX,shY); ctx.scale(1,0.38);
+  var shX=(4+lift*13)*q.p, shY=rr*0.52+lift*10*q.p, shR=rr*(0.98+lift*0.24);
+  ctx.save(); ctx.translate(shX,shY); ctx.scale(1,0.36);
   var shGrad=ctx.createRadialGradient(0,0,shR*0.12,0,0,shR);
   shGrad.addColorStop(0,"rgba(5,24,48,"+(0.46-lift*0.18)+")");
   shGrad.addColorStop(0.65,"rgba(5,24,48,"+(0.26-lift*0.10)+")");
   shGrad.addColorStop(1,"rgba(5,24,48,0)");
   ctx.beginPath(); ctx.arc(0,0,shR,0,6.29); ctx.fillStyle=shGrad; ctx.fill();
   ctx.restore();
-  /* 接觸暗面：陀螺正下方一小圈，貼著碗面 */
-  ctx.save(); ctx.translate(1,e.r*0.64); ctx.scale(1,0.34);
-  var ctGrad=ctx.createRadialGradient(0,0,2,0,0,e.r*0.82);
+  ctx.save(); ctx.translate(q.p,rr*0.46); ctx.scale(1,0.32);
+  var ctGrad=ctx.createRadialGradient(0,0,2,0,0,rr*0.82);
   ctGrad.addColorStop(0,"rgba(5,24,48,"+(0.30-lift*0.16)+")");
   ctGrad.addColorStop(1,"rgba(5,24,48,0)");
-  ctx.beginPath(); ctx.arc(0,0,e.r*0.82,0,6.29); ctx.fillStyle=ctGrad; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,rr*0.82,0,6.29); ctx.fillStyle=ctGrad; ctx.fill();
   ctx.restore();
-  /* 齒輪外形（旋轉）；側面厚度＝同一外形往下擠出兩層深色，頂面再蓋上去 */
-  var teeth=e.transformed?12:9;
+  /* 齒輪外形：水平圓盤在 45 度下是橢圓——先在平面內旋轉，再垂直壓縮；
+     側面厚度＝同一外形往下擠出兩層深色，頂面再蓋上去 */
+  var teeth=e.transformed?12:9, SQUASH=0.74;
   function gearPath(){
     var g=new Path2D();
     for(var i=0;i<teeth*2;i++){
-      var a=i/(teeth*2)*6.283, rr=i%2? e.r*0.86 : e.r;
-      var x=Math.cos(a)*rr, y=Math.sin(a)*rr;
+      var a=i/(teeth*2)*6.283, rad=i%2? rr*0.86 : rr;
+      var x=Math.cos(a)*rad, y=Math.sin(a)*rad;
       if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
     }
     g.closePath(); return g;
   }
-  var gear=gearPath(), thick=Math.max(4,e.r*0.17);
+  var gear=gearPath(), thick=Math.max(4,rr*0.20);
   [[thick,mixCol(top.color,"#000000",0.52)],[thick*0.55,mixCol(top.color,"#000000",0.30)]].forEach(function(layer){
-    ctx.save(); ctx.translate(0,layer[0]); ctx.rotate(e.rot);
+    ctx.save(); ctx.translate(0,layer[0]); ctx.scale(1,SQUASH); ctx.rotate(e.rot);
     ctx.fillStyle=layer[1]; ctx.fill(gear); ctx.restore();
   });
-  ctx.save(); ctx.rotate(e.rot);
+  ctx.save(); ctx.scale(1,SQUASH); ctx.rotate(e.rot);
   ctx.fillStyle=top.color; ctx.fill(gear);
-  /* 頂面斜面光影：左上亮、右下暗（跟著齒輪轉的材質光澤） */
-  var bevel=ctx.createLinearGradient(-e.r,-e.r,e.r,e.r);
+  var bevel=ctx.createLinearGradient(-rr,-rr,rr,rr);
   bevel.addColorStop(0,"rgba(255,255,255,.48)");
   bevel.addColorStop(0.45,"rgba(255,255,255,0)");
   bevel.addColorStop(1,"rgba(0,0,0,.42)");
   ctx.fillStyle=bevel; ctx.fill(gear);
-  /* 齒緣切邊：左上白邊、右下黑邊 */
-  var edgeGrad=ctx.createLinearGradient(-e.r,-e.r,e.r,e.r);
+  var edgeGrad=ctx.createLinearGradient(-rr,-rr,rr,rr);
   edgeGrad.addColorStop(0,"rgba(255,255,255,.85)");
   edgeGrad.addColorStop(0.5,"rgba(0,0,0,.30)");
   edgeGrad.addColorStop(1,"rgba(0,0,0,.60)");
   ctx.lineWidth=2.5; ctx.strokeStyle=edgeGrad; ctx.stroke(gear);
-  /* 旋轉記號：三個小點跟著轉，看得出轉速方向 */
   for(var m=0;m<3;m++){
     var ma=m/3*6.283;
-    ctx.beginPath(); ctx.arc(Math.cos(ma)*e.r*0.74,Math.sin(ma)*e.r*0.74,e.r*0.075,0,6.29);
+    ctx.beginPath(); ctx.arc(Math.cos(ma)*rr*0.74,Math.sin(ma)*rr*0.74,rr*0.075,0,6.29);
     ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fill();
-    ctx.beginPath(); ctx.arc(Math.cos(ma)*e.r*0.74-1,Math.sin(ma)*e.r*0.74-1.4,e.r*0.04,0,6.29);
+    ctx.beginPath(); ctx.arc(Math.cos(ma)*rr*0.74-1,Math.sin(ma)*rr*0.74-1.4,rr*0.04,0,6.29);
     ctx.fillStyle="rgba(255,255,255,.65)"; ctx.fill();
   }
   ctx.restore();
-  /* 圓頂內圈：高光固定在左上（不跟著旋轉），像球面受光 */
-  var dome=ctx.createRadialGradient(-e.r*0.22,-e.r*0.26,e.r*0.06,0,0,e.r*0.64);
+  /* 圓頂內圈與中心屬性蓋：同樣壓成橢圓，高光固定左上不跟著旋轉 */
+  ctx.save(); ctx.scale(1,SQUASH);
+  var dome=ctx.createRadialGradient(-rr*0.22,-rr*0.26,rr*0.06,0,0,rr*0.64);
   dome.addColorStop(0,mixCol(top.color,"#ffffff",0.78));
   dome.addColorStop(0.45,mixCol(top.color,"#ffffff",0.28));
   dome.addColorStop(0.82,top.color);
   dome.addColorStop(1,mixCol(top.color,"#000000",0.38));
-  ctx.beginPath(); ctx.arc(0,0,e.r*0.62,0,6.29); ctx.fillStyle=dome; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,rr*0.62,0,6.29); ctx.fillStyle=dome; ctx.fill();
   ctx.lineWidth=2; ctx.strokeStyle="rgba(0,0,0,.32)"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,0,e.r*0.60,Math.PI*0.15,Math.PI*0.85);
+  ctx.beginPath(); ctx.arc(0,0,rr*0.60,Math.PI*0.15,Math.PI*0.85);
   ctx.lineWidth=2.4; ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.stroke();
-  /* 中心屬性蓋：小球面＋固定亮點 */
   var attrCol=ATTRS[top.attr].color;
-  var capG=ctx.createRadialGradient(-e.r*0.13,-e.r*0.16,e.r*0.03,0,0,e.r*0.36);
+  var capG=ctx.createRadialGradient(-rr*0.13,-rr*0.16,rr*0.03,0,0,rr*0.36);
   capG.addColorStop(0,mixCol(attrCol,"#ffffff",0.70));
   capG.addColorStop(0.5,attrCol);
   capG.addColorStop(1,mixCol(attrCol,"#000000",0.42));
-  ctx.beginPath(); ctx.arc(0,0,e.r*0.34,0,6.29); ctx.fillStyle=capG; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,rr*0.34,0,6.29); ctx.fillStyle=capG; ctx.fill();
   ctx.lineWidth=2; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
-  /* 固定位置的鏡面高光（旋轉時不動，立體感的關鍵） */
-  var spec=ctx.createRadialGradient(0,0,1,0,0,e.r*0.34);
+  ctx.restore();
+  /* 鏡面高光（固定位置，立體感關鍵） */
+  var spec=ctx.createRadialGradient(0,0,1,0,0,rr*0.34);
   spec.addColorStop(0,"rgba(255,255,255,.85)");
   spec.addColorStop(0.45,"rgba(255,255,255,.28)");
   spec.addColorStop(1,"rgba(255,255,255,0)");
-  ctx.save(); ctx.translate(-e.r*0.30,-e.r*0.36); ctx.rotate(-0.6); ctx.scale(1,0.62);
-  ctx.beginPath(); ctx.arc(0,0,e.r*0.34,0,6.29);
+  ctx.save(); ctx.translate(-rr*0.30,-rr*0.27); ctx.rotate(-0.6); ctx.scale(1,0.55);
+  ctx.beginPath(); ctx.arc(0,0,rr*0.34,0,6.29);
   ctx.fillStyle=spec; ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.arc(-e.r*0.13,-e.r*0.16,e.r*0.07,0,6.29);
+  ctx.beginPath(); ctx.arc(-rr*0.13,-rr*0.12,rr*0.07,0,6.29);
   ctx.fillStyle="rgba(255,255,255,.95)"; ctx.fill();
   ctx.restore();
-  // 名牌（不旋轉，帶投影與漸層）
-  ctx.save(); ctx.translate(e.x,e.y);
+  /* 名牌與血條：正向、不壓扁、固定字級，遠近都好讀 */
+  ctx.save(); ctx.translate(q.x,q.y);
   var label=top.name+"・"+top.attr;
   ctx.font="900 16px 'Noto Sans TC',sans-serif";
   var w=ctx.measureText(label).width+18;
-  var ly=-e.r-30;
+  var ly=-rr*SQUASH-30;
   ctx.beginPath();
   if(ctx.roundRect) ctx.roundRect(-w/2,ly+3,w,23,11); else ctx.rect(-w/2,ly+3,w,23);
   ctx.fillStyle="rgba(4,22,42,.38)"; ctx.fill();
@@ -2005,7 +2050,6 @@ function drawTop(ctx,e){
   ctx.lineWidth=1.2; ctx.strokeStyle="rgba(255,255,255,.45)"; ctx.stroke();
   ctx.fillStyle="#fff"; ctx.textAlign="center";
   ctx.fillText(label,0,ly+17);
-  // 血條（名牌上方）
   if(e.maxHp && !e.out){
     var pct=clamp(e.hp/e.maxHp,0,1), bw=46;
     ctx.beginPath();
@@ -2299,71 +2343,84 @@ function drawMini(entities){
   var cv=$("miniArena"), ctx=cv.getContext("2d");
   var arenaCol=cssVar("--arena"), ringCol=cssVar("--arena-ring"), lineCol=cssVar("--arena-line");
   ctx.clearRect(0,0,300,300);
-  ctx.save(); ctx.translate(150,146); ctx.scale(0.98,0.95);
-  /* 小地圖同樣是深碗（不晃動，手機面板保持穩定）：地面影、側壁、碗緣、凹面、內壁光影 */
-  ctx.save(); ctx.translate(5,14); ctx.scale(1,0.9);
-  var mShadow=ctx.createRadialGradient(0,0,70,0,0,152);
+  ctx.save(); ctx.translate(150,132);
+  /* 小地圖同步 45 度視角（不晃動）：橢圓碗、前緣厚壁、近大遠小，位置判斷與平板一致 */
+  var K=0.415;
+  var rimFront=proj45(0,R+18,K).y, rimBack=proj45(0,-(R+18),K).y;
+  ctx.save(); ctx.translate(7,rimFront+10); ctx.scale(1,0.17);
+  var mShadow=ctx.createRadialGradient(0,0,80,0,0,150);
   mShadow.addColorStop(0,"rgba(5,24,44,.45)");
   mShadow.addColorStop(0.85,"rgba(5,24,44,.18)");
   mShadow.addColorStop(1,"rgba(5,24,44,0)");
-  ctx.beginPath(); ctx.arc(0,0,152,0,6.29); ctx.fillStyle=mShadow; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,150,0,6.29); ctx.fillStyle=mShadow; ctx.fill();
   ctx.restore();
-  var mWall=ctx.createLinearGradient(0,-142,0,152);
+  var wallTopPts=arcPts45(R+18,K,0,Math.PI);
+  var wallBotPts=wallTopPts.slice().reverse().map(function(q,i,arr){
+    var a=Math.PI-(Math.PI*i/(arr.length-1));
+    return {x:q.x*1.012, y:q.y+6+17*Math.max(0,Math.sin(a))};
+  });
+  var mWall=ctx.createLinearGradient(0,0,0,rimFront+24);
   mWall.addColorStop(0,mixCol(ringCol,"#14507f",0.34));
   mWall.addColorStop(1,mixCol(ringCol,"#041e38",0.68));
-  ctx.beginPath(); ctx.arc(0,9,142,0,6.29); ctx.fillStyle=mWall; ctx.fill();
-  var mRim=ctx.createLinearGradient(-142,-142,142,142);
+  pathPts(ctx,wallTopPts.concat(wallBotPts),true); ctx.fillStyle=mWall; ctx.fill();
+  var mRim=ctx.createLinearGradient(-142,rimBack,142,rimFront);
   mRim.addColorStop(0,mixCol(ringCol,"#e8f6ff",0.50));
   mRim.addColorStop(0.45,mixCol(ringCol,"#4a9be0",0.40));
   mRim.addColorStop(1,mixCol(ringCol,"#14507f",0.40));
-  ctx.beginPath(); ctx.arc(0,0,142,0,6.29); ctx.fillStyle=mRim; ctx.fill();
-  var miniBowl=ctx.createRadialGradient(-8,-11,5,0,0,136);
-  miniBowl.addColorStop(0,mixCol(arenaCol,"#0f5fb8",0.55));
-  miniBowl.addColorStop(0.34,mixCol(arenaCol,"#3d8fd9",0.38));
-  miniBowl.addColorStop(0.62,mixCol(arenaCol,"#a5d6fa",0.30));
-  miniBowl.addColorStop(0.9,mixCol(lineCol,"#6db1e8",0.45));
-  miniBowl.addColorStop(1,mixCol(ringCol,"#0f5a9e",0.30));
-  ctx.beginPath(); ctx.arc(0,0,136,0,6.29); ctx.fillStyle=miniBowl; ctx.fill();
-  var mSlope=ctx.createLinearGradient(0,-136,0,136);
+  pathPts(ctx,arcPts45(R+18,K,0,6.2832),true); ctx.fillStyle=mRim; ctx.fill();
+  var miniBowl=ctx.createLinearGradient(0,rimBack,0,rimFront);
+  miniBowl.addColorStop(0,mixCol(ringCol,"#0f5a9e",0.30));
+  miniBowl.addColorStop(0.2,mixCol(lineCol,"#6db1e8",0.45));
+  miniBowl.addColorStop(0.42,mixCol(arenaCol,"#3d8fd9",0.38));
+  miniBowl.addColorStop(0.55,mixCol(arenaCol,"#0f5fb8",0.55));
+  miniBowl.addColorStop(0.75,mixCol(arenaCol,"#3d8fd9",0.38));
+  miniBowl.addColorStop(1,mixCol(arenaCol,"#a5d6fa",0.30));
+  pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.fillStyle=miniBowl; ctx.fill();
+  var mSlope=ctx.createLinearGradient(0,rimBack,0,rimFront);
   mSlope.addColorStop(0,"rgba(5,28,52,.62)");
   mSlope.addColorStop(0.34,"rgba(5,28,52,.20)");
   mSlope.addColorStop(0.55,"rgba(5,28,52,0)");
   mSlope.addColorStop(1,"rgba(255,255,255,.72)");
-  ctx.beginPath(); ctx.arc(0,0,128,0,6.29);
-  ctx.lineWidth=16; ctx.strokeStyle=mSlope; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,-1,88,0,6.29);
-  ctx.lineWidth=2.4; ctx.strokeStyle="rgba(10,45,80,.34)"; ctx.stroke();
-  ctx.beginPath(); ctx.arc(0,1.4,88,0,6.29);
-  ctx.lineWidth=1.8; ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.stroke();
+  bandPath45(ctx,R+3,R-36,K,0,6.2832); ctx.fillStyle=mSlope; ctx.fill();
+  ctx.save(); ctx.translate(0,-1);
+  pathPts(ctx,arcPts45(R*0.62,K,0,6.2832),true);
+  ctx.lineWidth=2.2; ctx.strokeStyle="rgba(10,45,80,.34)"; ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(0,1.4);
+  pathPts(ctx,arcPts45(R*0.62,K,0,6.2832),true);
+  ctx.lineWidth=1.6; ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.stroke(); ctx.restore();
   ctx.lineCap="round";
-  ctx.beginPath(); ctx.arc(0,0,139.5,Math.PI*0.95,Math.PI*1.75);
-  ctx.lineWidth=3.4; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
+  pathPts(ctx,arcPts45(R+13,K,Math.PI*0.95,Math.PI*1.75),false);
+  ctx.lineWidth=3.2; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
   ctx.lineCap="butt";
-  entities.forEach(function(e){
-    if(e.dead) return;
-    var px=e.x*136, py=e.y*136, pr=Math.max(7,e.r*136);
-    ctx.save(); ctx.translate(px+2,py+pr*0.72); ctx.scale(1,0.38);
-    ctx.beginPath(); ctx.arc(0,0,pr*0.95,0,6.29);
-    ctx.fillStyle="rgba(5,24,48,.42)"; ctx.fill(); ctx.restore();
-    var base=e.side==="blue"?"#1e7fe0":"#e83a4e";
-    var ball=ctx.createRadialGradient(px-pr*0.36,py-pr*0.42,1,px,py,pr*1.05);
-    ball.addColorStop(0,mixCol(base,"#ffffff",0.72));
-    ball.addColorStop(0.5,base);
-    ball.addColorStop(1,mixCol(base,"#000000",0.40));
-    ctx.beginPath(); ctx.arc(px,py,pr,0,6.29);
-    ctx.fillStyle=ball; ctx.globalAlpha=e.out?0.4:1; ctx.fill(); ctx.globalAlpha=1;
-    ctx.lineWidth=2; ctx.strokeStyle="#fff"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(px-pr*0.36,py-pr*0.42,pr*0.2,0,6.29);
-    ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fill();
-    if(!e.out && typeof e.hp==="number"){
-      ctx.beginPath();
-      ctx.arc(px,py,pr+3.5,-Math.PI/2,-Math.PI/2+e.hp*6.283);
-      ctx.lineWidth=3; ctx.strokeStyle=e.hp>0.5?"#1faa59":e.hp>0.25?"#ff8c2e":"#e83a4e"; ctx.stroke();
-    }
-  });
+  /* 陀螺依 y 排序：遠的先畫、近的蓋住；座標由正規化換回物理座標走同一投影 */
+  entities.filter(function(e){ return !e.dead; })
+    .sort(function(a,b){ return a.y-b.y; })
+    .forEach(function(e){
+      var q=proj45(e.x*360,e.y*360,K), pr=Math.max(6.5,e.r*360*q.p);
+      ctx.save(); ctx.translate(q.x+2,q.y+pr*0.55); ctx.scale(1,0.36);
+      ctx.beginPath(); ctx.arc(0,0,pr*0.95,0,6.29);
+      ctx.fillStyle="rgba(5,24,48,.42)"; ctx.fill(); ctx.restore();
+      var base=e.side==="blue"?"#1e7fe0":"#e83a4e";
+      ctx.save(); ctx.translate(q.x,q.y); ctx.scale(1,0.76);
+      var ball=ctx.createRadialGradient(-pr*0.36,-pr*0.42,1,0,0,pr*1.05);
+      ball.addColorStop(0,mixCol(base,"#ffffff",0.72));
+      ball.addColorStop(0.5,base);
+      ball.addColorStop(1,mixCol(base,"#000000",0.40));
+      ctx.beginPath(); ctx.arc(0,0,pr,0,6.29);
+      ctx.fillStyle=ball; ctx.globalAlpha=e.out?0.4:1; ctx.fill(); ctx.globalAlpha=1;
+      ctx.lineWidth=2; ctx.strokeStyle="#fff"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(-pr*0.36,-pr*0.42,pr*0.2,0,6.29);
+      ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fill();
+      ctx.restore();
+      if(!e.out && typeof e.hp==="number"){
+        ctx.beginPath();
+        ctx.ellipse(q.x,q.y,pr+3.5,(pr+3.5)*0.76,0,-Math.PI/2,-Math.PI/2+e.hp*6.283);
+        ctx.lineWidth=3; ctx.strokeStyle=e.hp>0.5?"#1faa59":e.hp>0.25?"#ff8c2e":"#e83a4e"; ctx.stroke();
+      }
+    });
   ctx.restore();
 }
-/* ================= 浮紋描畫（手機） ================= */
+/* ================= 符文描畫（手機） ================= */
 var G={id:null,idx:null,diff:0,checks:[],prog:0,started:false,tracing:false,
   stray:0,remain:0,total:1,cd:0,done:false,lastX:0,lastY:0,tickStage:0,opp:false};
 function glyphChecks(pts){
@@ -2401,10 +2458,10 @@ function updateGlyphUi(st){
 function glyphStatusText(){
   if(G.id!==null&&G.idx!==null){
     if(G.done) return "描完了！絕招發動中…";
-    return "照著浮紋路徑描畫，從綠色起點開始！描完放絕招"+(G.opp?"（對手浮紋也出現了）":"");
+    return "照著符文路徑描畫，從綠色起點開始！描完放絕招"+(G.opp?"（對手符文也出現了）":"");
   }
-  if(C.phase!=="battle") return "戰鬥中浮紋會隨機出現，照著路徑描完就能放絕招！";
-  return "浮紋能量累積中…約 "+Math.max(1,Math.ceil(G.cd/1000))+" 秒後出現"+(G.opp?"（對手浮紋出現中！）":"");
+  if(C.phase!=="battle") return "戰鬥中符文會隨機出現，照著路徑描完就能放絕招！";
+  return "符文能量累積中…約 "+Math.max(1,Math.ceil(G.cd/1000))+" 秒後出現"+(G.opp?"（對手符文出現中！）":"");
 }
 function drawGlyph(){
   var cv=$("glyphCanvas"); if(!cv) return;
@@ -2421,7 +2478,7 @@ function drawGlyph(){
     ctx.strokeStyle=cssVar("--line"); ctx.lineWidth=3; ctx.setLineDash([8,8]);
     ctx.beginPath(); ctx.arc(160,160,86,0,6.29); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle=cssVar("--muted"); ctx.font="900 20px 'Noto Sans TC',sans-serif";
-    ctx.textAlign="center"; ctx.fillText("浮紋累積中…",160,168);
+    ctx.textAlign="center"; ctx.fillText("符文累積中…",160,168);
     return;
   }
   var pts=GLYPHS[G.idx].pts;
@@ -2496,7 +2553,7 @@ function glyphTraceMove(x,y){
       G.done=true;
       sfx("glyphFail"); if(navigator.vibrate) try{navigator.vibrate(120);}catch(e){}
       sendToHost({t:"glyphFail",id:G.id});
-      $("glyphStatus").textContent="畫偏太多了，浮紋消散…冷卻後再來";
+      $("glyphStatus").textContent="畫偏太多了，符文消散…冷卻後再來";
       drawGlyph(); return;
     }
   }
@@ -2530,7 +2587,7 @@ function glyphTraceMove(x,y){
   cv.addEventListener("pointerup",end);
   cv.addEventListener("pointercancel",end);
 })();
-/* 光球冷卻＋浮紋倒數顯示 */
+/* 光球冷卻＋符文倒數顯示 */
 setInterval(function(){
   if(C.phase!=="battle") return;
   var remain=Math.max(0,C.orbCdEnd-Date.now());
