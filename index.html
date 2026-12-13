@@ -256,19 +256,22 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
   position:fixed;z-index:40;
   left:max(12px,env(safe-area-inset-left,0px));
   bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  width:212px;background:var(--panel);border:2px solid var(--line);border-radius:18px;
+  width:244px;background:var(--panel);border:2px solid var(--line);border-radius:18px;
   padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;
   transition:opacity .25s;
 }
-.qr-box{background:#fff;padding:8px;border-radius:12px;line-height:0;align-self:center}
-.qr-box img,.qr-box canvas{width:172px;height:172px;transition:width .25s,height .25s}
+/* 白邊是 QR 的靜區，留寬一點手機相機才好對焦辨識 */
+.qr-box{background:#fff;padding:14px;border-radius:12px;line-height:0;align-self:center}
+.qr-box img,.qr-box canvas{width:184px;height:184px;transition:width .25s,height .25s}
 .lobby-info{min-width:0;text-align:center}
 .lobby-info h3{font-size:17px;font-weight:900;margin-bottom:2px}
 .lobby-info p{margin:0;color:var(--muted);line-height:1.45;font-size:13.5px}
+.lobby-info p.join-url{margin-top:8px;font-size:12px;line-height:1.55;word-break:break-all}
+.lobby-info p.join-url b{color:var(--ink);font-size:12.5px}
 .room-code{font-family:ui-rounded,"SF Pro Rounded",monospace;font-size:30px;font-weight:800;letter-spacing:.22em;line-height:1.15;margin-top:2px}
 .room-code small{font-size:13px;letter-spacing:.08em;color:var(--muted);font-family:"Noto Sans TC",sans-serif;font-weight:800;margin-right:8px;vertical-align:middle}
 /* 雙方都加入／戰鬥中：縮小半透明，位置不變，斷線仍掃得到 */
-.lobby-bar.compact{width:152px;opacity:.92}
+.lobby-bar.compact{width:168px;opacity:.92}
 .lobby-bar.compact:hover,.lobby-bar.compact:focus-within{opacity:1}
 .lobby-bar.compact .qr-box img,.lobby-bar.compact .qr-box canvas{width:112px;height:112px}
 .lobby-bar.compact .qr-box>div{width:112px !important;height:112px !important}
@@ -276,9 +279,9 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
 .lobby-bar.compact .lobby-info p{display:none}
 .lobby-bar.compact .room-code{font-size:22px}
 @media(max-width:640px){
-  .lobby-bar{width:172px;padding:10px}
-  .qr-box img,.qr-box canvas{width:136px;height:136px}
-  .lobby-bar.compact{width:132px}
+  .lobby-bar{width:196px;padding:10px}
+  .qr-box img,.qr-box canvas{width:140px;height:140px}
+  .lobby-bar.compact{width:152px}
   .lobby-bar.compact .qr-box img,.lobby-bar.compact .qr-box canvas{width:96px;height:96px}
   .room-code{font-size:24px}
 }
@@ -556,7 +559,7 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
         <button class="diff-btn" type="button" data-level="hard" aria-pressed="false">困難</button>
       </div>
     </div>
-    <p class="footer-note">連線方式：三台裝置透過瀏覽器即時連線（WebRTC）同步，不需要註冊任何服務。<br>小提醒：請用分享連結在平板的瀏覽器開啟本頁，手機掃碼才連得到同一個房間。</p>
+    <p class="footer-note">連線方式：三台裝置透過瀏覽器即時連線（WebRTC）同步，不需要註冊任何服務。<br>平板在哪裡開都可以，QR Code 會帶手機到公開網址加入房間；掃不到就用手機瀏覽器開 milkcoffeemilk.github.io/battle-top-qr，輸入平板上的房間代碼。</p>
   </section>
 
   <!-- ======== 平板主畫面 ======== -->
@@ -586,6 +589,7 @@ body.host-mode .banner .drag-handle{position:absolute;top:0;left:50%;transform:t
         <h3 id="lobbyTitle">手機掃 QR Code 加入</h3>
         <p id="lobbyText">第一支藍方、第二支紅方；掃不到也可輸房間代碼加入。</p>
         <div class="room-code"><small>房間代碼</small><span id="roomCodeText">------</span></div>
+        <p class="join-url">掃不到時，手機瀏覽器開<br><b>milkcoffeemilk.github.io/<wbr>battle-top-qr</b><br>再輸入上方房間代碼</p>
         <button class="btn gold hidden" id="btnHostRetry" type="button" style="margin-top:12px">重新連線</button>
       </div>
     </div>
@@ -1815,16 +1819,20 @@ function makeRoomCode(){
   for(var i=0;i<6;i++) out+=chars[Math.floor(Math.random()*chars.length)];
   return out;
 }
+/* QR Code 一律編公開網址，不要用平板當下開啟的網址：
+   平板若在 Muse App 裡開，當下網址是 App 內部網址，
+   手機掃了開不起來，而且網址太長 QR 太密、相機也難掃。
+   公開網址短，QR 稀疏好掃，手機開了就自動加入房間。 */
+var PUBLIC_JOIN_URL="https://milkcoffeemilk.github.io/battle-top-qr/";
 function roomUrl(code){
-  var base = location.href.split("#")[0].split("?")[0];
-  return base + "?room=" + encodeURIComponent(code);
+  return PUBLIC_JOIN_URL + "?room=" + encodeURIComponent(code);
 }
 function drawQr(code){
   var box=$("qrBox"); box.innerHTML="";
   if(window.QRCode){
-    try{ new QRCode(box,{text:roomUrl(code),width:336,height:336,correctLevel:QRCode.CorrectLevel.M}); return; }catch(e){}
+    try{ new QRCode(box,{text:roomUrl(code),width:396,height:396,correctLevel:QRCode.CorrectLevel.M}); return; }catch(e){}
   }
-  box.innerHTML='<div style="width:172px;height:172px;display:grid;place-items:center;color:#12314d;font-weight:900;text-align:center;padding:12px">QR Code 載入失敗<br>請用房間代碼加入</div>';
+  box.innerHTML='<div style="width:184px;height:184px;display:grid;place-items:center;color:#12314d;font-weight:900;text-align:center;padding:12px">QR Code 載入失敗<br>請用下方網址加房間代碼加入</div>';
 }
 
 function startHost(localMode){
@@ -4129,52 +4137,74 @@ var C = {
   matchId:0, state:null, orbCdEnd:0, orbCdTotal:7000, local:false, cat:"動物", launchInfo:null,
   lastWins:null, matchAwardedFor:null, lastAwardText:""
 };
-var joinTimer=null;
+var joinTimer=null, joinRetryTimer=null;
 function sendToHost(msg){
   if(C.local){ hostHandle(C.side,msg); return; }
   if(C.conn && C.conn.open){ try{ C.conn.send(msg); }catch(e){} }
 }
-function joinRoom(code){
+function joinRoom(code, attempt){
   code=String(code||"").trim().toUpperCase();
   if(code.length!==6){ toast("房間代碼是 6 碼，請看平板畫面"); return; }
+  attempt=attempt||0;
   S.mode="controller"; C.local=false; C.room=code;
   show("controller");
-  ctrlSetHead(null,"連線中…","正在加入房間 "+code);
+  if(attempt>0) ctrlSetHead(null,"正在找房間…","平板房間可能還在建立，手機自動重試中（第 "+(attempt+1)+" 次）");
+  else ctrlSetHead(null,"連線中…","正在加入房間 "+code);
+  $("btnReconnect").classList.add("hidden");
   if(!window.Peer){
     ctrlSetHead(null,"連線元件載入失敗","頁面元件沒載入完整，請按重新連線（會重新整理頁面）");
     $("btnReconnect").classList.remove("hidden");
     return;
   }
+  clearTimeout(joinRetryTimer);
   if(C.peer){ try{C.peer.destroy();}catch(e){} }
   var peer=new Peer();
   C.peer=peer; C.connected=false;
+  /* 掃碼太快、平板房間還沒向連線伺服器註冊好時，先自動重試，不要直接失敗 */
+  function scheduleRetry(maxAttempt, delay){
+    if(attempt>=maxAttempt) return false;
+    clearTimeout(joinTimer);
+    ctrlSetHead(null,"正在找房間…","平板要先按「我是平板（主畫面）」開好房間，手機會自動重試（第 "+(attempt+2)+" 次）");
+    joinRetryTimer=setTimeout(function(){
+      if(S.mode==="controller" && C.room===code && !C.connected) joinRoom(code, attempt+1);
+    }, delay);
+    return true;
+  }
   clearTimeout(joinTimer);
   joinTimer=setTimeout(function(){
-    if(S.mode==="controller" && !C.connected){
-      ctrlSetHead(null,"連不上連線伺服器","請檢查手機網路（公司或學校網路可能擋住），再按重新連線");
-      $("btnReconnect").classList.remove("hidden");
-    }
+    if(S.mode!=="controller" || C.connected || C.peer!==peer) return;
+    if(scheduleRetry(2, 1500)) return;
+    ctrlSetHead(null,"連不上連線伺服器","請檢查手機網路（公司或學校網路可能擋住），再按重新連線");
+    $("btnReconnect").classList.remove("hidden");
   }, 12000);
   peer.on("open", function(){
+    if(C.peer!==peer) return;
     var conn=peer.connect(PEER_PREFIX+code.toLowerCase(),{reliable:true});
     C.conn=conn;
-    conn.on("open", function(){ C.connected=true; clearTimeout(joinTimer); $("btnReconnect").classList.add("hidden"); });
+    conn.on("open", function(){
+      if(C.conn!==conn) return;
+      C.connected=true; clearTimeout(joinTimer); clearTimeout(joinRetryTimer);
+      $("btnReconnect").classList.add("hidden");
+    });
     conn.on("data", ctrlHandle);
-    conn.on("close", function(){ ctrlDisconnected(); });
-    conn.on("error", function(){ ctrlDisconnected(); });
+    conn.on("close", function(){ if(C.conn===conn && C.connected) ctrlDisconnected(); });
+    conn.on("error", function(){ if(C.conn===conn && C.connected) ctrlDisconnected(); });
   });
   peer.on("error", function(err){
+    if(C.peer!==peer || C.connected) return;
     if(err && err.type==="peer-unavailable"){
+      if(scheduleRetry(8, 2500)) return;
       clearTimeout(joinTimer);
-      ctrlSetHead(null,"找不到這個房間","代碼可能打錯，或平板還沒開房間。確認後按重新連線");
+      ctrlSetHead(null,"找不到這個房間","代碼可能打錯，或平板還沒開房間。確認平板已開房間後按重新連線");
       $("btnReconnect").classList.remove("hidden");
     } else if(err && (err.type==="network"||err.type==="server-error"||err.type==="socket-error"||err.type==="socket-closed")){
+      if(scheduleRetry(2, 2500)) return;
       clearTimeout(joinTimer);
       ctrlSetHead(null,"連不上連線伺服器","請檢查手機網路，再按重新連線");
       $("btnReconnect").classList.remove("hidden");
     }
   });
-  peer.on("disconnected", function(){ try{peer.reconnect();}catch(e){} });
+  peer.on("disconnected", function(){ if(C.peer===peer && !peer.destroyed){ try{peer.reconnect();}catch(e){} } });
 }
 function ctrlDisconnected(){
   if(S.mode!=="controller") return;
@@ -4218,7 +4248,9 @@ function ctrlHandle(data){
   }
   if(data.t==="full"){
     sfx("error");
-    ctrlSetHead(null,"房間已滿","已經有兩支手機在對打了，可以在旁邊看平板觀戰");
+    C.connected=false;
+    ctrlSetHead(null,"房間已滿","已經有兩支手機在對打了，可以在旁邊看平板觀戰；有人離開後按重新連線");
+    $("btnReconnect").classList.remove("hidden");
     return;
   }
   if(data.t==="assign"){
@@ -5269,6 +5301,7 @@ function leaveToMenu(){
   stopSpinAmbient(); stopBgm();
   S.ko=null; S.pendingKo=null; S.arenaEvent=null;
   clearTimers(); cancelAnimationFrame(S.raf); clearInterval(S.aiOrbTimer);
+  clearTimeout(joinTimer); clearTimeout(joinRetryTimer); C.connected=false;
   if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
   if(C.peer){ try{C.peer.destroy();}catch(e){} C.peer=null; }
   S.mode="menu"; C.side=null; C.local=false;
@@ -5297,7 +5330,7 @@ $("btnHostReset").addEventListener("click",function(){
   buildTopGrid();
   drawArena();
   var params=new URLSearchParams(location.search);
-  var room=params.get("room");
+  var room=params.get("room")||params.get("r");
   if(room){
     $("joinCode").value=room.toUpperCase();
     joinRoom(room);
