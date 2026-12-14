@@ -536,6 +536,52 @@ body.local-mode .now-top .bar.hp{height:15px}
 .ts-pad-hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;
   font-weight:900;font-size:13.5px;color:var(--muted);pointer-events:none}
 
+/* ---------- 地形傾斜大招（手機） ---------- */
+.tilt-btn{
+  width:100%;margin-top:14px;border:none;border-radius:18px;padding:15px 16px;
+  color:#fff;font-weight:900;text-align:center;line-height:1.35;
+  background:linear-gradient(150deg,#14b8a6,#0f766e 55%,#115e59);
+  box-shadow:0 6px 0 #0b4f4a,0 14px 26px rgba(15,118,110,.35);
+}
+.tilt-btn .t-big{display:block;font-size:23px;text-shadow:0 2px 4px rgba(0,0,0,.35)}
+.tilt-btn .t-sub{display:block;font-size:14px;font-weight:800;opacity:.92;margin-top:2px}
+.tilt-btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #0b4f4a}
+.tilt-btn:disabled{filter:grayscale(.6);opacity:.72;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.tilt-btn.ready{animation:tiltPulse 1.6s ease-in-out infinite}
+@keyframes tiltPulse{0%,100%{box-shadow:0 6px 0 #0b4f4a,0 0 0 0 rgba(20,184,166,.45)}
+  50%{box-shadow:0 6px 0 #0b4f4a,0 0 0 9px rgba(20,184,166,0)}}
+@media(prefers-reduced-motion:reduce){.tilt-btn.ready{animation:none}}
+.tilt-zone{margin-top:14px;border:3px solid #0f766e;border-radius:16px;padding:12px;
+  background:linear-gradient(160deg,color-mix(in srgb,#0f766e 15%,var(--panel)),var(--panel2));
+  box-shadow:0 0 0 4px rgba(15,118,110,.18)}
+.tilt-zone.foe{border-color:var(--red);box-shadow:0 0 0 4px rgba(232,58,78,.15)}
+.tilt-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;
+  font-size:clamp(20px,6vw,26px);color:#0f766e}
+.tilt-zone.foe .tilt-head{color:var(--red)}
+.tilt-head .tilt-count{color:var(--red);font-variant-numeric:tabular-nums}
+.tilt-status{text-align:center;margin:4px 0 0 !important;font-size:15px !important;font-weight:800}
+.tilt-bar{height:14px;border-radius:99px;background:var(--panel);border:1.5px solid var(--line);
+  overflow:hidden;margin-top:10px}
+.tilt-bar>i{display:block;height:100%;width:100%;
+  background:linear-gradient(90deg,#0f766e,#2ee6c8,var(--gold))}
+.tilt-level{position:relative;width:min(250px,80vw);aspect-ratio:1;margin:12px auto 4px;
+  border-radius:50%;border:3px dashed #0f766e;touch-action:none;user-select:none;
+  -webkit-user-select:none;background:radial-gradient(circle at 50% 50%,
+  color-mix(in srgb,#0f766e 12%,var(--panel)) 0 30%,var(--panel) 31% 100%)}
+.tilt-level::before,.tilt-level::after{content:"";position:absolute;background:color-mix(in srgb,#0f766e 30%,transparent)}
+.tilt-level::before{left:50%;top:6%;bottom:6%;width:2px;transform:translateX(-50%)}
+.tilt-level::after{top:50%;left:6%;right:6%;height:2px;transform:translateY(-50%)}
+.tilt-level .ring{position:absolute;inset:24%;border:2px solid color-mix(in srgb,#0f766e 32%,transparent);
+  border-radius:50%;pointer-events:none}
+.tilt-bubble{position:absolute;left:50%;top:50%;width:62px;height:62px;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:none;z-index:1;
+  background:radial-gradient(circle at 35% 30%,#ffffffcc,#14b8a6 58%,#0b4f4a);
+  box-shadow:0 6px 16px rgba(0,0,0,.3);display:grid;place-items:center;
+  color:#fff;font-weight:900;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.tilt-level-hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;
+  font-weight:900;font-size:13px;color:var(--muted);pointer-events:none}
+.tilt-mode-btn{display:block;margin:10px auto 2px}
+
 /* ---------- 星星收集 / 解鎖 / 自訂陀螺 ---------- */
 .star-bar{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;
@@ -763,7 +809,7 @@ body.local-mode .now-top .bar.hp{height:15px}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（最多儲存 3 顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出，平板還會喊出招式名（雷屬性喊「飛雷神之術」！）。<b>一半時間內描完符文</b>，還會追加每顆陀螺都有的通用大絕招「時停連打」：對手陀螺變超慢 10 秒，只有你能動，用手指在手機上控制自己的陀螺一直撞它，打幾下記幾下、力道累積起來，時間一到全部攻擊在那一瞬間一次壓到對手身上（每場每人限用一次，總傷害有上限）。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
+        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（最多儲存 3 顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出，平板還會喊出招式名（雷屬性喊「飛雷神之術」！）。<b>一半時間內描完符文</b>，還會追加每顆陀螺都有的通用大絕招「時停連打」：對手陀螺變超慢 10 秒，只有你能動，用手指在手機上控制自己的陀螺一直撞它，打幾下記幾下、力道累積起來，時間一到全部攻擊在那一瞬間一次壓到對手身上（每場每人限用一次，總傷害有上限）。還有通用大招「地形傾斜」：戰鬥中按按鈕發動 8 秒，<b>傾斜手機就能控制場地傾斜</b>，兩顆陀螺一起往低處滑、傾斜越大滑得越快；同一時間只有一個人能控制，每場每人限用一次，沒有陀螺儀就用手指拖。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
         <div class="star-bar"><span class="stars">★ <span id="starCount">0</span></span><span class="how">贏一場 +3 顆星，贏整場再 +8 顆；點鎖定的陀螺花星星解鎖</span></div>
         <div class="diff-row in-card hidden" id="localDiffRow" aria-label="電腦對手難度">
           <span>電腦難度</span>
@@ -857,6 +903,21 @@ body.local-mode .now-top .bar.hp{height:15px}
             <p class="hint" style="text-align:center;margin:10px 0 0">剋到對方屬性＝大傷害<br>被對方剋＝會被擋下</p>
           </div>
           <canvas id="miniArena" width="300" height="300" aria-label="戰況小地圖"></canvas>
+        </div>
+        <button class="tilt-btn" id="btnTilt" type="button" disabled>
+          <span class="t-big" id="tiltBtnLbl">🫨 地形傾斜大招</span>
+          <span class="t-sub" id="tiltBtnSub">戰鬥中發動，傾斜手機控制場地 8 秒（每場一次）</span>
+        </button>
+        <div class="tilt-zone hidden" id="tiltZone">
+          <div class="tilt-head"><span id="tiltTitle">🫨 地形傾斜！</span><span class="tilt-count" id="tiltCount">8.0 秒</span></div>
+          <p class="hint tilt-status" id="tiltStatus">傾斜手機控制場地，傾斜越大陀螺滑得越快！</p>
+          <div class="tilt-bar"><i id="tiltTimeFill"></i></div>
+          <div class="tilt-level" id="tiltLevel" aria-label="傾斜方向水平儀">
+            <span class="ring"></span>
+            <div class="tilt-bubble" id="tiltBubble">低處</div>
+            <span class="tilt-level-hint" id="tiltLevelHint">泡泡往哪邊，場地就往哪邊斜</span>
+          </div>
+          <button class="mini-btn tilt-mode-btn hidden" id="btnTiltMode" type="button">改用手指拖</button>
         </div>
         <div class="glyph-zone" id="glyphZone">
           <div class="glyph-head"><span>符文絕招</span><span class="diff" id="glyphDiff"></span></div>
@@ -1875,6 +1936,17 @@ function sfx(name,o){
       tone({f:520+hn*55,f2:760+hn*70,type:"triangle",gain:0.13,dur:0.14,key:"tsHit",throttle:60});
       noiseSfx({f:900+hn*80,gain:0.05,dur:0.1,key:"tsHitN",throttle:60});
       break; }
+    case "tiltStart": {
+      /* 地形傾斜啟動：大地隆隆聲＋往低處滑的下滑音 */
+      tone({f:73,f2:49,type:"sine",gain:0.24,dur:0.9,key:"tiltRumble"});
+      noiseSfx({f:320,f2:90,gain:0.10,dur:0.85,key:"tiltRumbleN"});
+      tone({f:880,f2:330,type:"triangle",gain:0.10,dur:0.6,delay:0.08,key:"tiltSlide"});
+      notes([392,523,659],"triangle",0.10,0.10,0.34);
+      break; }
+    case "tiltEnd": {
+      tone({f:330,f2:523,type:"triangle",gain:0.10,dur:0.4,key:"tiltBack"});
+      tone({f:98,f2:65,type:"sine",gain:0.14,dur:0.5,key:"tiltSettle"});
+      break; }
     case "tsBurst": {
       /* 時間爆發：累積攻擊一次壓上去 */
       tone({f:82,f2:36,type:"sine",gain:0.26,dur:0.85,key:"tsBurstBoom"});
@@ -1900,6 +1972,8 @@ function vibrateFor(name,o){
   else if(name==="ult") pat=o.side&&mine?[70,40,110]:45;
   else if(name==="ko") pat=mine?[80,40,80,40,170]:[170,50,120];
   else if(name==="tsStart") pat=mine?[70,40,130]:[130,40,70];
+  else if(name==="tiltStart") pat=mine?[80,40,80,40,140]:[140,40,80];
+  else if(name==="tiltEnd") pat=45;
   else if(name==="tsBurst") pat=[90,40,90,40,180];
   else if(name==="eventWarn") pat=[35,40,35];
   else if(name==="eventStart") pat=[60,30,60];
@@ -2147,6 +2221,7 @@ var S = {
   timers:[], raf:0, lastFrame:0, aiOrbTimer:0, aiOrbLast:0,
   aiDifficulty:Profile.difficulty, arenaEvent:null, ko:null, pendingKo:null,
   timeStop:null, tsUsed:{blue:false,red:false},
+  tilt:null, tiltUsed:{blue:false,red:false}, aiTiltAt:0,
   launchPatternIdx:null, launchSeq:0,
   lastVibrate:{blue:0,red:0}
 };
@@ -2583,6 +2658,7 @@ function hostPlayerLeft(side){
   if(!S.players[side].joined) return;
   S.players[side].joined=false; S.players[side].ready=false; S.players[side].launch=null; S.players[side].launchInfo=null;
   S.conns[side]=null;
+  if(S.tilt&&S.tilt.side===side) S.tilt=null; /* 控制方斷線，場地回正 */
   sfx("error"); toast(sideName(side)+"斷線了，掃碼可重新加入");
   if(S.phase!=="lobby" && S.phase!=="matchEnd"){
     setBanner(sideName(side)+"斷線","重新掃 QR Code 加入後按重新開始");
@@ -2623,6 +2699,11 @@ function stateFor(side){
       remainMs:Math.max(0,S.timeStop.endsAt-now),totalMs:TS_DURATION_MS,
       hits:S.timeStop.hits,dmg:Math.round(S.timeStop.dmg),
       ai:!!S.players[S.timeStop.side].ai}:null,
+    tilt:S.tilt?{side:S.tilt.side,
+      remainMs:Math.max(0,S.tilt.endsAt-now),totalMs:TILT_DURATION_MS,
+      x:+S.tilt.x.toFixed(3),y:+S.tilt.y.toFixed(3),
+      ai:!!S.players[S.tilt.side].ai}:null,
+    tiltUsed:{blue:!!S.tiltUsed.blue,red:!!S.tiltUsed.red},
     event:arenaEventState(now),
     ko:S.ko?{winner:S.ko.winner,kind:S.ko.kind}:null,
     spin:{blue:sideSpin("blue"), red:sideSpin("red")},
@@ -2693,6 +2774,19 @@ function hostHandle(side, data){
       S.timeStop.steer={x:sx,y:sy,at:Date.now()};
     }
   }
+  else if(data.t==="tiltStart" && S.phase==="battle"){
+    var tiltErr=tryStartTilt(side);
+    if(tiltErr) deliver(side,{t:"news",text:tiltErr});
+  }
+  else if(data.t==="tiltVec" && S.phase==="battle"){
+    /* 地形傾斜：只有控制方手機傳來的傾斜方向算數 */
+    if(S.tilt&&S.tilt.side===side&&!S.players[side].ai){
+      var tx2=clamp(+data.x||0,-1,1), ty2=clamp(+data.y||0,-1,1);
+      var tm=Math.hypot(tx2,ty2);
+      if(tm>1){ tx2/=tm; ty2/=tm; }
+      S.tilt.tx=tx2; S.tilt.ty=ty2; S.tilt.lastInputAt=Date.now();
+    }
+  }
   else if(data.t==="rematch"){
     resetMatch(false);
     setBanner("再來一場！","重新選三顆陀螺");
@@ -2760,8 +2854,8 @@ function resetMatch(first){
   S.phase="lobby"; S.round=1; S.wins={blue:0,red:0};
   S.entities=[]; S.orbs=[]; S.effects=[]; S.ultFx=[]; S.zones=[]; S.ultFlash=null; S.glyphs=null;
   S.launchPatternIdx=null;
-  S.arenaEvent=null; S.ko=null; S.pendingKo=null; S.timeStop=null;
-  S.tsUsed={blue:false,red:false};
+  S.arenaEvent=null; S.ko=null; S.pendingKo=null; S.timeStop=null; S.tilt=null;
+  S.tsUsed={blue:false,red:false}; S.tiltUsed={blue:false,red:false};
   if(!first) S.matchId++;
   ["blue","red"].forEach(function(side){
     var p=S.players[side];
@@ -2798,7 +2892,7 @@ function aiMaybeLaunch(){
   }, waitMs);
 }
 function nextRoundOrEnd(){
-  S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.timeStop=null; stopBgm();
+  S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.timeStop=null; S.tilt=null; stopBgm();
   if(S.round>=3){
     S.phase="matchEnd";
     var w = S.wins.blue>S.wins.red ? "blue" : (S.wins.red>S.wins.blue ? "red" : null);
@@ -2964,8 +3058,10 @@ function maybeMarkKo(ent,kind){
 }
 function startBattle(){
   S.phase="battle"; S.battleStartAt=Date.now(); S.lastLow={blue:0,red:0};
-  S.ko=null; S.pendingKo=null; S.timeStop=null;
+  S.ko=null; S.pendingKo=null; S.timeStop=null; S.tilt=null;
   S.tsUsed={blue:false,red:false}; /* 時停連打每場每人限用一次 */
+  S.tiltUsed={blue:false,red:false}; /* 地形傾斜每場每人限用一次 */
+  S.aiTiltAt=Date.now()+9000+Math.random()*7000; /* 電腦大約中段才考慮發動傾斜 */
   initArenaEvent(Date.now());
   startBgm();
   resetArenaFx();
@@ -3472,6 +3568,93 @@ function tsTick(now,dt){
   }
   if(now>=ts.endsAt) endTimeStop();
 }
+/* ================= 地形傾斜（通用大招，每顆陀螺都有） =================
+   戰鬥中按手機上的大招按鈕發動 8 秒：傾斜手機（或手指拖）控制場地傾斜方向，
+   傾斜越大，兩顆陀螺往低處滑的力越強。同一時間只有一個人能決定傾斜角度，
+   每場每人限用一次；時停連打期間不能發動，時停中傾斜暫停計時、結束後繼續。
+   平衡：滑動力有上限＋撞牆反彈，不會把陀螺直接滑出場秒殺。 */
+var TILT_DURATION_MS=8000, TILT_GRAVITY=155;
+function tiltEnvelope(now){
+  var t=S.tilt; if(!t) return 0;
+  var inMs=now-t.startedAt, outMs=t.endsAt-now;
+  return clamp(Math.min(inMs/500,outMs/900,1),0,1); /* 緩入緩出，場地慢慢斜、慢慢回正 */
+}
+function tryStartTilt(side){
+  if(S.phase!=="battle") return "戰鬥中才能發動地形傾斜";
+  if(S.timeStop) return "時停連打中不能發動地形傾斜，等時間恢復再用";
+  if(S.tilt) return sideName(S.tilt.side)+"正在控制場地傾斜，同一時間只有一個人能控制";
+  if(S.tiltUsed[side]) return "地形傾斜這一場已經用過了，下一場再用";
+  if(aliveCount(side)===0||aliveCount(other(side))===0) return "陀螺不在場上，不能發動地形傾斜";
+  var now=Date.now();
+  S.tiltUsed[side]=true;
+  S.tilt={side:side,startedAt:now,endsAt:now+TILT_DURATION_MS,
+    x:0,y:0,tx:0,ty:0,lastInputAt:now,aiNextAt:0,ai:!!S.players[side].ai};
+  var top=topById(currentTopId(side));
+  setBanner("🫨 地形傾斜！",
+    sideName(side)+" "+top.name+" 控制場地傾斜 8 秒！"
+    +(S.players[side].ai?"電腦傾斜場地，陀螺往低處滑！"
+      :"傾斜手機控制方向，傾斜越大滑得越快！"));
+  hostSfx("tiltStart",{side:side},"both");
+  hostVibrate(side,[80,40,80,40,140],0);
+  hostVibrate(other(side),[140,40,80],0);
+  glyphNews(side,"地形傾斜！傾斜手機控制場地，兩顆陀螺一起往低處滑！");
+  glyphNews(other(side),"對手地形傾斜！場地被他控制 8 秒，陀螺會往低處滑！");
+  addUltFx("ring",0,0,{attr:top.attr,scale:1.6,dur:1100});
+  kickArena(3.5,side==="blue"?1:-1,0.35,true);
+  broadcastState();
+  return null;
+}
+function endTilt(){
+  var t=S.tilt; if(!t) return;
+  S.tilt=null;
+  if(S.phase!=="battle") return;
+  setBanner("地形回正","傾斜結束，場地恢復水平");
+  hostSfx("tiltEnd",{side:t.side},"both");
+  glyphNews(t.side,"地形傾斜結束，場地回正了");
+  glyphNews(other(t.side),"對手地形傾斜結束，場地回正了");
+  broadcastState();
+}
+function tiltTick(now,dt){
+  var t=S.tilt; if(!t) return;
+  if(S.timeStop){ /* 時停中暫停：計時往後延，時間恢復後繼續傾斜 */
+    t.startedAt+=dt*1000; t.endsAt+=dt*1000; return;
+  }
+  if(now>=t.endsAt){ endTilt(); return; }
+  if(t.ai){
+    /* 電腦控制：把對手往最近的牆邊滑，依難度強度與換方向速度不同 */
+    if(now>=t.aiNextAt){
+      var cfg={easy:{mag:0.45,every:1600},normal:{mag:0.7,every:1100},
+        hard:{mag:0.95,every:750}}[S.aiDifficulty]||{mag:0.7,every:1100};
+      t.aiNextAt=now+cfg.every;
+      var foes=S.entities.filter(function(e){return e.side!==t.side&&!e.out&&!e.dead;});
+      var mine=S.entities.filter(function(e){return e.side===t.side&&!e.out&&!e.dead;});
+      if(foes.length){
+        var foe=foes[0], fd=Math.hypot(foe.x,foe.y)||1;
+        var wob=Math.sin(now/700)*0.45;
+        var dx=foe.x/fd-foe.y/fd*wob, dy=foe.y/fd+foe.x/fd*wob;
+        /* 自己太靠牆時收一點，免得把自己也滑去撞牆 */
+        var selfNear=mine.length&&Math.hypot(mine[0].x,mine[0].y)>R*0.78;
+        var mag=cfg.mag*(selfNear?0.55:1);
+        var dm=Math.hypot(dx,dy)||1;
+        t.tx=dx/dm*mag; t.ty=dy/dm*mag;
+      }
+    }
+  }else if(now-t.lastInputAt>700){
+    /* 控制方手機沒再傳方向（斷線／切走）：傾斜慢慢回正，不卡在最大角度 */
+    t.tx*=Math.max(0,1-2.2*dt); t.ty*=Math.max(0,1-2.2*dt);
+  }
+  var k=1-Math.exp(-dt*5); /* 平滑跟隨手機角度，不抖動 */
+  t.x+=(t.tx-t.x)*k; t.y+=(t.ty-t.y)*k;
+}
+/* 電腦對手偶爾發動地形傾斜（依難度機率；時停／對方控制中就等） */
+function aiTiltTick(now){
+  if(S.phase!=="battle"||!S.players.red.ai) return;
+  if(S.tilt||S.timeStop||S.tiltUsed.red) return;
+  if(now<S.aiTiltAt) return;
+  var chance={easy:0.35,normal:0.6,hard:0.85}[S.aiDifficulty];
+  if(Math.random()<(chance==null?0.6:chance)) tryStartTilt("red");
+  else S.aiTiltAt=now+4000+Math.random()*3000;
+}
 /* 只有外圈加速器的極限衝擊（從外面打進來）能把對手打飛出場 */
 function eject(ent, fromX, fromY, why){
   if(ent.out||ent.dead) return;
@@ -3525,7 +3708,7 @@ function checkRoundEnd(){
   if(S.phase!=="battle") return;
   var b=aliveCount("blue"), r=aliveCount("red");
   if(b>0 && r>0) return;
-  S.phase="roundEnd"; stopSpinAmbient(); S.glyphs=null; S.arenaEvent=null; S.timeStop=null;
+  S.phase="roundEnd"; stopSpinAmbient(); S.glyphs=null; S.arenaEvent=null; S.timeStop=null; S.tilt=null;
   var winner = b>0 ? "blue" : (r>0 ? "red" : null);
   if(winner) S.wins[winner]++;
   /* 決勝演出：打飛出場或血條歸零決勝時，慢動作＋鏡頭拉近＋K.O. 大字約 1.8 秒，
@@ -3581,6 +3764,8 @@ function stepBattle(dt){
   if(S.phase==="battle"){
     if(S.timeStop) tsTick(now,dt); /* 時停中符文／場地事件暫停，專心連打 */
     else { glyphTick(now); arenaEventTick(now); }
+    tiltTick(now,dt); /* 地形傾斜（時停中暫停計時，結束後繼續） */
+    aiTiltTick(now);
   }
   /* 大絕招持續區域：熔岩池扣血（金屬性燒不掉）、石牆把對手擋在外面（時停中暫停結算） */
   if(S.phase==="battle"&&!S.timeStop&&S.zones&&S.zones.length){
@@ -3704,9 +3889,17 @@ function stepBattle(dt){
       var vortexA=105*Math.min(1,distC/R);
       e.vx += (-e.x/distC)*vortexA*dt + (-e.y/distC)*52*dt;
       e.vy += (-e.y/distC)*vortexA*dt + (e.x/distC)*52*dt;
-    }else if(!tsNow&&arenaEventActive("tilt")){
+    }else if(!tsNow&&arenaEventActive("tilt")&&!S.tilt){
+      /* 隨機地板傾斜事件；玩家地形傾斜大招進行中時以玩家控制為準，不疊加 */
       e.vx += S.arenaEvent.dirX*82*dt;
       e.vy += S.arenaEvent.dirY*82*dt;
+    }
+    if(!tsNow&&S.tilt){
+      /* 地形傾斜大招：場地往控制方傾的方向斜，兩顆陀螺都受重力往低處滑，
+         傾斜角度越大滑動力越強；撞牆一樣反彈，不會直接滑出場秒殺 */
+      var tiltA=TILT_GRAVITY*tiltEnvelope(now)*(frozen?0.25:1);
+      e.vx += S.tilt.x*tiltA*dt;
+      e.vy += S.tilt.y*tiltA*dt;
     }
     var foe=null, fd=1e9;
     S.entities.forEach(function(o){
@@ -3980,7 +4173,7 @@ function stepBattle(dt){
     var rs=sideHp("red")*0.6+sideSpin("red")*0.4;
     S.entities.forEach(function(e){ if(!e.out) e.out=true; });
     S.phase="roundEnd"; stopSpinAmbient(); stopBgm();
-    S.arenaEvent=null; S.glyphs=null; S.pendingKo=null;
+    S.arenaEvent=null; S.glyphs=null; S.pendingKo=null; S.tilt=null;
     var winner = Math.abs(bs-rs)<0.01 ? null : (bs>rs?"blue":"red");
     if(winner) S.wins[winner]++;
     setBanner("時間到！", winner?sideName(winner)+" 血條與轉速較高拿下這一場":"平手");
@@ -4388,6 +4581,74 @@ function drawTimeStopOverlay(ctx){
   ctx.fillRect(x+24,y+h-11,(w-48)*clamp(remain/TS_DURATION_MS,0,1),6);
   ctx.restore();
 }
+/* 地形傾斜上方資訊牌：誰在控制＋倒數＋傾斜方向／強度（水平儀箭頭）；
+   發動瞬間先跳超大字「地形傾斜！」 */
+function drawTiltOverlay(ctx){
+  var t=S.tilt; if(!t||S.timeStop) return;
+  var now=Date.now(), remain=Math.max(0,t.endsAt-now);
+  var col=t.side==="blue"?"#3d9bff":"#ff5a6e";
+  var w=540,h=88,x=360-w/2,y=16;
+  ctx.save();
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(x,y,w,h,22); else ctx.rect(x,y,w,h);
+  ctx.fillStyle="rgba(8,44,44,.88)"; ctx.fill();
+  ctx.lineWidth=3.5; ctx.strokeStyle=col; ctx.stroke();
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillStyle="#ffffff";
+  ctx.font="900 33px 'Noto Sans TC',sans-serif";
+  ctx.fillText("🫨 地形傾斜・"+sideName(t.side)+"控制中・剩 "+(remain/1000).toFixed(1)+" 秒",360,y+29);
+  /* 水平儀：圓圈裡的箭頭指低處，長度＝傾斜強度 */
+  var mag=Math.hypot(t.x,t.y), lx=360-150, ly=y+64;
+  ctx.beginPath(); ctx.arc(lx,ly,17,0,6.29);
+  ctx.lineWidth=2.5; ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(lx-17,ly); ctx.lineTo(lx+17,ly);
+  ctx.moveTo(lx,ly-17); ctx.lineTo(lx,ly+17);
+  ctx.lineWidth=1.2; ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.stroke();
+  if(mag>0.04){
+    var ux=t.x/mag, uy=t.y/mag, al=6+mag*10;
+    ctx.beginPath(); ctx.moveTo(lx-ux*al*0.4,ly-uy*al*0.4);
+    ctx.lineTo(lx+ux*al,ly+uy*al);
+    ctx.lineWidth=4.5; ctx.lineCap="round"; ctx.strokeStyle=col; ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx+ux*al,ly+uy*al,4.6,0,6.29);
+    ctx.fillStyle="#ffd92e"; ctx.fill();
+  }else{
+    ctx.beginPath(); ctx.arc(lx,ly,4.6,0,6.29);
+    ctx.fillStyle="#ffd92e"; ctx.fill();
+  }
+  ctx.font="900 24px 'Noto Sans TC',sans-serif";
+  ctx.fillStyle="#ffd92e"; ctx.textAlign="left";
+  ctx.fillText("傾斜強度 "+Math.round(mag*100)+"%",lx+30,ly+1);
+  ctx.textAlign="center";
+  /* 倒數條 */
+  ctx.fillStyle="rgba(255,255,255,.22)";
+  ctx.fillRect(x+24,y+h-11,w-48,6);
+  ctx.fillStyle=remain<2500?"#e83a4e":"#2ee6c8";
+  ctx.fillRect(x+24,y+h-11,(w-48)*clamp(remain/TILT_DURATION_MS,0,1),6);
+  ctx.restore();
+  /* 發動大字 */
+  var elapsed=now-t.startedAt;
+  if(elapsed<1150){
+    var p=elapsed/1150, scale=0.7+0.45*Math.min(1,p*2.2);
+    ctx.save();
+    ctx.translate(360,330); ctx.scale(scale,scale);
+    ctx.globalAlpha=p<0.75?1:1-(p-0.75)/0.25;
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font="900 92px 'Noto Sans TC',sans-serif";
+    ctx.lineWidth=14; ctx.strokeStyle="rgba(4,32,32,.85)";
+    ctx.strokeText("地形傾斜！",0,0);
+    var bigGrad=ctx.createLinearGradient(0,-52,0,52);
+    bigGrad.addColorStop(0,"#b8fff2"); bigGrad.addColorStop(0.55,"#2ee6c8");
+    bigGrad.addColorStop(1,"#0f766e");
+    ctx.fillStyle=bigGrad; ctx.fillText("地形傾斜！",0,0);
+    ctx.font="900 30px 'Noto Sans TC',sans-serif";
+    ctx.lineWidth=7; ctx.strokeStyle="rgba(4,32,32,.8)";
+    var sub=sideName(t.side)+"控制場地 8 秒";
+    ctx.strokeText(sub,0,74);
+    ctx.fillStyle="#ffffff"; ctx.fillText(sub,0,74);
+    ctx.restore();
+  }
+}
 function drawArena(){
   var cv=$("arena"); if(!cv) return;
   var ctx=cv.getContext("2d");
@@ -4404,12 +4665,20 @@ function drawArena(){
   ctx.clearRect(0,0,720,720);
   ctx.save();
   var K=0.97; /* 整體縮放：投影後碗寬約 682、前後緣約 -210～+278，盡量放大不裁切 */
-  /* 地板傾斜事件：場地視覺往滑動方向傾一點 */
-  var tiltEv=arenaEventActive("tilt")?S.arenaEvent:null;
+  /* 地板傾斜事件：場地視覺往滑動方向傾一點；
+     玩家地形傾斜大招：整個碗跟著手機角度明顯傾斜（位移＋旋轉＋前後透視），
+     低的那一側沉下去、高的那一側翹起來，陀螺滑的方向一眼看得懂 */
+  var tiltEv=arenaEventActive("tilt")&&!S.tilt?S.arenaEvent:null;
+  var pvx=0,pvy=0;
+  if(S.tilt&&!S.timeStop){
+    var pEnv=tiltEnvelope(Date.now());
+    pvx=S.tilt.x*pEnv; pvy=S.tilt.y*pEnv;
+  }else if(tiltEv){ pvx=tiltEv.dirX*0.38; pvy=tiltEv.dirY*0.38; }
   /* 晃動只動場地本體（小幅、重撞才觸發）；投影中心上移，留出前緣厚壁與地面影 */
-  ctx.translate(360+arenaFx.x-arenaFx.camX+(tiltEv?tiltEv.dirX*7:0),
-    312+arenaFx.y-arenaFx.camY+(tiltEv?tiltEv.dirY*7:0));
-  ctx.rotate(arenaFx.tilt+(tiltEv?tiltEv.dirX*0.038:0));
+  ctx.translate(360+arenaFx.x-arenaFx.camX+pvx*17,
+    312+arenaFx.y-arenaFx.camY+pvy*13);
+  ctx.rotate(arenaFx.tilt+pvx*0.062);
+  if(pvx||pvy) ctx.scale(1+Math.abs(pvx)*0.012,1+pvy*0.085);
   /* 決勝鏡頭：拉近到決勝位置，演出結束前平滑退回 */
   var koEnv=0;
   if(S.ko&&!arenaFx.reduced){
@@ -4518,6 +4787,18 @@ function drawArena(){
   slopeShade2.addColorStop(0.44,"rgba(5,28,52,0)");
   slopeShade2.addColorStop(1,"rgba(255,255,255,.42)");
   bandPathBowl(ctx,R-34,R-58,K,0,6.2832); ctx.fillStyle=slopeShade2; ctx.fill();
+  /* 地形傾斜光影：高的那側受光變亮、低的那側沉下去變暗 */
+  var pvMag=Math.hypot(pvx,pvy);
+  if(pvMag>0.03){
+    ctx.save();
+    pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.clip();
+    var tg=ctx.createLinearGradient(-pvx*330,-pvy*240,pvx*330,pvy*240);
+    tg.addColorStop(0,"rgba(255,255,255,"+(0.20*pvMag)+")");
+    tg.addColorStop(0.5,"rgba(255,255,255,0)");
+    tg.addColorStop(1,"rgba(3,20,40,"+(0.34*pvMag)+")");
+    ctx.fillStyle=tg; ctx.fillRect(-360,-300,720,620);
+    ctx.restore();
+  }
   /* 等高線斜坡圈：拋物面等高處的半徑 f=sqrt(k/8)，越靠碗緣圈距越密（斜坡越陡），
      每圈上緣陰影＋下緣高光，像刻進碗面的溝槽，碗的曲面一眼看得出來 */
   for(var ck=1;ck<=7;ck++){
@@ -4642,6 +4923,26 @@ function drawArena(){
       ctx.restore();
     }
   }
+  /* 地形傾斜方向箭頭：往低處指，顏色＝控制方，長度跟傾斜強度走 */
+  if(S.tilt&&!S.timeStop&&pvMag>0.07){
+    var tCol=S.tilt.side==="blue"?"#3d9bff":"#ff5a6e";
+    var tUx=pvx/pvMag, tUy=pvy/pvMag, tLen=90+pvMag*150;
+    ctx.save(); ctx.lineCap="round";
+    for(var tai=-1;tai<=1;tai++){
+      var tBase=projBowl(-tUx*tLen*0.55-tUy*tai*95,-tUy*tLen*0.55+tUx*tai*95,K);
+      var tTip=projBowl(tUx*tLen*0.75-tUy*tai*95,tUy*tLen*0.75+tUx*tai*95,K);
+      ctx.beginPath(); ctx.moveTo(tBase.x,tBase.y); ctx.lineTo(tTip.x,tTip.y);
+      ctx.lineWidth=6+pvMag*5; ctx.strokeStyle=tCol;
+      ctx.globalAlpha=0.34+pvMag*0.4; ctx.stroke();
+      var tAng=Math.atan2(tTip.y-tBase.y,tTip.x-tBase.x);
+      ctx.beginPath();
+      ctx.moveTo(tTip.x+Math.cos(tAng)*20,tTip.y+Math.sin(tAng)*20);
+      ctx.lineTo(tTip.x+Math.cos(tAng+2.55)*17,tTip.y+Math.sin(tAng+2.55)*17);
+      ctx.lineTo(tTip.x+Math.cos(tAng-2.55)*17,tTip.y+Math.sin(tAng-2.55)*17);
+      ctx.closePath(); ctx.fillStyle=tCol; ctx.fill();
+    }
+    ctx.restore();
+  }
   drawZones(ctx,K,Date.now());
   /* 光球與陀螺依物理 y 排序繪製：遠的先畫、近的蓋住遠的 */
   var drawables=[];
@@ -4683,6 +4984,7 @@ function drawArena(){
   ctx.restore();
   drawUltFlash(ctx);
   drawTimeStopOverlay(ctx);
+  drawTiltOverlay(ctx);
   /* 決勝演出暗角＋金色光圈（K.O. 大字在場地上方橫幅） */
   if(S.ko&&koEnv>0){
     var vig=ctx.createRadialGradient(360,340,190,360,340,520);
@@ -5487,6 +5789,7 @@ function ctrlHandle(data){
     drawMini(st.entities||[]);
     updateGlyphUi(st);
     updateTimeStopUi(st);
+    updateTiltUi(st);
   }
   if(st.phase==="matchEnd"){
     var won=st.wins[C.side]>st.wins[opp], draw=st.wins[C.side]===st.wins[opp];
@@ -6018,6 +6321,27 @@ function drawMini(entities){
       ctx.fillStyle="rgba(245,166,35,.9)"; ctx.fill();
     }
   }
+  /* 小地圖同步地形傾斜大招：控制方顏色的箭頭指低處 */
+  var miniTilt=C.state&&C.state.tilt;
+  if(miniTilt){
+    var mtMag=Math.hypot(miniTilt.x,miniTilt.y);
+    if(mtMag>0.07){
+      var mtCol=miniTilt.side==="blue"?"#3d9bff":"#ff5a6e";
+      var mtLen=70+mtMag*130;
+      var mtBase=projBowl(-miniTilt.x/mtMag*mtLen*0.55,-miniTilt.y/mtMag*mtLen*0.55,K);
+      var mtTip=projBowl(miniTilt.x/mtMag*mtLen*0.75,miniTilt.y/mtMag*mtLen*0.75,K);
+      ctx.save(); ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(mtBase.x,mtBase.y); ctx.lineTo(mtTip.x,mtTip.y);
+      ctx.lineWidth=5; ctx.strokeStyle=mtCol; ctx.globalAlpha=0.8; ctx.stroke();
+      var mtAng=Math.atan2(mtTip.y-mtBase.y,mtTip.x-mtBase.x);
+      ctx.beginPath();
+      ctx.moveTo(mtTip.x+Math.cos(mtAng)*14,mtTip.y+Math.sin(mtAng)*14);
+      ctx.lineTo(mtTip.x+Math.cos(mtAng+2.55)*12,mtTip.y+Math.sin(mtAng+2.55)*12);
+      ctx.lineTo(mtTip.x+Math.cos(mtAng-2.55)*12,mtTip.y+Math.sin(mtAng-2.55)*12);
+      ctx.closePath(); ctx.fillStyle=mtCol; ctx.fill();
+      ctx.restore();
+    }
+  }
   /* 陀螺依 y 排序：遠的先畫、近的蓋住；座標由正規化換回物理座標走同一投影 */
   entities.filter(function(e){ return !e.dead; })
     .sort(function(a,b){ return a.y-b.y; })
@@ -6198,6 +6522,229 @@ function tsPadRelease(){
   });
   pad.addEventListener("pointerup",tsPadRelease);
   pad.addEventListener("pointercancel",tsPadRelease);
+})();
+/* ================= 地形傾斜（手機） =================
+   按大招按鈕發動：優先用手機傾斜（DeviceOrientation，發動當下的握持角度
+   就是水平中心），沒有權限／沒有感應器就退回手指拖水平儀。
+   同一時間只有控制方能傳方向；對方按鈕鎖定並顯示控制中。 */
+var TILTUI={active:false,mine:false,endsAtLocal:0,totalMs:8000,
+  mode:null,base:null,vec:{x:0,y:0},lastOrient:null,gyroSeenAt:0,
+  heartbeat:0,pendingMode:null};
+function tiltSupported(){
+  return typeof window!=="undefined"&&"DeviceOrientationEvent" in window;
+}
+function tiltAskPermission(cb){
+  if(!tiltSupported()){ cb(false); return; }
+  var DOE=window.DeviceOrientationEvent;
+  if(typeof DOE.requestPermission==="function"){
+    DOE.requestPermission().then(function(r){ cb(r==="granted"); },
+      function(){ cb(false); });
+  }else cb(true);
+}
+/* 一直聽方向感應（有權限才會有事件），發動時拿當下角度當水平中心 */
+window.addEventListener("deviceorientation",function(ev){
+  if(ev.beta==null&&ev.gamma==null) return;
+  TILTUI.lastOrient={beta:ev.beta||0,gamma:ev.gamma||0,at:Date.now()};
+  TILTUI.gyroSeenAt=Date.now();
+  if(!TILTUI.active||!TILTUI.mine||TILTUI.mode!=="gyro") return;
+  if(!TILTUI.base) TILTUI.base={beta:ev.beta||0,gamma:ev.gamma||0};
+  var dB=(ev.beta||0)-TILTUI.base.beta;
+  var dG=(ev.gamma||0)-TILTUI.base.gamma;
+  /* 螢幕方向補償：橫向握持時軸向跟著轉 */
+  var ang=0;
+  try{ ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0; }catch(e){}
+  var vx=dG, vy=dB;
+  if(ang===90){ vx=dB; vy=-dG; }
+  else if(ang===-90||ang===270){ vx=-dB; vy=dG; }
+  else if(ang===180){ vx=-dG; vy=-dB; }
+  function axis(d){ /* 3 度死區、26 度滿格 */
+    var a=Math.abs(d);
+    if(a<3) return 0;
+    return (d<0?-1:1)*clamp((a-3)/23,0,1);
+  }
+  var nx=axis(vx), ny=axis(vy);
+  var m=Math.hypot(nx,ny);
+  if(m>1){ nx/=m; ny/=m; }
+  TILTUI.vec={x:nx,y:ny};
+  tiltSendVec(false);
+  tiltBubbleUpdate();
+});
+function tiltSendVec(force){
+  if(!TILTUI.active||!TILTUI.mine) return;
+  var now=Date.now();
+  if(!force&&now-(TILTUI.lastSent||0)<50) return;
+  TILTUI.lastSent=now;
+  sendToHost({t:"tiltVec",x:TILTUI.vec.x,y:TILTUI.vec.y});
+}
+function tiltBubbleUpdate(){
+  var bubble=$("tiltBubble"), level=$("tiltLevel");
+  if(!bubble||!level) return;
+  var v=TILTUI.vec;
+  if(TILTUI.active&&!TILTUI.mine&&C.state&&C.state.tilt)
+    v={x:C.state.tilt.x,y:C.state.tilt.y};
+  var max=level.clientWidth/2-38;
+  bubble.style.transform="translate(calc(-50% + "+Math.round(v.x*max)+"px),"
+    +"calc(-50% + "+Math.round(v.y*max)+"px))";
+  var mag=Math.hypot(v.x,v.y);
+  bubble.textContent=mag<0.08?"水平":Math.round(mag*100)+"%";
+}
+function tiltSetMode(mode,announce){
+  TILTUI.mode=mode;
+  if(mode==="gyro"){
+    TILTUI.base=TILTUI.lastOrient
+      ?{beta:TILTUI.lastOrient.beta,gamma:TILTUI.lastOrient.gamma}:null;
+    TILTUI.vec={x:0,y:0};
+  }
+  $("tiltLevelHint").textContent=mode==="gyro"
+    ?"傾斜手機，泡泡往哪邊場地就往哪邊斜"
+    :"用手指拖泡泡，往哪邊拖場地就往哪邊斜";
+  $("btnTiltMode").textContent=mode==="gyro"?"改用手指拖":"改用手機傾斜";
+  if(announce) toast(mode==="gyro"
+    ?"用手機傾斜控制場地（現在的握法＝水平）"
+    :"用手指拖水平儀控制場地傾斜");
+  tiltBubbleUpdate();
+}
+function tiltCleanup(){
+  TILTUI.active=false; TILTUI.mine=false; TILTUI.mode=null;
+  TILTUI.base=null; TILTUI.vec={x:0,y:0}; TILTUI.pendingMode=null;
+  clearInterval(TILTUI.heartbeat);
+  $("tiltZone").classList.add("hidden");
+}
+function updateTiltUi(st){
+  var tilt=st&&st.tilt;
+  var btn=$("btnTilt"), lbl=$("tiltBtnLbl"), sub=$("tiltBtnSub");
+  var mineUsed=!!(st.tiltUsed&&C.side&&st.tiltUsed[C.side]);
+  if(!tilt){
+    if(TILTUI.active) tiltCleanup();
+    if(st.phase!=="battle"){
+      btn.disabled=true; btn.classList.remove("ready");
+      lbl.textContent="🫨 地形傾斜大招";
+      sub.textContent="戰鬥中發動，傾斜手機控制場地 8 秒（每場一次）";
+    }else if(st.timeStop){
+      btn.disabled=true; btn.classList.remove("ready");
+      lbl.textContent="🫨 地形傾斜大招";
+      sub.textContent="時停連打中不能發動，等時間恢復再用";
+    }else if(mineUsed){
+      btn.disabled=true; btn.classList.remove("ready");
+      lbl.textContent="🫨 地形傾斜（已用過）";
+      sub.textContent="這一場已經用過了，下一場再用";
+    }else{
+      btn.disabled=false; btn.classList.add("ready");
+      lbl.textContent="🫨 地形傾斜大招";
+      sub.textContent="發動後傾斜手機控制場地 8 秒，兩顆陀螺往低處滑（每場一次）";
+    }
+    return;
+  }
+  var wasActive=TILTUI.active;
+  TILTUI.active=true;
+  TILTUI.mine=tilt.side===C.side;
+  TILTUI.totalMs=tilt.totalMs||8000;
+  TILTUI.endsAtLocal=Date.now()+(tilt.remainMs||0);
+  btn.disabled=true; btn.classList.remove("ready");
+  if(TILTUI.mine){
+    lbl.textContent="🫨 你控制場地傾斜中！";
+    sub.textContent="傾斜手機（或拖水平儀）決定低處方向";
+  }else{
+    lbl.textContent="🫨 對方控制場地傾斜中…";
+    sub.textContent="同一時間只有一個人能控制，等他結束換你";
+  }
+  var zone=$("tiltZone");
+  zone.classList.remove("hidden");
+  zone.classList.toggle("foe",!TILTUI.mine);
+  $("tiltTitle").textContent=TILTUI.mine?"🫨 地形傾斜！":"🫨 對手地形傾斜！";
+  $("tiltStatus").textContent=st.timeStop
+    ?"時停連打中，傾斜暫停，時間恢復後繼續"
+    :TILTUI.mine
+      ?(tilt.ai?"電腦控制陀螺中…"
+        :TILTUI.mode==="finger"
+          ?"用手指拖泡泡：往哪邊拖，場地就往哪邊斜，拖越遠滑越快！"
+          :"傾斜手機控制場地：往哪邊傾，陀螺就往哪邊滑，傾斜越大滑得越快！")
+      :"場地被對手控制，陀螺往低處滑，看倒數撐過去！";
+  $("btnTiltMode").classList.toggle("hidden",!(TILTUI.mine&&!tilt.ai));
+  if(!wasActive){
+    if(navigator.vibrate)
+      try{ navigator.vibrate(TILTUI.mine?[80,40,80,40,140]:[140,40,80]); }catch(e){}
+    if(TILTUI.mine&&!tilt.ai){
+      tiltSetMode(TILTUI.pendingMode||"finger",false);
+      TILTUI.pendingMode=null;
+      clearInterval(TILTUI.heartbeat);
+      /* 持續送目前方向，主機才知道還在控制（沒送就慢慢回正） */
+      TILTUI.heartbeat=setInterval(function(){ tiltSendVec(true); },120);
+      tiltSendVec(true);
+      if(TILTUI.mode==="gyro"){
+        /* 桌面／沒感應器的裝置不會有事件：0.9 秒沒收到就自動退回手指 */
+        var startedAt=Date.now();
+        setTimeout(function(){
+          if(TILTUI.active&&TILTUI.mine&&TILTUI.mode==="gyro"
+             &&TILTUI.gyroSeenAt<startedAt){
+            tiltSetMode("finger",false);
+            toast("這台裝置沒有傾斜感應，改用手指拖水平儀");
+            $("tiltStatus").textContent=
+              "用手指拖泡泡：往哪邊拖，場地就往哪邊斜，拖越遠滑越快！";
+          }
+        },900);
+      }
+    }
+  }
+  tiltBubbleUpdate();
+  tiltUiTick();
+}
+function tiltUiTick(){
+  if(!TILTUI.active) return;
+  var remain=Math.max(0,TILTUI.endsAtLocal-Date.now());
+  $("tiltCount").textContent=(remain/1000).toFixed(1)+" 秒";
+  $("tiltTimeFill").style.width=clamp(remain/TILTUI.totalMs*100,0,100)+"%";
+  if(!TILTUI.mine) tiltBubbleUpdate();
+}
+$("btnTilt").addEventListener("click",function(){
+  if($("btnTilt").disabled) return;
+  audioUnlock();
+  /* 先在使用者手勢裡要陀螺儀權限（iOS 需要），拿到才用傾斜，否則手指拖 */
+  tiltAskPermission(function(granted){
+    TILTUI.pendingMode=granted?"gyro":"finger";
+    if(!granted&&tiltSupported())
+      toast("沒有傾斜權限，發動後用手指拖水平儀");
+    sendToHost({t:"tiltStart"});
+  });
+});
+$("btnTiltMode").addEventListener("click",function(){
+  if(!TILTUI.active||!TILTUI.mine) return;
+  audioUnlock();
+  if(TILTUI.mode==="gyro"){ tiltSetMode("finger",true); tiltSendVec(true); return; }
+  tiltAskPermission(function(granted){
+    if(granted){ tiltSetMode("gyro",true); tiltSendVec(true); }
+    else toast("這台裝置不能用傾斜感應，繼續用手指拖");
+  });
+});
+/* 手指拖水平儀（沒陀螺儀時的退路，也可手動切換）：放開後保持角度，
+   拖回中心＝場地回正 */
+(function(){
+  var level=$("tiltLevel"); if(!level) return;
+  var dragging=false;
+  function move(ev){
+    var r=level.getBoundingClientRect();
+    var dx=(ev.clientX-(r.left+r.width/2))/(r.width/2);
+    var dy=(ev.clientY-(r.top+r.height/2))/(r.height/2);
+    var m=Math.hypot(dx,dy);
+    if(m>1){ dx/=m; dy/=m; }
+    if(m<0.08){ dx=0; dy=0; }
+    TILTUI.vec={x:dx,y:dy};
+    tiltBubbleUpdate();
+    tiltSendVec(false);
+  }
+  level.addEventListener("pointerdown",function(ev){
+    if(!TILTUI.active||!TILTUI.mine||TILTUI.mode!=="finger") return;
+    ev.preventDefault(); audioUnlock();
+    try{level.setPointerCapture(ev.pointerId);}catch(e){}
+    dragging=true; move(ev); tiltSendVec(true);
+  });
+  level.addEventListener("pointermove",function(ev){
+    if(!dragging) return;
+    ev.preventDefault(); move(ev);
+  });
+  function end(){ if(dragging){ dragging=false; tiltSendVec(true); } }
+  level.addEventListener("pointerup",end);
+  level.addEventListener("pointercancel",end);
 })();
 /* ================= 符文描畫（手機） ================= */
 var G={id:null,idx:null,diff:0,checks:[],prog:0,started:false,tracing:false,
@@ -6382,6 +6929,7 @@ setInterval(function(){
   $("orbCd").style.height=(remain/(C.orbCdTotal||ORB_CD_MS)*100)+"%";
   $("btnOrb").disabled=remain>0||!!(C.state&&C.state.timeStop);
   tsUiTick();
+  tiltUiTick();
   if(G.id!==null){ G.remain=Math.max(0,G.remain-90); drawGlyph(); }
   else if(G.cd>0){ G.cd=Math.max(0,G.cd-90);
     if(Math.round(G.cd/90)%6===0) drawGlyph(); }
@@ -6706,7 +7254,7 @@ $("btnHostRetry").addEventListener("click",function(){
 });
 function leaveToMenu(){
   stopSpinAmbient(); stopBgm();
-  S.ko=null; S.pendingKo=null; S.arenaEvent=null;
+  S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.tilt=null; S.timeStop=null;
   clearTimers(); cancelAnimationFrame(S.raf); clearInterval(S.aiOrbTimer);
   clearTimeout(joinTimer); clearTimeout(joinRetryTimer); C.connected=false;
   if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
