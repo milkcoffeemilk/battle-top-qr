@@ -553,6 +553,10 @@ body.local-mode .now-top .bar.hp{height:15px}
 }
 .top-card .unlock-line{font-size:13px;font-weight:900;color:#c47f0e;margin-top:6px}
 .custom-empty{grid-column:1/-1;text-align:center;color:var(--muted);font-weight:800;padding:18px 8px;line-height:1.6}
+.custom-count{margin:0 0 12px;border:2px solid var(--gold);border-radius:14px;padding:10px 14px;font-weight:900;line-height:1.55;background:color-mix(in srgb,var(--gold) 14%,var(--panel))}
+.custom-count .num{font-size:19px;color:#c47f0e}
+.custom-count.full{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--panel))}
+.custom-count.full .num{color:var(--red)}
 .custom-builder{margin-top:14px;border:2px dashed var(--gold);border-radius:16px;padding:14px;background:var(--panel2)}
 .custom-builder h4{margin:0 0 4px;font-size:18px;font-weight:900}
 .custom-builder .hint{margin-bottom:10px}
@@ -759,7 +763,7 @@ body.local-mode .now-top .bar.hp{height:15px}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（可以做很多顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出，平板還會喊出招式名（雷屬性喊「飛雷神之術」！）。<b>一半時間內描完符文</b>，還會追加每顆陀螺都有的通用大絕招「時停連打」：對手陀螺變超慢 10 秒，只有你能動，用手指在手機上控制自己的陀螺一直撞它，打幾下記幾下、力道累積起來，時間一到全部攻擊在那一瞬間一次壓到對手身上（每場每人限用一次，總傷害有上限）。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
+        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（最多儲存 3 顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出，平板還會喊出招式名（雷屬性喊「飛雷神之術」！）。<b>一半時間內描完符文</b>，還會追加每顆陀螺都有的通用大絕招「時停連打」：對手陀螺變超慢 10 秒，只有你能動，用手指在手機上控制自己的陀螺一直撞它，打幾下記幾下、力道累積起來，時間一到全部攻擊在那一瞬間一次壓到對手身上（每場每人限用一次，總傷害有上限）。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
         <div class="star-bar"><span class="stars">★ <span id="starCount">0</span></span><span class="how">贏一場 +3 顆星，贏整場再 +8 顆；點鎖定的陀螺花星星解鎖</span></div>
         <div class="diff-row in-card hidden" id="localDiffRow" aria-label="電腦對手難度">
           <span>電腦難度</span>
@@ -769,10 +773,11 @@ body.local-mode .now-top .bar.hp{height:15px}
         </div>
         <div class="cat-tabs" id="catTabs" role="tablist" aria-label="陀螺類別"></div>
         <div class="picked-row" id="pickedRow"></div>
+        <div class="custom-count hidden" id="customCount" role="status"></div>
         <div class="top-grid" id="topGrid"></div>
         <div class="custom-portable hidden" id="customPortable">
           <h4>把陀螺帶著走（換裝置也保留）</h4>
-          <p class="hint">自己做的陀螺會保留在這台裝置。換手機、換平板、換場地時：在舊裝置點陀螺下面的「代碼・QR」，用新裝置掃 QR Code，或把陀螺代碼貼到新裝置下面匯入，陀螺就會存進新裝置，之後就能選上場。</p>
+          <p class="hint">自己做的陀螺會保留在這台裝置，最多儲存 3 顆（匯入的也算一顆）。換手機、換平板、換場地時：在舊裝置點陀螺下面的「代碼・QR」，用新裝置掃 QR Code，或把陀螺代碼貼到新裝置下面匯入，陀螺就會存進新裝置，之後就能選上場。</p>
           <div class="export-flex">
             <div class="export-main">
               <p class="hint" id="exportName" style="margin:0 0 8px"></p>
@@ -799,7 +804,7 @@ body.local-mode .now-top .bar.hp{height:15px}
             <h4 id="customBuilderTitle">建立我的陀螺</h4>
             <button class="mini-btn" id="btnNewCustom" type="button">＋ 做一顆新的</button>
           </div>
-          <p class="hint">取名字、選屬性、顏色、圖示、形狀和特性，存好就能選上場。可以做很多顆，每顆都有自己的代碼和 QR，換裝置帶著走。數值和一般陀螺同級，不會超模。</p>
+          <p class="hint">取名字、選屬性、顏色、圖示、形狀和特性，存好就能選上場。最多儲存 3 顆，每顆都有自己的代碼和 QR，換裝置帶著走；滿 3 顆時先刪除一顆，或直接編輯現有的。數值和一般陀螺同級，不會超模。</p>
           <label for="customName">陀螺名字（最多 8 個字）</label>
           <input id="customName" type="text" maxlength="8" placeholder="例如：閃電小龍" autocomplete="off">
           <label for="customAttr">屬性（決定相剋和符文絕招）</label>
@@ -1245,6 +1250,21 @@ function toast(msg){
 /* ================= 收集進度（存在這台裝置） =================
    每類前 4 顆免費開放，後 4 顆用星星解鎖；已解鎖的永遠保留、不重新鎖回去。 */
 var PROFILE_KEY="beytop-progress-v1";
+/* 「我的陀螺」最多儲存 3 顆（製作＋代碼/QR 匯入都算）；編輯既有的不受影響。
+   舊資料若已超過 3 顆，讀取時全部保留、不自動刪除，由使用者自己刪到 3 顆以內，
+   刪到上限以內之前不能再新增或匯入。 */
+var CUSTOM_TOP_LIMIT=3;
+function customTopCountText(){ return Profile.customTops.length+" / "+CUSTOM_TOP_LIMIT+" 顆"; }
+function customTopsFull(){ return Profile.customTops.length>=CUSTOM_TOP_LIMIT; }
+function customFullMessage(action){
+  var n=Profile.customTops.length;
+  if(n>CUSTOM_TOP_LIMIT)
+    return "我的陀螺已儲存 "+n+" / "+CUSTOM_TOP_LIMIT+" 顆，超過上限了！"
+      +"不會自動刪除你的陀螺，請自己刪除到 "+CUSTOM_TOP_LIMIT+" 顆以內，"
+      +"刪好之前不能"+action+"（編輯現有的可以）。";
+  return "我的陀螺已滿（"+CUSTOM_TOP_LIMIT+" / "+CUSTOM_TOP_LIMIT+" 顆），"
+    +"先刪除一顆才能"+action+"，或直接編輯現有的陀螺。";
+}
 function defaultUnlockedIds(){
   var counts={}, ids=[];
   TOPS.forEach(function(t){
@@ -1268,7 +1288,7 @@ function loadProfile(){
              TOPS.some(function(t){return t.id===id;})) base.unlocked.push(id);
         });
       }
-      /* 自訂陀螺多顆保存；舊版只有一顆 customTop，自動搬進清單 */
+      /* 自訂陀螺保存（上限 3 顆，但舊資料超過也不刪、全部保留）；舊版只有一顆 customTop，自動搬進清單 */
       var seenCustom={};
       var pushCustom=function(def){
         var d=normalizeCustomDef(def); if(!d) return;
@@ -1298,7 +1318,7 @@ function addCustomTop(def){
   for(var i=0;i<Profile.customTops.length;i++)
     if(customTopId(Profile.customTops[i])===id)
       return {def:Profile.customTops[i],id:id,added:false};
-  if(Profile.customTops.length>=99) return {def:d,id:id,added:false,full:true};
+  if(customTopsFull()) return {def:d,id:id,added:false,full:true};
   Profile.customTops.push(d); syncCustomProfile(); saveProfile();
   return {def:d,id:id,added:true};
 }
@@ -1306,22 +1326,28 @@ function addCustomTop(def){
    下次同一台平板開房間還在（單機/當控制器時也能選上場）。 */
 function learnCustomTopsFromPicks(picks){
   if(!Array.isArray(picks)) return;
+  var toldFull=false;
   picks.forEach(function(id){
     if(typeof id!=="string"||id.indexOf("custom:")!==0) return;
     var t=decodeCustomTop(id); if(!t) return;
     var r=addCustomTop(customDefFromTop(t));
     if(r&&r.added){
-      toast("已記住自訂陀螺「"+r.def.name+"」，下次這台平板開房間還在");
+      toast("已記住自訂陀螺「"+r.def.name+"」（"+customTopCountText()+"），下次這台平板開房間還在");
       updateMenuCustomNote();
+    }else if(r&&r.full&&!toldFull){
+      toldFull=true;
+      toast("這台平板的我的陀螺已滿（"+customTopCountText()+"），這顆不會另外記住；刪掉一顆後下次就會記住");
     }
   });
 }
 function updateMenuCustomNote(){
   var el=$("menuCustomNote"); if(!el) return;
   var n=Profile.customTops.length;
-  el.textContent=n
-    ? "這台裝置保留著 "+n+" 顆自己做的陀螺，選角時到「我的陀螺」就能選上場；換手機或平板時，用每顆的代碼或 QR 帶過去。"
-    : "自己做的陀螺會保留在這台裝置；換手機或平板時，用代碼或 QR 把陀螺帶過去。";
+  el.textContent=n>CUSTOM_TOP_LIMIT
+    ? "這台裝置保留著 "+n+" / "+CUSTOM_TOP_LIMIT+" 顆自己做的陀螺，已超過上限（不會自動刪除）；選角時到「我的陀螺」自己刪到 "+CUSTOM_TOP_LIMIT+" 顆以內，刪好之前不能再新增或匯入。"
+    : n
+    ? "這台裝置保留著 "+n+" / "+CUSTOM_TOP_LIMIT+" 顆自己做的陀螺，選角時到「我的陀螺」就能選上場；換手機或平板時，用每顆的代碼或 QR 帶過去。"
+    : "自己做的陀螺會保留在這台裝置（最多 "+CUSTOM_TOP_LIMIT+" 顆）；換手機或平板時，用代碼或 QR 把陀螺帶過去。";
 }
 function isUnlocked(top){
   return !!(top&&(top.custom||Profile.unlocked.indexOf(top.id)>=0));
@@ -5143,9 +5169,11 @@ function hostRender(){
       ? "斷線時重新掃碼即可回到房間。"
       : "第一支藍方、第二支紅方；掃不到也可輸房間代碼加入。";
     var cn=$("lobbyCustomNote");
-    if(cn) cn.textContent=Profile.customTops.length
-      ? "這台平板已記住 "+Profile.customTops.length+" 顆自訂陀螺，下次開房間還在；手機選的自訂陀螺會自動記在這裡。"
-      : "手機選的自訂陀螺會自動記在這台平板，下次開房間還在。";
+    if(cn) cn.textContent=Profile.customTops.length>CUSTOM_TOP_LIMIT
+      ? "這台平板已記住 "+customTopCountText()+" 自訂陀螺，超過上限（不會自動刪除）；刪到 "+CUSTOM_TOP_LIMIT+" 顆以內之前，手機選的新自訂陀螺不會再記住。"
+      : Profile.customTops.length
+      ? "這台平板已記住 "+customTopCountText()+" 自訂陀螺，下次開房間還在；手機選的自訂陀螺會自動記在這裡（最多 "+CUSTOM_TOP_LIMIT+" 顆）。"
+      : "手機選的自訂陀螺會自動記在這台平板（最多 "+CUSTOM_TOP_LIMIT+" 顆），下次開房間還在。";
   }
 }
 function updateSpinBars(){
@@ -5530,6 +5558,8 @@ function buildTopGrid(){
   $("customPortable").classList.toggle("hidden",C.cat!=="我的");
   $("btnSaveCustom").disabled=C.readySent;
   $("btnNewCustom").disabled=C.readySent;
+  updateCustomCountUi();
+  updateBuilderTitle();
   /* 類別分頁：一次只看一類 8 顆，頁籤上顯示該類已選顆數 */
   var tabs=$("catTabs"); tabs.innerHTML="";
   CATS.forEach(function(cat){
@@ -5538,7 +5568,9 @@ function buildTopGrid(){
     tb.type="button"; tb.setAttribute("role","tab");
     tb.setAttribute("aria-selected", C.cat===cat.id?"true":"false");
     tb.className="cat-tab"+(C.cat===cat.id?" on":"");
-    tb.innerHTML=cat.icon+" "+cat.label+(cnt?'<span class="cnt">'+cnt+"</span>":"");
+    tb.innerHTML=cat.icon+" "+cat.label
+      +(cat.id==="我的"?" "+Profile.customTops.length+"/"+CUSTOM_TOP_LIMIT:"")
+      +(cnt?'<span class="cnt">'+cnt+"</span>":"");
     tb.addEventListener("click",function(){
       if(C.cat!==cat.id){ C.cat=cat.id; sfx("click"); buildTopGrid(); }
     });
@@ -5576,7 +5608,7 @@ function buildTopGrid(){
     ? Profile.customTops.map(function(d){ return topById(customTopId(d)); })
     : TOPS.filter(function(t){return t.cat===C.cat;});
   if(!list.length){
-    grid.innerHTML='<div class="custom-empty">還沒有自己的陀螺<br>在下面工坊做一顆，或貼上陀螺代碼匯入，存好就能選上場！</div>';
+    grid.innerHTML='<div class="custom-empty">還沒有自己的陀螺（0 / '+CUSTOM_TOP_LIMIT+' 顆）<br>在下面工坊做一顆，或貼上陀螺代碼匯入，存好就能選上場！</div>';
   }
   list.forEach(function(t){
     var idx=C.selected.indexOf(t.id);
@@ -5709,9 +5741,27 @@ function loadBuilderDef(def,editingId){
   $("customName").value=def?def.name:"";
   buildCustomBuilder(def?def.attr:"火");
 }
+function updateCustomCountUi(){
+  var el=$("customCount"); if(!el) return;
+  var n=Profile.customTops.length;
+  el.classList.toggle("hidden",C.cat!=="我的");
+  el.classList.toggle("full",n>=CUSTOM_TOP_LIMIT);
+  if(n>CUSTOM_TOP_LIMIT)
+    el.innerHTML="⚠️ 我的陀螺：已儲存 <span class=\"num\">"+n+" / "+CUSTOM_TOP_LIMIT+" 顆</span>，超過上限了！"
+      +"不會自動刪除你的陀螺，請自己按下面卡片的「刪除」刪到 "+CUSTOM_TOP_LIMIT+" 顆以內；"
+      +"刪好之前不能做新的、也不能匯入（編輯現有的可以）。";
+  else if(n===CUSTOM_TOP_LIMIT)
+    el.innerHTML="✨ 我的陀螺：已儲存 <span class=\"num\">"+n+" / "+CUSTOM_TOP_LIMIT+" 顆</span>，滿了！"
+      +"要做新的或匯入陀螺，先刪除一顆；編輯現有的不受影響。";
+  else
+    el.innerHTML="✨ 我的陀螺：已儲存 <span class=\"num\">"+n+" / "+CUSTOM_TOP_LIMIT+" 顆</span>"
+      +"，還可以再做或匯入 "+(CUSTOM_TOP_LIMIT-n)+" 顆。";
+}
 function updateBuilderTitle(){
   $("customBuilderTitle").textContent=editingCustomId?"編輯我的陀螺":"建立我的陀螺";
-  $("btnSaveCustom").textContent=editingCustomId?"儲存修改":"存好我的陀螺";
+  $("btnSaveCustom").textContent=editingCustomId?"儲存修改"
+    :(customTopsFull()?"已滿 "+CUSTOM_TOP_LIMIT+" 顆，先刪除一顆":"存好我的陀螺");
+  $("btnNewCustom").textContent=customTopsFull()?"＋ 做一顆新的（已滿）":"＋ 做一顆新的";
 }
 function editCustomTop(t){
   pendingDeleteId=null;
@@ -5736,7 +5786,7 @@ function deleteCustomTop(t){
   if(editingCustomId===t.id) loadBuilderDef(null,null);
   if(exportTopId===t.id){ exportTopId=null; lastQrForId=null; }
   updateMenuCustomNote();
-  sfx("unpick"); toast("已刪除「"+t.name+"」");
+  sfx("unpick"); toast("已刪除「"+t.name+"」（現在 "+customTopCountText()+"）");
   buildTopGrid();
   sendToHost({t:"pick",picks:C.selected.slice()});
 }
@@ -5745,14 +5795,14 @@ function importTopFromInput(){
   var def=defFromTopCode($("importCode").value);
   if(!def){ sfx("error"); toast("代碼看不懂，請確認有完整複製（TOP- 開頭）"); return; }
   var r=addCustomTop(def);
-  if(r&&r.full){ toast("陀螺盒滿了（99 顆），先刪掉不要的"); return; }
+  if(r&&r.full){ sfx("error"); vibratePattern(90); toast(customFullMessage("匯入「"+def.name+"」")); return; }
   $("importCode").value="";
   exportTopId=r.id; pendingDeleteId=null;
   C.cat="我的"; updateMenuCustomNote();
   sfx("unlock"); vibrateFor("unlock",{});
   toast(r.added
-    ? "已匯入「"+def.name+"」，存進這台裝置了，點卡片選它上場"
-    : "「"+def.name+"」已經在這台裝置裡了");
+    ? "已匯入「"+def.name+"」（"+customTopCountText()+"），存進這台裝置了，點卡片選它上場"
+    : "「"+def.name+"」已經在這台裝置裡了（"+customTopCountText()+"）");
   buildTopGrid();
 }
 function copyTopCode(){
@@ -5863,19 +5913,26 @@ function saveCustomTop(){
     });
     if(dup){ toast("已經有一顆一模一樣的陀螺了"); return; }
     if(idx>=0) Profile.customTops[idx]=def;
+    else if(customTopsFull()){ sfx("error"); vibratePattern(90); toast(customFullMessage("儲存這顆")); return; }
     else Profile.customTops.push(def);
     var si=C.selected.indexOf(editingCustomId);
     if(si>=0) C.selected[si]=newId;
     syncCustomProfile(); saveProfile();
   }else{
     var r=addCustomTop(def);
-    if(r&&r.full){ toast("陀螺盒滿了（99 顆），先刪掉不要的"); return; }
-    if(r&&!r.added) toast("這顆陀螺已經在「我的陀螺」裡了");
+    if(r&&r.full){ sfx("error"); vibratePattern(90); toast(customFullMessage("儲存這顆")); return; }
+    if(r&&!r.added){
+      editingCustomId=newId; exportTopId=newId; pendingDeleteId=null;
+      updateBuilderTitle(); updateMenuCustomNote();
+      toast("這顆陀螺已經在「我的陀螺」裡了（"+customTopCountText()+"），不用重複存");
+      buildTopGrid();
+      return;
+    }
   }
   editingCustomId=newId; exportTopId=newId; pendingDeleteId=null;
   updateBuilderTitle(); updateMenuCustomNote();
   sfx("unlock"); vibrateFor("unlock",{});
-  toast("「"+def.name+"」存好了！點卡片選它上場；代碼和 QR 在上面，換裝置帶著走");
+  toast("「"+def.name+"」存好了（"+customTopCountText()+"）！點卡片選它上場；代碼和 QR 在上面，換裝置帶著走");
   buildTopGrid();
   sendToHost({t:"pick",picks:C.selected.slice()});
 }
@@ -6599,6 +6656,12 @@ $("btnFloatReset").addEventListener("click",function(){ resetFloatPositions(); }
 $("btnSaveCustom").addEventListener("click",saveCustomTop);
 $("btnNewCustom").addEventListener("click",function(){
   if(C.readySent) return;
+  if(customTopsFull()){
+    sfx("error"); vibratePattern(90);
+    toast(customFullMessage("做新的陀螺"));
+    $("customCount").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
   pendingDeleteId=null;
   loadBuilderDef(null,null);
   buildTopGrid();
@@ -6679,12 +6742,13 @@ $("btnHostReset").addEventListener("click",function(){
   var room=params.get("room")||params.get("r");
   /* 掃陀螺 QR 開啟：?top=代碼 自動匯入這台裝置並保留（可與 room 併用） */
   var topParam=params.get("top");
-  var importedName=null, importFailed=false;
+  var importedName=null, importFailed=false, importFullName=null;
   if(topParam){
     var idef=defFromTopCode(topParam);
     if(idef){
       var ir=addCustomTop(idef);
-      if(ir){ importedName=idef.name; exportTopId=ir.id; }
+      if(ir&&ir.full) importFullName=idef.name;
+      else if(ir){ importedName=idef.name; exportTopId=ir.id; }
     }else importFailed=true;
     try{
       params.delete("top");
@@ -6694,9 +6758,15 @@ $("btnHostReset").addEventListener("click",function(){
     }catch(e){}
   }
   updateMenuCustomNote();
-  if(importedName&&!room){
+  if(importFullName&&!room){
+    var noticeFull=$("importNotice");
+    noticeFull.textContent="陀螺「"+importFullName+"」沒有匯入："+customFullMessage("匯入它")
+      +"刪好之後重新掃一次 QR，或在選角畫面「我的陀螺」貼上代碼匯入。";
+    noticeFull.classList.remove("hidden");
+    toast(customFullMessage("匯入「"+importFullName+"」"));
+  }else if(importedName&&!room){
     var notice=$("importNotice");
-    notice.textContent="已把陀螺「"+importedName+"」匯入這台裝置並保留下來！"
+    notice.textContent="已把陀螺「"+importedName+"」匯入這台裝置並保留下來（"+customTopCountText()+"）！"
       +"開房間、掃碼加入或單機試玩，選角時到「我的陀螺」就能選它上場。";
     notice.classList.remove("hidden");
     toast("已匯入陀螺「"+importedName+"」");
@@ -6710,7 +6780,10 @@ $("btnHostReset").addEventListener("click",function(){
     $("joinCode").value=room.toUpperCase();
     if(importedName){
       C.cat="我的";
-      toast("已匯入陀螺「"+importedName+"」，在「我的陀螺」裡");
+      toast("已匯入陀螺「"+importedName+"」（"+customTopCountText()+"），在「我的陀螺」裡");
+    }else if(importFullName){
+      C.cat="我的";
+      toast(customFullMessage("匯入「"+importFullName+"」"));
     }
     joinRoom(room);
   }
