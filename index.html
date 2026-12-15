@@ -3448,7 +3448,7 @@ function updateArenaFx(){
 /* ================= 場地事件（平板權威排程，同步提示手機） =================
    一場約 1～2 次：先預告 3 秒再發動，效果對雙方相同、力道適度。 */
 var ARENA_EVENTS={
-  vortex:{name:"中央漩渦",icon:"🌀",desc:"陀螺被吸向碗底中心",dur:5200},
+  vortex:{name:"中央漩渦",icon:"🌀",desc:"陀螺被吸向杯底中心",dur:5200},
   accel:{name:"加速環全開",icon:"⚡",desc:"外圈加速器強化，極限衝擊更猛",dur:6500},
   tilt:{name:"地板傾斜",icon:"↘",desc:"場地往一側傾斜，陀螺跟著滑",dur:5200}
 };
@@ -4376,9 +4376,9 @@ function stepBattle(dt){
     var frozen=e.frozenUntil&&now<e.frozenUntil; /* 冰封／雷劈麻痺：不能動 */
     var vined=e.vineUntil&&now<e.vineUntil;
     if(frozen){ e.vx*=Math.max(0,1-7*dt); e.vy*=Math.max(0,1-7*dt); }
-    /* 碗底斜坡重力：越靠外圈斜坡越陡、往碗底滑的力越大，中心平坦幾乎不受力；
-       左右對稱不影響公平，力道輕微不改變節奏 */
-    var slopeA=(frozen?4:30)*Math.min(1,distC/R);
+    /* 杯壁斜坡重力：與杯形剖面一致——杯底平坦不受力（不會全擠在正中央），
+       杯壁中段往杯底滑的力最大，近杯口又緩下來；力道溫和不改變節奏 */
+    var slopeA=(frozen?3:24)*cupSlopeF(Math.min(1,distC/R));
     e.vx += (-e.x/distC)*slopeA*dt; e.vy += (-e.y/distC)*slopeA*dt;
     var tSign=e.side==="blue"?1:-1;   // 環繞力：陀螺繞著場地跑，才會碰到外圈
     var orbitA=20*(topE.trait==="speed"||topE.trait==="fastest"?1.4:
@@ -4750,14 +4750,26 @@ function bandPath45(ctx,rOut,rIn,k,a0,a1){
   var outer=arcPts45(rOut,k,a0,a1), inner=arcPts45(rIn,k,a1,a0);
   pathPts(ctx,outer.concat(inner),true);
 }
-/* ===== 碗底凹陷 =====
-   碗面是拋物面：高度 z ∝ (r/R)^2，中心最低、碗緣最高。
-   繪製時把低於碗緣的深度換成螢幕下移量——中心下沉最多、往外逐漸變淺，
-   陀螺滑向中心時視覺上真的往碗底沉下去、聚攏在碗底。 */
-var BOWL_DIP=42;
-function bowlDepth(x,y){ /* 1=碗底中心最深，0=碗緣 */
-  var f=Math.min(1,Math.hypot(x,y)/R);
-  return 1-f*f;
+/* ===== 杯形凹陷 =====
+   場地像一只杯子：中央 f<=0.45 是平坦的杯底（整片同深度、看得見底面，
+   不是空洞），f 0.45~1 是順著弧度緩緩升到杯口的杯壁——用 smootherstep
+   讓杯底邊緣與杯口兩端都平滑收尾，中段坡度最明顯但不陡。
+   繪製時把低於杯口的深度換成螢幕下移量：陀螺進到中央沉進杯底，
+   靠邊時站在杯壁斜面上；滑向中心的坡度力也用同一個剖面（見 cupSlopeF）。 */
+var BOWL_DIP=60;
+function cupT(f){ /* 杯壁區間正規化：0=杯底邊緣，1=杯口 */
+  return clamp((f-0.45)/0.55,0,1);
+}
+function bowlDepthF(f){ /* 1=杯底，0=杯口 */
+  var t=cupT(f);
+  return 1-(t*t*t*(t*(t*6-15)+10));
+}
+function cupSlopeF(f){ /* 剖面坡度（正規化 0~1）：杯底與杯口平坦，杯壁中段最陡 */
+  var t=cupT(f);
+  return 16*t*t*(1-t)*(1-t);
+}
+function bowlDepth(x,y){
+  return bowlDepthF(Math.min(1,Math.hypot(x,y)/R));
 }
 function projBowl(x,y,k){
   var q=proj45(x,y,k);
@@ -4776,10 +4788,14 @@ function bandPathBowl(ctx,rOut,rIn,k,a0,a1){
   var outer=arcPtsBowl(rOut,k,a0,a1), inner=arcPtsBowl(rIn,k,a1,a0);
   pathPts(ctx,outer.concat(inner),true);
 }
-/* 碗面顏色：中心最深最暗，往外逐漸變淺變亮（依半徑比例 f） */
+/* 杯內顏色跟著剖面走：杯底是看得見的柔和藍面（略深、不發黑），
+   沿杯壁弧度往杯口逐漸變淺；杯底整片同色，底面感才成立 */
 function bowlFloorCol(arenaCol,f){
-  if(f<0.55) return mixCol(arenaCol,"#052845",(0.55-f)/0.55*0.80);
-  return mixCol(arenaCol,"#a5d6fa",(f-0.55)/0.45*0.48);
+  var d=bowlDepthF(f), h=String(arenaCol).replace("#","");
+  var lum=0.2126*parseInt(h.slice(0,2),16)+0.7152*parseInt(h.slice(2,4),16)
+    +0.0722*parseInt(h.slice(4,6),16);
+  if(lum>110) return mixCol(arenaCol,"#6db1e8",0.14+0.42*d);
+  return mixCol(arenaCol,"#2e6ea8",0.06+0.34*d);
 }
 /* ===== 大絕招持續區域（熔岩池／石牆）與演出特效 ===== */
 function drawZones(ctx,K,now){
@@ -5164,15 +5180,12 @@ function drawArena(){
       wallBot=mixCol(ringCol,"#041e38",0.68);
   var rimHi=mixCol(ringCol,"#e8f6ff",0.50), rimMid=mixCol(ringCol,"#4a9be0",0.40),
       rimLo=mixCol(ringCol,"#14507f",0.40);
-  var floorDeep=mixCol(arenaCol,"#0f5fb8",0.55), floorMid=mixCol(arenaCol,"#3d8fd9",0.38),
-      floorLit=mixCol(arenaCol,"#a5d6fa",0.30), slope=mixCol(lineCol,"#6db1e8",0.45),
-      slopeTop=mixCol(ringCol,"#0f5a9e",0.30), floorSlope=mixCol(floorLit,slope,0.35);
   updateArenaFx();
   ctx.clearRect(0,0,720,720);
   ctx.save();
-  var K=0.97; /* 整體縮放：投影後碗寬約 682、前後緣約 -210～+278，盡量放大不裁切 */
+  var K=0.97; /* 整體縮放：投影後杯寬約 682、前後緣約 -210～+278，盡量放大不裁切 */
   /* 地板傾斜事件：場地視覺往滑動方向傾一點；
-     玩家地形傾斜大招：整個碗跟著手機角度明顯傾斜（位移＋旋轉＋前後透視），
+     玩家地形傾斜大招：整個杯跟著手機角度明顯傾斜（位移＋旋轉＋前後透視），
      低的那一側沉下去、高的那一側翹起來，陀螺滑的方向一眼看得懂 */
   var tiltEv=arenaEventActive("tilt")&&!S.tilt?S.arenaEvent:null;
   var pvx=0,pvy=0;
@@ -5198,8 +5211,8 @@ function drawArena(){
     }
   }
   var rimFront=proj45(0,R+18,K).y, rimBack=proj45(0,-(R+18),K).y;
-  var wallDepth=function(a){ return 15+40*Math.max(0,Math.sin(a)); }; /* 前緣壁最厚最高 */
-  /* 地面投影：碗放在桌上，光源左上，影子往右下擴散（橢圓） */
+  var wallDepth=function(a){ return 18+44*Math.max(0,Math.sin(a)); }; /* 杯身前壁：中央最厚、兩側收薄 */
+  /* 地面投影：杯放在桌上，光源左上，影子往右下擴散（橢圓） */
   function groundShadow(cx,cy,rx,ry,a0,a1){
     ctx.save(); ctx.translate(cx,cy); ctx.scale(1,ry/rx);
     var g=ctx.createRadialGradient(0,0,rx*0.45,0,0,rx);
@@ -5211,7 +5224,7 @@ function drawArena(){
   }
   groundShadow(20,rimFront+26,346,60,0.50,0.30);
   groundShadow(8,rimFront+14,326,46,0.44,0.30);
-  /* 前緣碗壁：沿前半圈碗緣往下擠出，中央最深、兩側收薄；後緣壁被碗緣遮住不畫 */
+  /* 前緣杯壁：沿前半圈杯緣往下擠出，中央最深、兩側收薄；後緣壁被杯緣遮住不畫 */
   var wallTopPts=arcPts45(R+18,K,0,Math.PI);
   var wallBotPts=wallTopPts.slice().reverse().map(function(q,i,arr){
     var a=Math.PI-(Math.PI*i/(arr.length-1));
@@ -5238,21 +5251,30 @@ function drawArena(){
     ctx.stroke();
   }
   ctx.lineCap="butt";
-  /* 碗壁下緣反光：桌面反射的一彎淡藍光 */
+  /* 杯壁下緣反光：桌面反射的一彎淡藍光 */
   var reflPts=arcPts45(R+18,K,Math.PI*0.16,Math.PI*0.84).map(function(q,i,arr){
     var a=Math.PI*0.16+(Math.PI*0.68*i/(arr.length-1));
     return {x:q.x*1.012, y:q.y+wallDepth(a)-2.5};
   });
   pathPts(ctx,reflPts,false);
   ctx.lineWidth=3; ctx.strokeStyle="rgba(150,205,250,.42)"; ctx.stroke();
-  /* 碗緣上表面：透視橢圓環，左上受光、右下漸暗；前緣環帶厚、後緣薄 */
+  /* 杯身肚弧反光：前壁中段一彎柔光，杯壁是弧面不是直筒 */
+  var bellyPts=arcPts45(R+18,K,Math.PI*0.10,Math.PI*0.90).map(function(q,i,arr){
+    var a=Math.PI*0.10+(Math.PI*0.80*i/(arr.length-1));
+    return {x:q.x*1.008, y:q.y+wallDepth(a)*0.52};
+  });
+  pathPts(ctx,bellyPts,false);
+  ctx.lineWidth=9; ctx.strokeStyle="rgba(170,220,255,.20)"; ctx.stroke();
+  pathPts(ctx,bellyPts,false);
+  ctx.lineWidth=3.5; ctx.strokeStyle="rgba(210,238,255,.30)"; ctx.stroke();
+  /* 杯緣上表面：透視橢圓環，左上受光、右下漸暗；前緣環帶厚、後緣薄 */
   var rimGrad=ctx.createLinearGradient(-(R+18)*K,rimBack,(R+18)*K,rimFront);
   rimGrad.addColorStop(0,rimHi); rimGrad.addColorStop(0.38,rimMid);
   rimGrad.addColorStop(0.72,ringCol); rimGrad.addColorStop(1,rimLo);
   pathPts(ctx,arcPts45(R+18,K,0,6.2832),true); ctx.fillStyle=rimGrad; ctx.fill();
-  /* 碗內凹面：同心橢圓一層層往中心畫，中心最深最暗、往外逐漸變淺，
-     每圈的螢幕位置也依碗面深度下移，斜坡曲線在 45 度下看得出來 */
-  var floorSteps=26;
+  /* 杯內凹面：同心橢圓一層層往中心畫，每圈位置依杯形剖面下移——
+     杯底整片同深度沉下去，杯壁的弧度在 45 度下看得出來 */
+  var floorSteps=34;
   for(var fs=floorSteps;fs>=0;fs--){
     var ff=fs/floorSteps;
     pathPts(ctx,arcPtsBowl((R+3)*ff,K,0,6.2832),true);
@@ -5260,12 +5282,12 @@ function drawArena(){
   }
   ctx.save();
   pathPts(ctx,arcPts45(R+3,K,0,6.2832),true); ctx.clip();
-  /* 碗底再壓一層深色（中心下沉後的位置）＋左上柔光＋右下暗角 */
+  /* 杯底只壓一層很淡的深度感（底面看得見，不是黑洞）＋左上柔光＋右下暗角 */
   var bowlC=projBowl(0,0,K);
   ctx.save(); ctx.translate(bowlC.x,bowlC.y); ctx.scale(1,0.62);
-  var deep=ctx.createRadialGradient(0,0,6,0,0,R*0.5*K);
-  deep.addColorStop(0,"rgba(4,26,50,.42)");
-  deep.addColorStop(0.65,"rgba(4,26,50,.14)");
+  var deep=ctx.createRadialGradient(0,0,6,0,0,R*0.52*K);
+  deep.addColorStop(0,"rgba(4,26,50,.15)");
+  deep.addColorStop(0.7,"rgba(4,26,50,.06)");
   deep.addColorStop(1,"rgba(4,26,50,0)");
   ctx.fillStyle=deep; ctx.fillRect(-360,-360,720,720);
   ctx.restore();
@@ -5280,19 +5302,23 @@ function drawArena(){
   shadeBR.addColorStop(1,"rgba(4,26,50,0)");
   ctx.fillStyle=shadeBR; ctx.fillRect(-360,-300,720,620);
   ctx.restore();
-  /* 內側斜坡光影帶：上方（後緣）內壁在陰影裡、下方（前緣）內壁反光 */
-  var slopeShade=ctx.createLinearGradient(0,rimBack,0,rimFront);
-  slopeShade.addColorStop(0,"rgba(5,28,52,.62)");
-  slopeShade.addColorStop(0.30,"rgba(5,28,52,.22)");
-  slopeShade.addColorStop(0.52,"rgba(5,28,52,0)");
-  slopeShade.addColorStop(0.76,"rgba(255,255,255,.14)");
-  slopeShade.addColorStop(1,"rgba(255,255,255,.78)");
-  bandPathBowl(ctx,R+3,R-34,K,0,6.2832); ctx.fillStyle=slopeShade; ctx.fill();
-  var slopeShade2=ctx.createLinearGradient(0,rimBack,0,rimFront);
-  slopeShade2.addColorStop(0,"rgba(5,28,52,.34)");
-  slopeShade2.addColorStop(0.44,"rgba(5,28,52,0)");
-  slopeShade2.addColorStop(1,"rgba(255,255,255,.42)");
-  bandPathBowl(ctx,R-34,R-58,K,0,6.2832); ctx.fillStyle=slopeShade2; ctx.fill();
+  /* 杯壁整片弧面光影（杯口到杯底邊緣一整圈，左右無接縫）：
+     後側內壁在杯口唇影裡最暗、順弧度往杯底漸亮，到杯底邊緣仍留一層影，
+     杯底本身不受這層影、反而亮一階——凹下去的感覺主要靠這個明暗落差；
+     前側內壁被杯口壓扁，是一彎反光帶 */
+  var wallShade=ctx.createLinearGradient(0,rimBack,0,rimFront);
+  wallShade.addColorStop(0,"rgba(5,28,52,.58)");
+  wallShade.addColorStop(0.35,"rgba(5,28,52,.17)");
+  wallShade.addColorStop(0.58,"rgba(5,28,52,0)");
+  wallShade.addColorStop(0.78,"rgba(255,255,255,.16)");
+  wallShade.addColorStop(1,"rgba(255,255,255,.48)");
+  bandPathBowl(ctx,R+3,R*0.45,K,0,6.2832); ctx.fillStyle=wallShade; ctx.fill();
+  /* 杯口內唇 bevel：緊貼杯口的一圈，後影前光，杯口厚度一眼看得出來 */
+  var lipShade=ctx.createLinearGradient(0,rimBack,0,rimFront);
+  lipShade.addColorStop(0,"rgba(5,28,52,.45)");
+  lipShade.addColorStop(0.5,"rgba(5,28,52,0)");
+  lipShade.addColorStop(1,"rgba(255,255,255,.40)");
+  bandPathBowl(ctx,R+3,R-15,K,0,6.2832); ctx.fillStyle=lipShade; ctx.fill();
   /* 地形傾斜光影：高的那側受光變亮、低的那側沉下去變暗 */
   var pvMag=Math.hypot(pvx,pvy);
   if(pvMag>0.03){
@@ -5305,29 +5331,32 @@ function drawArena(){
     ctx.fillStyle=tg; ctx.fillRect(-360,-300,720,620);
     ctx.restore();
   }
-  /* 等高線斜坡圈：拋物面等高處的半徑 f=sqrt(k/8)，越靠碗緣圈距越密（斜坡越陡），
-     每圈上緣陰影＋下緣高光，像刻進碗面的溝槽，碗的曲面一眼看得出來 */
-  for(var ck=1;ck<=7;ck++){
-    var cf=Math.sqrt(ck/8);
-    ctx.save(); ctx.translate(0,-1.6);
+  /* 杯壁弧線圈：順著剖面的等高圈，柔和不搶戲；f=0.45 是杯底邊緣，
+     那一圈最清楚——杯底與杯壁的分界，杯子的感覺主要靠它 */
+  [0.62,0.78].forEach(function(cf){
+    ctx.save(); ctx.translate(0,-1.4);
     pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
-    ctx.lineWidth=3.2; ctx.strokeStyle="rgba(8,38,68,.34)"; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.translate(0,2.1);
+    ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,38,68,.14)"; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(0,1.9);
     pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
-    ctx.lineWidth=2; ctx.strokeStyle="rgba(255,255,255,.42)"; ctx.stroke(); ctx.restore();
-  }
-  /* 中心凹點：碗底最深處，深色凹坑＋前緣反光、後緣陰影，位置在下沉後的碗底 */
-  var pit=ctx.createRadialGradient(bowlC.x-7,bowlC.y-8,2,bowlC.x,bowlC.y,50);
-  pit.addColorStop(0,mixCol(floorDeep,"#03182e",0.72));
-  pit.addColorStop(0.5,mixCol(floorDeep,"#06233f",0.45));
-  pit.addColorStop(0.82,floorDeep);
-  pit.addColorStop(1,"rgba(20,60,100,0)");
-  pathPts(ctx,arcPtsBowl(48,K,0,6.2832),true); ctx.fillStyle=pit; ctx.fill();
-  pathPts(ctx,arcPtsBowl(42,K,Math.PI*0.08,Math.PI*0.92),false);
-  ctx.lineWidth=3.5; ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.stroke();
-  pathPts(ctx,arcPtsBowl(42,K,Math.PI*1.08,Math.PI*1.92),false);
-  ctx.lineWidth=3.4; ctx.strokeStyle="rgba(3,20,40,.62)"; ctx.stroke();
-  /* 碗緣切邊：左上高光、右下暗邊、內唇後影前光 */
+    ctx.lineWidth=1.7; ctx.strokeStyle="rgba(255,255,255,.26)"; ctx.stroke(); ctx.restore();
+  });
+  /* 杯底邊緣：後緣是杯壁落到底面的陰影線，前緣是底面邊的反光 */
+  ctx.lineCap="round";
+  pathPts(ctx,arcPtsBowl(R*0.45,K,Math.PI*1.02,Math.PI*1.98),false);
+  ctx.lineWidth=5; ctx.strokeStyle="rgba(8,38,68,.42)"; ctx.stroke();
+  pathPts(ctx,arcPtsBowl(R*0.45,K,Math.PI*0.04,Math.PI*0.96),false);
+  ctx.lineWidth=4; ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.stroke();
+  ctx.lineCap="butt";
+  /* 杯底反光：底面偏左上一彎柔光，底是實的、看得見，不是空洞 */
+  ctx.save(); ctx.translate(bowlC.x-30,bowlC.y-16); ctx.scale(1,0.55); ctx.rotate(-0.18);
+  var bottomSheen=ctx.createRadialGradient(0,0,4,0,0,108);
+  bottomSheen.addColorStop(0,"rgba(255,255,255,.38)");
+  bottomSheen.addColorStop(0.6,"rgba(255,255,255,.14)");
+  bottomSheen.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.beginPath(); ctx.arc(0,0,108,0,6.29); ctx.fillStyle=bottomSheen; ctx.fill();
+  ctx.restore();
+  /* 杯緣切邊：左上高光、右下暗邊、內唇後影前光 */
   ctx.lineCap="round";
   pathPts(ctx,arcPts45(R+13.5,K,Math.PI*0.95,Math.PI*1.75),false);
   ctx.lineWidth=5.5; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke();
@@ -5458,7 +5487,7 @@ function drawArena(){
   drawables.forEach(function(d){
     if(d.orb){
       var o=d.orb, q=proj45(o.x,o.y,K), c=ATTRS[o.attr].color, orad=24*q.p;
-      q.y+=BOWL_DIP*bowlDepth(o.x,o.y)*q.p*K*0.55; /* 光球浮在碗面上方，跟著碗底下沉一半 */
+      q.y+=BOWL_DIP*bowlDepth(o.x,o.y)*q.p*K*0.55; /* 光球浮在杯面上方，跟著杯底下沉一半 */
       ctx.save(); ctx.translate(q.x+4*q.p,q.y+13*q.p); ctx.scale(1,0.4);
       ctx.beginPath(); ctx.arc(0,0,15*q.p,0,6.29);
       ctx.fillStyle="rgba(5,26,50,.34)"; ctx.fill(); ctx.restore();
@@ -5509,8 +5538,9 @@ function drawArena(){
 }
 function drawTop(ctx,e,K){
   var top=topById(e.topId);
-  var q=projBowl(e.x,e.y,K); /* 貼著碗面：越往中心沉得越低 */
-  var rr=e.r*q.p*(1-0.045*bowlDepth(e.x,e.y)); /* 近大遠小，碗底再小一點點 */
+  var q=projBowl(e.x,e.y,K); /* 貼著杯面：進中央沉進杯底，靠邊站在杯壁斜面上 */
+  var cupD=bowlDepth(e.x,e.y);
+  var rr=e.r*q.p*(1-0.07*cupD); /* 近大遠小，杯底再小一點點 */
   var nowTop=Date.now();
   if(e.ultCastUntil&&nowTop<e.ultCastUntil){ /* 大絕招施放特寫：短暫放大 */
     var castT=1-(e.ultCastUntil-nowTop)/1000;
@@ -5518,7 +5548,7 @@ function drawTop(ctx,e,K){
   }
   ctx.save(); ctx.translate(q.x,q.y);
   if(e.invisibleUntil&&nowTop<e.invisibleUntil) ctx.globalAlpha=0.36; /* 暗影隱形 */
-  /* 地面光環貼著碗面：橢圓（水平圓在 45 度下的樣子） */
+  /* 地面光環貼著杯面：橢圓（水平圓在 45 度下的樣子） */
   function floorRing(rad,lw,style,fill){
     ctx.save(); ctx.scale(1,0.72);
     ctx.beginPath(); ctx.arc(0,0,rad,0,6.29);
@@ -5618,11 +5648,12 @@ function drawTop(ctx,e,K){
   var spd=Math.hypot(e.vx||0,e.vy||0);
   var lift=clamp(spd/640,0,1)*0.55+(e.boost>0?0.3:0)+(e.out?0.35:0);
   lift=clamp(lift,0,1);
-  var shX=(4+lift*16)*q.p, shY=rr*0.56+lift*12*q.p, shR=rr*(1.04-lift*0.20);
+  var shX=(4+lift*16)*q.p, shY=rr*0.56+lift*12*q.p,
+      shR=rr*(1.04-lift*0.20)*(1+0.10*cupD); /* 杯底影子擴散變柔 */
   ctx.save(); ctx.translate(shX,shY); ctx.scale(1,0.36);
   var shGrad=ctx.createRadialGradient(0,0,shR*0.12,0,0,shR);
-  shGrad.addColorStop(0,"rgba(5,24,48,"+(0.50-lift*0.26)+")");
-  shGrad.addColorStop(0.65,"rgba(5,24,48,"+(0.28-lift*0.15)+")");
+  shGrad.addColorStop(0,"rgba(5,24,48,"+((0.50-lift*0.26)*(1-0.28*cupD))+")");
+  shGrad.addColorStop(0.65,"rgba(5,24,48,"+((0.28-lift*0.15)*(1-0.28*cupD))+")");
   shGrad.addColorStop(1,"rgba(5,24,48,0)");
   ctx.beginPath(); ctx.arc(0,0,shR,0,6.29); ctx.fillStyle=shGrad; ctx.fill();
   ctx.restore();
@@ -6756,7 +6787,7 @@ function drawMini(entities){
   var arenaCol=cssVar("--arena"), ringCol=cssVar("--arena-ring"), lineCol=cssVar("--arena-line");
   ctx.clearRect(0,0,300,300);
   ctx.save(); ctx.translate(150,132);
-  /* 小地圖同步 45 度視角（不晃動）：橢圓碗、前緣厚壁、近大遠小，位置判斷與平板一致 */
+  /* 小地圖同步 45 度杯形場地（不晃動）：杯口橢圓、前壁厚度、杯底下沉，位置判斷與平板一致 */
   var K=0.415;
   var rimFront=proj45(0,R+18,K).y, rimBack=proj45(0,-(R+18),K).y;
   ctx.save(); ctx.translate(7,rimFront+10); ctx.scale(1,0.17);
@@ -6769,7 +6800,7 @@ function drawMini(entities){
   var wallTopPts=arcPts45(R+18,K,0,Math.PI);
   var wallBotPts=wallTopPts.slice().reverse().map(function(q,i,arr){
     var a=Math.PI-(Math.PI*i/(arr.length-1));
-    return {x:q.x*1.012, y:q.y+6+17*Math.max(0,Math.sin(a))};
+    return {x:q.x*1.012, y:q.y+7+19*Math.max(0,Math.sin(a))};
   });
   var mWall=ctx.createLinearGradient(0,0,0,rimFront+24);
   mWall.addColorStop(0,mixCol(ringCol,"#14507f",0.34));
@@ -6780,32 +6811,41 @@ function drawMini(entities){
   mRim.addColorStop(0.45,mixCol(ringCol,"#4a9be0",0.40));
   mRim.addColorStop(1,mixCol(ringCol,"#14507f",0.40));
   pathPts(ctx,arcPts45(R+18,K,0,6.2832),true); ctx.fillStyle=mRim; ctx.fill();
-  /* 小地圖碗底同步：同心圈中心最深最暗、往外變淺，位置依碗面下沉 */
-  for(var ms=16;ms>=0;ms--){
-    var mf=ms/16;
+  /* 小地圖杯內同步：同一杯形剖面下沉，杯底整片同深度、沿杯壁往杯口變淺 */
+  for(var ms=20;ms>=0;ms--){
+    var mf=ms/20;
     pathPts(ctx,arcPtsBowl((R+3)*mf,K,0,6.2832),true);
     ctx.fillStyle=bowlFloorCol(arenaCol,mf); ctx.fill();
   }
-  var mSlope=ctx.createLinearGradient(0,rimBack,0,rimFront);
-  mSlope.addColorStop(0,"rgba(5,28,52,.62)");
-  mSlope.addColorStop(0.34,"rgba(5,28,52,.20)");
-  mSlope.addColorStop(0.55,"rgba(5,28,52,0)");
-  mSlope.addColorStop(1,"rgba(255,255,255,.72)");
-  bandPathBowl(ctx,R+3,R-36,K,0,6.2832); ctx.fillStyle=mSlope; ctx.fill();
-  [0.5,0.71,0.87].forEach(function(cf){
-    ctx.save(); ctx.translate(0,-0.8);
-    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
-    ctx.lineWidth=1.8; ctx.strokeStyle="rgba(8,38,68,.32)"; ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.translate(0,1.1);
-    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
-    ctx.lineWidth=1.3; ctx.strokeStyle="rgba(255,255,255,.4)"; ctx.stroke(); ctx.restore();
-  });
   var miniC=projBowl(0,0,K);
-  ctx.save(); ctx.translate(miniC.x,miniC.y); ctx.scale(1,0.62);
-  var miniPit=ctx.createRadialGradient(0,0,2,0,0,26);
-  miniPit.addColorStop(0,"rgba(3,20,40,.55)");
-  miniPit.addColorStop(1,"rgba(3,20,40,0)");
-  ctx.beginPath(); ctx.arc(0,0,26,0,6.29); ctx.fillStyle=miniPit; ctx.fill();
+  /* 杯壁整圈光影與平板同一套：後壁唇影往杯底漸亮、前壁反光 */
+  var mWallShade=ctx.createLinearGradient(0,rimBack,0,rimFront);
+  mWallShade.addColorStop(0,"rgba(5,28,52,.58)");
+  mWallShade.addColorStop(0.35,"rgba(5,28,52,.17)");
+  mWallShade.addColorStop(0.58,"rgba(5,28,52,0)");
+  mWallShade.addColorStop(0.78,"rgba(255,255,255,.16)");
+  mWallShade.addColorStop(1,"rgba(255,255,255,.48)");
+  bandPathBowl(ctx,R+3,R*0.45,K,0,6.2832); ctx.fillStyle=mWallShade; ctx.fill();
+  [0.62,0.78].forEach(function(cf){
+    ctx.save(); ctx.translate(0,-0.7);
+    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
+    ctx.lineWidth=1.5; ctx.strokeStyle="rgba(8,38,68,.20)"; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(0,1);
+    pathPts(ctx,arcPtsBowl(R*cf,K,0,6.2832),true);
+    ctx.lineWidth=1.1; ctx.strokeStyle="rgba(255,255,255,.34)"; ctx.stroke(); ctx.restore();
+  });
+  /* 杯底邊緣（後影前光）＋底面柔光：小地圖也看得出杯底 */
+  ctx.lineCap="round";
+  pathPts(ctx,arcPtsBowl(R*0.45,K,Math.PI*1.02,Math.PI*1.98),false);
+  ctx.lineWidth=2.4; ctx.strokeStyle="rgba(8,38,68,.42)"; ctx.stroke();
+  pathPts(ctx,arcPtsBowl(R*0.45,K,Math.PI*0.04,Math.PI*0.96),false);
+  ctx.lineWidth=2; ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.stroke();
+  ctx.lineCap="butt";
+  ctx.save(); ctx.translate(miniC.x-11,miniC.y-6); ctx.scale(1,0.55); ctx.rotate(-0.18);
+  var miniSheen=ctx.createRadialGradient(0,0,2,0,0,44);
+  miniSheen.addColorStop(0,"rgba(255,255,255,.32)");
+  miniSheen.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.beginPath(); ctx.arc(0,0,44,0,6.29); ctx.fillStyle=miniSheen; ctx.fill();
   ctx.restore();
   ctx.lineCap="round";
   pathPts(ctx,arcPts45(R+13,K,Math.PI*0.95,Math.PI*1.75),false);
