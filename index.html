@@ -303,6 +303,57 @@ body.local-mode .now-top .bar.hp{height:15px}
   body.local-mode .side-panel h3{font-size:15.5px}
   body.local-mode .pick-slot .nm{font-size:14px}
 }
+/* 單機符文：直接疊在場地頂部中央，半透明，底下場地與陀螺仍看得見。
+   只在戰鬥中顯示（body.glyph-arena-show，由狀態同步切換）；冷卻／畫完
+   縮小淡出且不擋操作，描繪中變不透明方便看清路徑。寬度只佔場地中央
+   一半左右，不擋比分（場地上方）、兩側角色與下方陀螺盒。
+   雙人模式符文留在手機控制器，不套用這裡的任何樣式。 */
+body.local-mode #glyphZone{
+  position:absolute;top:8px;left:50%;z-index:20;
+  width:min(52%,300px);min-width:min(216px,74%);
+  margin:0;padding:8px 10px 6px;border-radius:18px;
+  background:color-mix(in srgb,var(--panel) 56%,transparent);
+  border:2px solid color-mix(in srgb,var(--gold) 62%,transparent);
+  box-shadow:0 10px 26px rgba(10,40,70,.20);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateX(-50%) translateY(-8px) scale(.94);
+  transform-origin:50% 0;
+  transition:opacity .28s ease,transform .28s ease,
+    background-color .2s ease,visibility .28s;
+}
+body.local-mode.glyph-arena-show #glyphZone{
+  opacity:.95;visibility:visible;pointer-events:auto;
+  transform:translateX(-50%);
+}
+body.local-mode.glyph-arena-show #glyphZone.cooling{
+  opacity:.48;pointer-events:none;
+  transform:translateX(-50%) scale(.64);
+}
+body.local-mode #glyphZone.tracing{
+  background:color-mix(in srgb,var(--panel) 84%,transparent);
+}
+body.local-mode #glyphZone .glyph-head{font-size:15px;
+  text-shadow:0 1px 0 var(--panel),0 0 10px var(--panel)}
+body.local-mode #glyphZone .glyph-status-top{
+  font-size:12.5px !important;line-height:1.35;margin:2px 0 0 !important;
+  text-shadow:0 1px 0 var(--panel),0 0 10px var(--panel)}
+body.local-mode #glyphZone .glyph-time{
+  margin-top:6px;background:color-mix(in srgb,var(--panel) 55%,transparent)}
+body.local-mode #glyphCanvas{
+  width:100%;margin:6px auto 2px;
+  background:color-mix(in srgb,var(--panel) 34%,transparent);
+  border-color:color-mix(in srgb,var(--line) 70%,transparent);
+  transition:background-color .2s ease;
+}
+body.local-mode #glyphZone.tracing #glyphCanvas{
+  background:color-mix(in srgb,var(--panel) 62%,transparent);
+}
+@media(max-height:540px){
+  body.local-mode #glyphZone{width:min(48%,246px);min-width:min(196px,72%)}
+}
+@media(prefers-reduced-motion:reduce){
+  body.local-mode #glyphZone,body.local-mode #glyphCanvas{transition:none}
+}
 
 /* QR Code＋房間代碼固定在左下角小卡，不再佔下方整條，競技場才能放大 */
 .lobby-bar{
@@ -2561,8 +2612,25 @@ function currentTopId(side){
   var p=S.players[side];
   return p.picks[Math.min(S.round-1, p.picks.length-1)] || null;
 }
+/* 單機符文疊在場地上方：把符文區搬進場地容器（CSS 以絕對定位疊在
+   場地頂部中央、半透明）；離開單機（雙人手機／回主選單）就搬回
+   控制器戰鬥卡的原位置，手機版面完全不變。 */
+var glyphHome=null;
+function syncGlyphPlacement(local){
+  var zone=$("glyphZone"); if(!zone) return;
+  if(!glyphHome) glyphHome={parent:zone.parentNode,next:zone.nextSibling};
+  if(local){
+    var wrap=document.querySelector(".arena-wrap");
+    if(wrap&&zone.parentNode!==wrap) wrap.appendChild(zone);
+  }else if(zone.parentNode!==glyphHome.parent){
+    glyphHome.parent.insertBefore(zone,glyphHome.next);
+  }
+  /* 進單機先不顯示，等戰鬥狀態同步才亮；離開單機一定收起 */
+  document.body.classList.remove("glyph-arena-show");
+}
 function show(view){
   document.body.classList.toggle("local-mode", view==="local");
+  syncGlyphPlacement(view==="local");
   document.body.classList.toggle("host-mode", view==="host"||view==="local");
   $("menuView").classList.toggle("hidden", view!=="menu");
   $("hostView").classList.toggle("hidden", !(view==="host"||view==="local"));
@@ -3044,7 +3112,7 @@ function startHost(localMode){
     $("lobbyBar").classList.add("hidden");
     aiPick();
     ctrlInitLocal();
-    setBanner("單機試玩","你在下方控制器選三顆陀螺，紅方是電腦（"+aiCfg().label+"）");
+    setBanner("單機試玩","你在下方控制器選三顆陀螺，紅方是電腦（"+aiCfg().label+"）；戰鬥中符文會半透明出現在場地上方，直接在上面描");
     hostRender(); broadcastState();
     return;
   }
@@ -6236,6 +6304,9 @@ function ctrlHandle(data){
   $("ctrlPickCard").classList.toggle("hidden", st.phase!=="lobby");
   $("ctrlLaunchCard").classList.toggle("hidden", !(st.phase==="launch"||st.phase==="countdown"));
   $("ctrlBattleCard").classList.toggle("hidden", !(st.phase==="battle"||st.phase==="roundEnd"));
+  /* 單機符文疊在場地上方：只在戰鬥中顯示，回合結算／選角／發射時收起，
+     不擋 K.O. 演出與其他畫面；時停期間另由 updateTimeStopUi 收起 */
+  document.body.classList.toggle("glyph-arena-show", !!C.local&&st.phase==="battle");
   $("ctrlEndCard").classList.toggle("hidden", st.phase!=="matchEnd");
   if(st.phase==="lobby"){
     var oppReady=st.ready[opp];
@@ -7350,6 +7421,9 @@ function drawGlyph(){
   ctx.clearRect(0,0,W,W);
   var zone=$("glyphZone");
   zone.classList.toggle("active",G.id!==null&&!G.done);
+  /* 單機場地疊放用：冷卻／畫完縮小淡出，描繪中變不透明（手機不套樣式） */
+  zone.classList.toggle("cooling",G.id===null||G.done);
+  zone.classList.toggle("tracing",!!G.tracing&&G.id!==null&&!G.done);
   $("glyphDiff").innerHTML=(G.idx!==null)
     ? esc(GLYPHS[G.idx].name)+"・<b>"+GLYPH_DIFF[G.diff]+"</b>（絕招"+["較弱","正常","超強"][G.diff]+"）"
     : "";
@@ -7370,8 +7444,12 @@ function drawGlyph(){
   function path(list){ ctx.beginPath();
     list.forEach(function(p,i){ if(i===0)ctx.moveTo(p[0]*sc,p[1]*sc); else ctx.lineTo(p[0]*sc,p[1]*sc); }); }
   ctx.lineCap="round"; ctx.lineJoin="round";
-  path(pts); ctx.strokeStyle=cssVar("--line"); ctx.lineWidth=13; ctx.stroke();
-  path(pts); ctx.strokeStyle=cssVar("--panel2"); ctx.lineWidth=7; ctx.stroke();
+  /* 單機半透明疊在場地上：路徑底線加深、白芯加亮，壓在場地上也看得清 */
+  var onArena=document.body.classList.contains("local-mode");
+  path(pts); ctx.strokeStyle=onArena?"rgba(18,49,77,.38)":cssVar("--line");
+  ctx.lineWidth=13; ctx.stroke();
+  path(pts); ctx.strokeStyle=onArena?"rgba(255,255,255,.88)":cssVar("--panel2");
+  ctx.lineWidth=7; ctx.stroke();
   // 已描路段亮起
   if(G.prog>0){
     path(G.checks.slice(0,G.prog+1));
@@ -7456,6 +7534,7 @@ function glyphTraceMove(x,y){
     ev.preventDefault(); audioUnlock();
     try{cv.setPointerCapture(ev.pointerId);}catch(e){}
     G.tracing=true;
+    $("glyphZone").classList.toggle("tracing",G.id!==null&&!G.done);
     var p=glyphPointerPos(ev); G.lastX=p[0]; G.lastY=p[1];
     glyphTraceMove(p[0],p[1]);
   });
@@ -7466,7 +7545,7 @@ function glyphTraceMove(x,y){
     glyphTraceMove(p[0],p[1]);
     G.lastX=p[0]; G.lastY=p[1];
   });
-  function end(){ G.tracing=false; }
+  function end(){ G.tracing=false; $("glyphZone").classList.remove("tracing"); }
   cv.addEventListener("pointerup",end);
   cv.addEventListener("pointercancel",end);
 })();
