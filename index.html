@@ -547,6 +547,20 @@ body.local-mode #glyphZone.tracing #glyphCanvas{
 }
 .banner.ko .small{font-size:clamp(15px,3vw,20px);color:var(--ink)}
 .banner.warn .big{color:var(--warn)}
+/* 決勝特寫：鏡頭推近對撞點慢動作時，周邊 UI（陀螺盒／血條／比分／
+   聲音列／QR／兩側角色）淡化退場，只留場地與 K.O. 橫幅聚焦碰撞；
+   結算時淡回來，角色勝負反應也在那時才演。 */
+.side-panel,.sound-bar,.statusbar,#ctrlView{transition:opacity .45s ease}
+body.ko-cinematic .side-panel,body.ko-cinematic .sound-bar.floatable,
+body.ko-cinematic .statusbar.floatable,body.ko-cinematic .lobby-bar,
+body.ko-cinematic .mascot{opacity:.13}
+body.ko-cinematic .side-panel,body.ko-cinematic .lobby-bar{pointer-events:none}
+body.ko-cinematic.local-mode #ctrlView{opacity:.22;pointer-events:none}
+/* 單機角色的顯示規則權重較高，特寫淡化要再壓過它 */
+body.ko-cinematic.local-mode.mascot-battle .mascot{opacity:.13}
+@media(prefers-reduced-motion:reduce){
+  .side-panel,.sound-bar,.statusbar,#ctrlView{transition:none}
+}
 .event-notice{
   margin-top:12px;border:2px solid var(--gold);border-radius:14px;padding:10px 14px;
   background:color-mix(in srgb,var(--gold) 14%,var(--panel));font-weight:900;text-align:center;line-height:1.5;
@@ -753,7 +767,7 @@ body.local-mode #glyphZone.tracing #glyphCanvas{
    角色固定左右，名牌標示目前代表藍方或紅方（陀螺盒換邊時標示跟著換，
    動作永遠對應站在該側的玩家）。 */
 .mascot{position:fixed;top:52.5%;transform:translateY(-50%);z-index:30;
-  transition:left .45s ease,right .45s ease;
+  transition:left .45s ease,right .45s ease,opacity .45s ease;
   width:clamp(88px,13.5vw,168px);pointer-events:none;user-select:none;-webkit-user-select:none;
   --dir:1;--lean:0deg;--lean-y:0px}
 .mascot-left{left:max(2px,env(safe-area-inset-left,0px));--dir:1}
@@ -2588,6 +2602,7 @@ var S = {
   msg:"", msgSmall:"", battleStartAt:0, lastTickSent:0, lastLow:{blue:0,red:0},
   timers:[], raf:0, lastFrame:0, aiOrbTimer:0, aiOrbLast:0,
   aiDifficulty:Profile.difficulty, arenaEvent:null, ko:null, pendingKo:null,
+  lastClash:null,
   timeStop:null, tsUsed:{blue:false,red:false},
   tilt:null, tiltUsed:{blue:false,red:false}, aiTiltAt:0,
   launchPatternIdx:null, launchSeq:0,
@@ -3388,6 +3403,7 @@ function resetMatch(first){
   S.entities=[]; S.orbs=[]; S.effects=[]; S.ultFx=[]; S.zones=[]; S.ultFlash=null; S.glyphs=null;
   S.launchPatternIdx=null;
   S.arenaEvent=null; S.ko=null; S.pendingKo=null; S.timeStop=null; S.tilt=null;
+  setKoCinematic(false);
   S.tsUsed={blue:false,red:false}; S.tiltUsed={blue:false,red:false};
   if(!first) S.matchId++;
   ["blue","red"].forEach(function(side){
@@ -3426,6 +3442,7 @@ function aiMaybeLaunch(){
 }
 function nextRoundOrEnd(){
   S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.timeStop=null; S.tilt=null; stopBgm();
+  setKoCinematic(false);
   if(S.round>=3){
     S.phase="matchEnd";
     var w = S.wins.blue>S.wins.red ? "blue" : (S.wins.red>S.wins.blue ? "red" : null);
@@ -3589,18 +3606,43 @@ function arenaEventTick(now){
     broadcastState();
   }
 }
-/* 決勝標記：打飛出場或血條歸零、且該方全滅時，記下決勝位置給 K.O. 演出 */
-function maybeMarkKo(ent,kind){
-  if(S.phase!=="battle") return;
+/* 決勝特寫開關：淡化周邊 UI 聚焦對撞（CSS body.ko-cinematic） */
+function setKoCinematic(on){
+  document.body.classList.toggle("ko-cinematic",!!on);
+}
+/* 決勝鏡頭進出曲線：0.45 秒平滑推近、停頓一拍、0.5 秒平滑退回 */
+function koEnvelope(t){
+  var e=t<450?t/450:t<1550?1:Math.max(0,1-(t-1550)/500);
+  return e*e*(3-2*e);
+}
+/* 決勝標記：打飛出場、血條或轉速歸零、且該方全滅時，記下「對撞點」
+   給 K.O. 特寫聚焦——優先用致命一擊的碰撞點，其次最近一次撞到敗方
+   的位置，再其次敗方與勝方中點（絕招／灼傷等非碰撞決勝）。 */
+function maybeMarkKo(ent,kind,focus){
+  if(S.phase!=="battle"||S.pendingKo) return;
   var winner=other(ent.side);
-  if(aliveCount(ent.side)===0&&aliveCount(winner)>0){
-    S.pendingKo={kind:kind,x:ent.x,y:ent.y,winner:winner,loser:ent.side,
-      winnerTopId:currentTopId(winner),loserTopId:ent.topId};
+  if(aliveCount(ent.side)!==0||aliveCount(winner)===0) return;
+  var fx=ent.x, fy=ent.y, lc=S.lastClash;
+  if(focus){ fx=focus.x; fy=focus.y; }
+  else if(lc&&Date.now()-lc.at<1000&&(lc.a===ent.id||lc.b===ent.id)){
+    fx=lc.x; fy=lc.y;
+  }else{
+    var near=null, nd=1e9;
+    S.entities.forEach(function(e){
+      if(e.side!==winner||e.out||e.dead) return;
+      var d=Math.hypot(e.x-ent.x,e.y-ent.y);
+      if(d<nd){ nd=d; near=e; }
+    });
+    if(near&&nd<200){ fx=(ent.x+near.x)/2; fy=(ent.y+near.y)/2; }
   }
+  S.pendingKo={kind:kind,x:fx,y:fy,winner:winner,loser:ent.side,
+    winnerTopId:currentTopId(winner),loserTopId:ent.topId,
+    seed:Math.random()*6.283};
 }
 function startBattle(){
   S.phase="battle"; S.battleStartAt=Date.now(); S.lastLow={blue:0,red:0};
-  S.ko=null; S.pendingKo=null; S.timeStop=null; S.tilt=null;
+  S.ko=null; S.pendingKo=null; S.timeStop=null; S.tilt=null; S.lastClash=null;
+  setKoCinematic(false);
   S.tsUsed={blue:false,red:false}; /* 時停連打每場每人限用一次 */
   S.tiltUsed={blue:false,red:false}; /* 地形傾斜每場每人限用一次 */
   S.aiTiltAt=Date.now()+9000+Math.random()*7000; /* 電腦大約中段才考慮發動傾斜 */
@@ -4238,7 +4280,7 @@ function eject(ent, fromX, fromY, why){
   var dx=ent.x-fromX, dy=ent.y-fromY, d=Math.hypot(dx,dy)||1;
   ent.out=true; ent.hp=0;
   ent.vx=dx/d*900; ent.vy=dy/d*900;
-  maybeMarkKo(ent,"eject");
+  maybeMarkKo(ent,"eject",{x:(ent.x+fromX)/2,y:(ent.y+fromY)/2});
   kickArena(6.5,dx,dy,true);
   addEffect(ent.x,ent.y,"打飛出場！","#f5a623"); hostSfx("extreme",{side:ent.side},"both");
   var top=topById(ent.topId);
@@ -4246,11 +4288,11 @@ function eject(ent, fromX, fromY, why){
   mascotAct(ent.side,"hit",{dur:1100,forceSay:true});
   checkRoundEnd();
 }
-/* 血條或轉速耗盡：停在場內出局，不飛走（血條歸零決勝會觸發 K.O. 演出） */
+/* 血條或轉速耗盡：停在場內出局，不飛走（兩者決勝都觸發 K.O. 特寫） */
 function retire(ent, why, kind){
   if(ent.out||ent.dead) return;
   ent.out=true; ent.vx*=0.15; ent.vy*=0.15;
-  if(kind==="hp") maybeMarkKo(ent,"hp");
+  if(kind==="hp"||kind==="spin") maybeMarkKo(ent,kind);
   addEffect(ent.x,ent.y,why||"停下來了","#93b4cf"); hostSfx("retire",{side:ent.side},"both");
   var top=topById(ent.topId);
   setBanner(top.name+" "+(why||"停下來了"), sideName(ent.side)+"這一顆出局");
@@ -4279,26 +4321,41 @@ function checkRoundEnd(){
   S.phase="roundEnd"; stopSpinAmbient(); S.glyphs=null; S.arenaEvent=null; S.timeStop=null; S.tilt=null;
   var winner = b>0 ? "blue" : (r>0 ? "red" : null);
   if(winner) S.wins[winner]++;
-  mascotRoundEnd(winner);
-  /* 決勝演出：打飛出場或血條歸零決勝時，慢動作＋鏡頭拉近＋K.O. 大字約 1.8 秒，
-     音樂變小聲，之後才回到正常結算；總等待與原本差不多，不拖節奏。 */
+  /* 決勝特寫：致命對撞（打飛／血條／轉速歸零）觸發——鏡頭平滑推近
+     對撞點約 2 倍、近乎定格後慢動作、火花與衝擊波在撞點擴散、周邊
+     UI 淡化，停頓一拍後 K.O. 大字才砸下，再切勝負結算與角色反應。
+     減少動態偏好時不推鏡頭不慢動作，維持原本的 K.O. 橫幅節奏。 */
   var ko=S.pendingKo; S.pendingKo=null;
   var hasKo=!!(ko&&winner&&ko.winner===winner);
+  var cine=hasKo&&!arenaFx.reduced;
+  if(!hasKo) mascotRoundEnd(winner);
   if(hasKo){
     S.ko={kind:ko.kind,x:ko.x,y:ko.y,winner:winner,loser:ko.loser,
       winnerTopId:ko.winnerTopId,loserTopId:ko.loserTopId,
-      startedAt:performance.now()};
-    setBanner("K.O.！",
-      sideName(winner)+" "+topById(ko.winnerTopId).name+
-      (ko.kind==="eject"?" 把對手打飛出場！":" 血條決勝！"),"ko");
-    hostSfx("ko",{side:winner},"both");
-    if(S.mode==="local") vibrateFor("ko",{side:winner});
+      seed:ko.seed||0,startedAt:performance.now()};
+    var koStartedAt=S.ko.startedAt;
+    var showKo=function(){
+      setBanner("K.O.！",
+        sideName(winner)+" "+topById(ko.winnerTopId).name+
+        (ko.kind==="eject"?" 把對手打飛出場！"
+          :ko.kind==="spin"?" 轉速決勝！":" 血條決勝！"),"ko");
+      hostSfx("ko",{side:winner},"both");
+      if(S.mode==="local") vibrateFor("ko",{side:winner});
+      broadcastState();
+    };
     setMusicDuck(0.22);
+    if(cine){
+      setKoCinematic(true);
+      later(function(){
+        if(S.ko&&S.ko.startedAt===koStartedAt) showKo();
+      },380);
+    }else showKo();
   }else{
     stopBgm();
   }
   later(function(){
-    S.ko=null; stopBgm();
+    S.ko=null; stopBgm(); setKoCinematic(false);
+    if(hasKo) mascotRoundEnd(winner);
     if(winner) setBanner(sideName(winner)+"拿下第 "+S.round+" 場","比分 "+S.wins.blue+" : "+S.wins.red);
     else setBanner("這一場平手","比分 "+S.wins.blue+" : "+S.wins.red);
     if(S.mode==="local") sfx(!winner?"draw":(winner==="blue"?"roundWin":"lose"));
@@ -4307,18 +4364,21 @@ function checkRoundEnd(){
       ["blue","red"].forEach(function(sd){ sendSfx(sd,!winner?"draw":(winner===sd?"roundWin":"lose"),{}); });
     }
     hostRender(); broadcastState(); drawArena();
-  }, hasKo?1800:900);
-  later(nextRoundOrEnd, hasKo?4300:3400);
+  }, cine?2150:hasKo?1800:900);
+  later(nextRoundOrEnd, cine?4650:hasKo?4300:3400);
   hostRender(); broadcastState();
 }
 function battleLoop(now){
   if(S.phase!=="battle" && S.phase!=="roundEnd") { drawArena(); return; }
   var dt=Math.min(0.033,(now-S.lastFrame)/1000||0.016);
   S.lastFrame=now;
-  if(S.ko&&!arenaFx.reduced){ /* 決勝慢動作：先放到約 0.22 倍速，再平滑回到正常 */
+  if(S.ko&&!arenaFx.reduced){
+    /* 決勝慢動作：撞擊瞬間近乎定格（0.07 倍）→ 0.16 倍慢動作看火花
+       擴散與敗方彈開 → 平滑回到正常速度接結算 */
     var koElapsed=now-S.ko.startedAt;
-    var koScale=koElapsed<1150?0.22:
-      koElapsed<1750?0.22+0.78*(koElapsed-1150)/600:1;
+    var koRamp=clamp((koElapsed-1400)/600,0,1);
+    var koScale=koElapsed<170?0.07:koElapsed<1400?0.16:
+      0.16+0.84*(koRamp*koRamp*(3-2*koRamp));
     dt*=koScale;
   }
   stepBattle(dt);
@@ -4617,6 +4677,7 @@ function stepBattle(dt){
       // 分身撞到自己：輕微損血（明顯低於打到敵人）
       var selfDmg=clamp((closing-50)/38,1.2,10)*0.25;
       addEffect(mx,my,"砰！","#93b4cf");
+      S.lastClash={x:mx,y:my,at:now,a:a.id,b:b.id};
       sfx("selfHit",{intensity:clamp(closing/520,0,1)});
       applyDamage(a,selfDmg,selfDmg*0.5);
       applyDamage(b,selfDmg,selfDmg*0.5);
@@ -4627,6 +4688,7 @@ function stepBattle(dt){
       // 從外面打進來：被撞到的直接打飛出場輸掉這一顆
       var striker=aBoost?a:b, victim=aBoost?b:a;
       striker.boost=0; striker.vx*=0.35; striker.vy*=0.35;
+      S.lastClash={x:mx,y:my,at:now,a:a.id,b:b.id};
       addEffect(mx,my,"極限衝擊命中！","#3d9bff");
       eject(victim, striker.x, striker.y, "極限衝擊命中！");
       broadcastState();
@@ -4659,6 +4721,7 @@ function stepBattle(dt){
         mascotAct(dmgToA>=dmgToB?a.side:b.side,"hit",{dur:950,cd:2000}); }
       else sfx("hit",{intensity:clamp(closing/520,0,1)}); /* 一般輕撞場地不動，避免眼花 */
     }
+    S.lastClash={x:mx,y:my,at:now,a:a.id,b:b.id};
     applyDamage(a,dmgToA,dmgToA*0.5);
     applyDamage(b,dmgToB,dmgToB*0.5);
     /* 特性後效：反傷 / 減速 / 灼傷 */
@@ -4711,6 +4774,7 @@ function stepBattle(dt){
         hostSfx("orbHit",{attr:o.attr,counter:true,side:target.side},"both");
         setBanner(o.attr+"屬性光球克"+tt.attr+"！", tt.name+" 血條大扣");
         mascotAct(target.side,"hit",{dur:950,cd:1600});
+        S.lastClash={x:(o.x+target.x)/2,y:(o.y+target.y)/2,at:Date.now(),a:target.id,b:-1};
         applyDamage(target,12*oMul,7*oMul);
       } else if(beats(tt.attr,o.attr)){
         target.vx+=ox*30; target.vy+=oy*30;
@@ -4722,6 +4786,7 @@ function stepBattle(dt){
         addEffect(target.x,target.y,"光球命中 -"+Math.round(6*oMul),"#f5a623");
         hostSfx("orbHit",{attr:o.attr,side:target.side},"both");
         setBanner(o.attr+"屬性光球命中", tt.name+" 血條和轉速下降");
+        S.lastClash={x:(o.x+target.x)/2,y:(o.y+target.y)/2,at:Date.now(),a:target.id,b:-1};
         applyDamage(target,6*oMul,4*oMul);
       }
       broadcastState();
@@ -5239,6 +5304,58 @@ function drawTiltOverlay(ctx){
     ctx.restore();
   }
 }
+/* 決勝對撞特效（在場地座標內畫，跟著鏡頭一起放大）：撞點閃光、
+   三圈衝擊波依序擴散、火花往外飛濺——全部拉長到約 1.3 秒，
+   配合慢動作慢慢散開。火花方向用決勝種子固定，不會每幀亂跳。 */
+function drawKoImpact(ctx,K,koT){
+  var q=projBowl(S.ko.x,S.ko.y,K);
+  ctx.save(); ctx.translate(q.x,q.y);
+  if(koT<460){ /* 撞擊閃光 */
+    var fa=1-koT/460, fr=70+koT*0.22;
+    var flash=ctx.createRadialGradient(0,0,2,0,0,fr);
+    flash.addColorStop(0,"rgba(255,255,255,"+(0.95*fa)+")");
+    flash.addColorStop(0.35,"rgba(255,217,46,"+(0.75*fa)+")");
+    flash.addColorStop(1,"rgba(255,140,46,0)");
+    ctx.beginPath(); ctx.arc(0,0,fr,0,6.29);
+    ctx.fillStyle=flash; ctx.fill();
+  }
+  ctx.save(); ctx.scale(1,0.72); /* 衝擊波貼著場地面擴散 */
+  for(var ring=0;ring<3;ring++){
+    var rp=clamp((koT-ring*260)/1250,0,1);
+    if(rp<=0||rp>=1) continue;
+    var re=1-Math.pow(1-rp,3);
+    ctx.beginPath(); ctx.arc(0,0,16+205*re,0,6.29);
+    ctx.lineWidth=2+6*(1-rp);
+    ctx.strokeStyle=ring===0?"rgba(255,217,46,"+(0.85*(1-rp))+")"
+      :ring===1?"rgba(255,140,46,"+(0.7*(1-rp))+")"
+      :"rgba(255,255,255,"+(0.55*(1-rp))+")";
+    ctx.stroke();
+  }
+  ctx.restore();
+  var sp=clamp(koT/1350,0,1), se=1-Math.pow(1-sp,3);
+  var sAlpha=Math.min(1,koT/70)*(1-sp);
+  if(sAlpha>0){
+    ctx.lineCap="round";
+    for(var i=0;i<28;i++){
+      var h=Math.sin(i*127.1+(S.ko.seed||0)*311.7)*43758.5453;
+      var frac=h-Math.floor(h);
+      var ang=(S.ko.seed||0)+i*2.399+frac*0.5;
+      var spd=0.55+frac*0.85;
+      var r0=8+118*se*spd, len=(16+44*frac)*(1-sp*0.55);
+      var ca=Math.cos(ang), sa=Math.sin(ang)*0.72;
+      ctx.beginPath();
+      ctx.moveTo(ca*r0,sa*r0);
+      ctx.lineTo(ca*(r0+len),sa*(r0+len));
+      ctx.lineWidth=2+2.4*frac;
+      ctx.strokeStyle=i%3===0?"rgba(255,255,255,"+(0.95*sAlpha)+")"
+        :i%3===1?"rgba(255,217,46,"+(0.95*sAlpha)+")"
+        :"rgba(255,140,46,"+(0.9*sAlpha)+")";
+      ctx.stroke();
+    }
+    ctx.lineCap="butt";
+  }
+  ctx.restore();
+}
 function drawArena(){
   var cv=$("arena"); if(!cv) return;
   var ctx=cv.getContext("2d");
@@ -5266,16 +5383,21 @@ function drawArena(){
     312+arenaFx.y-arenaFx.camY+pvy*13);
   ctx.rotate(arenaFx.tilt+pvx*0.062);
   if(pvx||pvy) ctx.scale(1+Math.abs(pvx)*0.012,1+pvy*0.085);
-  /* 決勝鏡頭：拉近到決勝位置，演出結束前平滑退回 */
-  var koEnv=0;
+  /* 決勝鏡頭：平滑推近到對撞點約 2 倍並置中，停頓期間再緩緩逼近
+     一點點，結算前平滑退回全景；撞點太靠牆時鏡頭中心收一點，
+     免得畫面大半是場外空白 */
+  var koEnv=0, koT=0;
   if(S.ko&&!arenaFx.reduced){
-    var koT=performance.now()-S.ko.startedAt;
-    koEnv=koT<280?koT/280:koT<1350?1:Math.max(0,1-(koT-1350)/400);
-    koEnv=koEnv*koEnv*(3-2*koEnv);
+    koT=performance.now()-S.ko.startedAt;
+    koEnv=koEnvelope(koT);
     if(koEnv>0){
-      var focus=projBowl(clamp(S.ko.x,-R,R),clamp(S.ko.y,-R,R),K);
-      ctx.scale(1+0.58*koEnv,1+0.58*koEnv);
-      ctx.translate(-focus.x*0.72*koEnv,-focus.y*0.72*koEnv);
+      var fDist=Math.hypot(S.ko.x,S.ko.y);
+      var fClamp=fDist>R*0.78?R*0.78/fDist:1;
+      var focus=projBowl(S.ko.x*fClamp,S.ko.y*fClamp,K);
+      var creep=koT<450?0:koT<1550?(koT-450)/1100*0.10:0.10;
+      var zoom=1+(1.02+creep)*koEnv;
+      ctx.scale(zoom,zoom);
+      ctx.translate(-focus.x*koEnv,(26/zoom-focus.y)*koEnv);
     }
   }
   var rimFront=proj45(0,R+18,K).y, rimBack=proj45(0,-(R+18),K).y;
@@ -5584,24 +5706,22 @@ function drawArena(){
     ctx.globalAlpha=1;
   });
   drawTimeStopFx(ctx,K);
+  if(S.ko&&koEnv>0) drawKoImpact(ctx,K,koT);
   ctx.restore();
   drawUltFlash(ctx);
   drawTimeStopOverlay(ctx);
   drawTiltOverlay(ctx);
-  /* 決勝演出暗角＋金色光圈（K.O. 大字在場地上方橫幅） */
+  /* 決勝特寫暗角＋上下黑邊（電影感；K.O. 大字在場地上方橫幅） */
   if(S.ko&&koEnv>0){
-    var vig=ctx.createRadialGradient(360,340,190,360,340,520);
+    var vig=ctx.createRadialGradient(360,340,170,360,340,520);
     vig.addColorStop(0,"rgba(0,0,0,0)");
-    vig.addColorStop(1,"rgba(2,12,28,"+(0.55*koEnv)+")");
+    vig.addColorStop(1,"rgba(2,12,28,"+(0.62*koEnv)+")");
     ctx.fillStyle=vig; ctx.fillRect(0,0,720,720);
-    ctx.save(); ctx.translate(360,340); ctx.scale(1,0.72);
-    ctx.beginPath();
-    ctx.arc(0,0,150+Math.sin(Date.now()/90)*8,0,6.29);
-    ctx.lineWidth=6; ctx.strokeStyle="rgba(255,217,46,"+(0.75*koEnv)+")"; ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0,0,178+Math.sin(Date.now()/90+1)*10,0,6.29);
-    ctx.lineWidth=3; ctx.strokeStyle="rgba(255,140,46,"+(0.5*koEnv)+")"; ctx.stroke();
-    ctx.restore();
+    var barH=58*koEnv;
+    ctx.fillStyle="rgba(2,10,22,.92)";
+    ctx.fillRect(0,0,720,barH); ctx.fillRect(0,720-barH,720,barH);
+    ctx.fillStyle="rgba(255,217,46,"+(0.55*koEnv)+")";
+    ctx.fillRect(0,barH,720,2.5); ctx.fillRect(0,720-barH-2.5,720,2.5);
   }
 }
 function drawTop(ctx,e,K){
@@ -7887,6 +8007,7 @@ function leaveToMenu(){
   mascotReset();
   stopSpinAmbient(); stopBgm();
   S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.tilt=null; S.timeStop=null;
+  setKoCinematic(false);
   clearTimers(); cancelAnimationFrame(S.raf); clearInterval(S.aiOrbTimer);
   clearTimeout(joinTimer); clearTimeout(joinRetryTimer); C.connected=false;
   if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
