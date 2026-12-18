@@ -936,6 +936,85 @@ body.local-mode.mascots-off .mascot{display:none}
     animation:none !important}
   .mascot-lean,.mascot-bubble{transition:none}
 }
+
+/* ---------- 說明：黃色小問號＋條列面板 ---------- */
+.help-fab{
+  position:fixed;z-index:110;
+  right:max(14px,env(safe-area-inset-right,0px));
+  bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  width:54px;height:54px;min-height:54px;border-radius:50%;
+  border:3px solid #c47f0e;background:radial-gradient(circle at 34% 28%,#ffe98a,#ffd92e 55%,#f5a623);
+  color:#5a3a00;font-size:30px;font-weight:900;line-height:1;
+  box-shadow:0 4px 0 #c47f0e,0 12px 24px rgba(10,40,70,.35);
+  display:grid;place-items:center;
+}
+.help-fab:active{transform:translateY(3px);box-shadow:0 1px 0 #c47f0e,0 6px 14px rgba(10,40,70,.3)}
+.help-fab.nudge{animation:helpNudge .9s ease-in-out 4}
+@keyframes helpNudge{0%,100%{transform:translateY(0)}35%{transform:translateY(-9px) rotate(-6deg)}70%{transform:translateY(0) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.help-fab.nudge{animation:none}}
+.help-overlay{
+  position:fixed;inset:0;z-index:120;background:rgba(8,28,48,.55);
+  display:flex;align-items:center;justify-content:center;padding:14px;
+  padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+.help-panel{
+  background:var(--panel);color:var(--ink);border:2.5px solid var(--gold);border-radius:22px;
+  width:min(700px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;
+  box-shadow:0 24px 60px rgba(0,0,0,.4);overscroll-behavior:contain;
+}
+.help-head{
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;
+  background:var(--panel);padding:14px 16px 10px;border-bottom:2px solid var(--line);
+}
+.help-head .q{
+  flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 34% 28%,#ffe98a,#ffd92e 55%,#f5a623);
+  border:2.5px solid #c47f0e;color:#5a3a00;font-size:22px;font-weight:900;
+}
+.help-head h2{flex:1;font-size:21px;font-weight:900}
+.help-close{
+  flex:none;width:44px;height:44px;min-height:44px;border-radius:50%;
+  border:2px solid var(--line);background:var(--panel2);color:var(--ink);
+  font-size:19px;font-weight:900;line-height:1;
+}
+.help-close:active{transform:scale(.94)}
+.help-body{padding:6px 18px 20px}
+.help-sec{margin-top:16px}
+.help-sec h3{font-size:17.5px;font-weight:900;display:flex;align-items:center;gap:8px}
+.help-sec ul{margin:7px 0 0;padding-left:22px}
+.help-sec li{font-size:15.5px;line-height:1.55;margin:3px 0}
+.help-sec li::marker{color:var(--gold);font-weight:900}
+/* 屬性相剋圖：左邊屬性 ──箭頭──▶ 被剋的屬性 */
+.attr-how{
+  margin:9px 0 11px;background:color-mix(in srgb,var(--gold) 15%,var(--panel));
+  border:2px solid var(--gold);border-radius:14px;padding:9px 13px;
+  font-weight:900;font-size:15.5px;line-height:1.5;text-align:center;
+}
+.attr-chart{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
+@media(max-width:600px){.attr-chart{grid-template-columns:1fr}}
+.attr-row{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  background:var(--panel2);border:1.5px solid var(--line);border-radius:13px;padding:6px 9px;
+}
+.attr-badge{
+  display:inline-flex;align-items:center;gap:4px;color:#fff;font-weight:900;font-size:15px;
+  border-radius:999px;padding:3px 11px 3px 8px;white-space:nowrap;
+  text-shadow:0 1px 2px rgba(0,0,0,.45);
+  box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),inset 0 3px 4px rgba(255,255,255,.4);
+}
+.attr-badge .ai{font-size:16px;text-shadow:none}
+.attr-arrow{font-size:19px;font-weight:900;color:var(--warn);flex:none}
+.attr-immune{
+  margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:color-mix(in srgb,#b8860b 13%,var(--panel));
+  border:2px dashed #b8860b;border-radius:14px;padding:9px 12px;
+  font-weight:900;font-size:15px;line-height:1.5;
+}
+.attr-immune .no{position:relative;opacity:.85}
+.attr-immune .no::after{
+  content:"✕";position:absolute;inset:0;display:grid;place-items:center;
+  color:#e83a4e;font-size:21px;font-weight:900;text-shadow:0 0 3px #fff,0 0 6px #fff;
+}
 </style>
 </head>
 <body>
@@ -959,19 +1038,19 @@ body.local-mode.mascots-off .mascot{display:none}
     <div class="menu-hero">
       <div class="kicker">免帳號・免安裝・掃碼就玩</div>
       <h1><span class="b">戰鬥陀螺</span><span class="r">掃碼對戰</span></h1>
-      <p>平板當主畫面顯示競技場，兩支手機掃 QR Code 當發射器。在家裡或在外面，只要有網路就能對打。</p>
+      <p>平板顯示競技場，兩支手機掃碼當發射器。玩法點右下角黃色「?」。</p>
     </div>
     <div class="role-grid">
       <button class="role-card host" id="btnHost" type="button">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 21h6M12 18v3"/></svg></span>
         <h2>我是平板（主畫面）</h2>
-        <p>建立房間、顯示 QR Code 和競技場，負責計算整場戰鬥。電視、電腦大螢幕也可以選這個。</p>
+        <p>建立房間、顯示 QR Code 和競技場。</p>
         <span class="go">建立房間 →</span>
       </button>
       <button class="role-card ctrl" id="btnCtrlFocus" type="button">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
         <h2>我是手機（控制器）</h2>
-        <p>掃平板上的 QR Code 就會自動加入；也可以在下面輸入房間代碼加入。第一支是藍方、第二支是紅方。</p>
+        <p>掃 QR Code 自動加入，第一支藍方、第二支紅方。</p>
         <span class="go">輸入代碼加入 ↓</span>
       </button>
     </div>
@@ -984,11 +1063,6 @@ body.local-mode.mascots-off .mascot{display:none}
         <button class="btn" id="btnJoin" type="button">加入房間</button>
       </div>
     </div>
-    <div class="steps">
-      <div class="step"><b><span class="n">1</span>平板開房間</b>平板選「主畫面」，畫面出現 QR Code 和房間代碼。</div>
-      <div class="step"><b><span class="n">2</span>手機掃碼加入</b>兩支手機掃碼（或輸代碼），不用裝 App、不用登入，瀏覽器打開就能玩。</div>
-      <div class="step"><b><span class="n">3</span>選陀螺、描圖案開打</b>各選三顆陀螺，在自己手機上描發射圖案，平板上看對打，打三場比勝場。</div>
-    </div>
     <div class="solo-row">
       <p>只有一台裝置？先跟電腦打一場試試手感。</p>
       <button class="btn gold" id="btnSolo" type="button">單機試玩（打電腦）</button>
@@ -1000,7 +1074,6 @@ body.local-mode.mascots-off .mascot{display:none}
       </div>
       <p class="menu-custom-note" id="menuCustomNote"></p>
     </div>
-    <p class="footer-note">連線方式：三台裝置透過瀏覽器即時連線（WebRTC）同步，不需要註冊任何服務。<br>平板在哪裡開都可以，QR Code 會帶手機到公開網址加入房間；掃不到就用手機瀏覽器開 milkcoffeemilk.github.io/battle-top-qr，輸入平板上的房間代碼。<br>自己做的陀螺會保留在那台裝置；換手機、換平板、換場地時，用每顆陀螺的「代碼」或 QR Code 帶過去匯入，就能在新裝置繼續用。</p>
   </section>
 
   <!-- ======== 平板主畫面 ======== -->
@@ -1191,7 +1264,6 @@ body.local-mode.mascots-off .mascot{display:none}
 
       <div class="ctrl-card" id="ctrlPickCard">
         <h3>選三顆陀螺</h3>
-        <p class="hint">六大類共 48 顆，點上方類別切換，每類 8 顆，前 4 顆免費開放，後 4 顆用星星解鎖；也可以到「我的陀螺」做自己的（最多儲存 3 顆，換手機或平板時用代碼或 QR 帶過去保留）。選三顆（可跨類別），順序就是第 1、2、3 場上場順序；選好後在「我的陀螺盒」裡拖移陀螺就能換出場順序，點一下是取消；每顆的特性都真的會影響戰鬥。碰撞扣血條和轉速，屬性相剋傷害更高（例如水克火、冰克水）；撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場！戰鬥中描完「符文」就能放屬性大絕招：雷劈、心屬性每秒回 1 滴血、金屬性變大、火屬性大火球包圍自己燒對手（金屬性燒不掉！），每個屬性都有專屬超強演出，平板還會喊出招式名（雷屬性喊「飛雷神之術」！）。<b>一半時間內描完符文</b>，還會追加每顆陀螺都有的通用大絕招「時停連打」：對手陀螺變超慢 10 秒，只有你能動，用手指在手機上控制自己的陀螺一直撞它，打幾下記幾下、力道累積起來，時間一到全部攻擊在那一瞬間一次壓到對手身上（每場每人限用一次，總傷害有上限）。還有通用大招「地形傾斜」：戰鬥中按按鈕發動 8 秒，<b>傾斜手機就能控制場地傾斜</b>，兩顆陀螺一起往低處滑、傾斜越大滑得越快；同一時間只有一個人能控制，每場每人限用一次，沒有陀螺儀就用手指拖。場地還會隨機出現漩渦、加速環和傾斜事件。</p>
         <div class="star-bar"><span class="stars">★ <span id="starCount">0</span></span><span class="how">贏一場 +3 顆星，贏整場再 +8 顆；點鎖定的陀螺花星星解鎖</span></div>
         <div class="diff-row in-card hidden" id="localDiffRow" aria-label="電腦對手難度">
           <span>電腦難度</span>
@@ -1205,7 +1277,7 @@ body.local-mode.mascots-off .mascot{display:none}
         <div class="top-grid" id="topGrid"></div>
         <div class="custom-portable hidden" id="customPortable">
           <h4>把陀螺帶著走（換裝置也保留）</h4>
-          <p class="hint">自己做的陀螺會保留在這台裝置，最多儲存 3 顆（匯入的也算一顆）。換手機、換平板、換場地時：在舊裝置點陀螺下面的「代碼・QR」，用新裝置掃 QR Code，或把陀螺代碼貼到新裝置下面匯入，陀螺就會存進新裝置，之後就能選上場。</p>
+          <p class="hint">換裝置時，用下面的代碼或 QR 把陀螺帶過去（最多存 3 顆）。</p>
           <div class="export-flex">
             <div class="export-main">
               <p class="hint" id="exportName" style="margin:0 0 8px"></p>
@@ -1213,15 +1285,14 @@ body.local-mode.mascots-off .mascot{display:none}
                 <input id="exportCode" readonly aria-label="陀螺代碼">
                 <button class="btn gold" id="btnCopyCode" type="button">複製代碼</button>
               </div>
-              <p class="hint" style="margin:8px 0 0">代碼裡有名字、屬性、顏色、圖示、形狀和特性；另一台裝置匯入後會一模一樣。</p>
             </div>
             <div class="top-qr">
               <div id="topQrBox" aria-label="匯入陀螺的 QR Code"></div>
-              <div class="qr-cap">另一台手機／平板掃這個 QR，就會把這顆陀螺匯入那台裝置</div>
+              <div class="qr-cap">另一台掃這個 QR 就能匯入</div>
             </div>
           </div>
           <h4 style="margin-top:16px">匯入陀螺</h4>
-          <p class="hint">把另一台裝置的陀螺代碼（或匯入連結）貼進來，陀螺就會保留在這台裝置。</p>
+          <p class="hint">貼上另一台裝置的陀螺代碼（或匯入連結）。</p>
           <div class="code-row">
             <input id="importCode" placeholder="貼上陀螺代碼（TOP-…）或匯入連結" autocomplete="off" aria-label="匯入陀螺代碼">
             <button class="btn" id="btnImportTop" type="button">匯入陀螺</button>
@@ -1232,7 +1303,7 @@ body.local-mode.mascots-off .mascot{display:none}
             <h4 id="customBuilderTitle">建立我的陀螺</h4>
             <button class="mini-btn" id="btnNewCustom" type="button">＋ 做一顆新的</button>
           </div>
-          <p class="hint">取名字、選屬性、顏色、圖示、形狀和特性，存好就能選上場。最多儲存 3 顆，每顆都有自己的代碼和 QR，換裝置帶著走；滿 3 顆時先刪除一顆，或直接編輯現有的。數值和一般陀螺同級，不會超模。</p>
+          <p class="hint">最多存 3 顆，存好就能選上場；滿了先刪一顆或編輯現有的。</p>
           <label for="customName">陀螺名字（最多 8 個字）</label>
           <input id="customName" type="text" maxlength="8" placeholder="例如：閃電小龍" autocomplete="off">
           <label for="customAttr">屬性（決定相剋和符文絕招）</label>
@@ -1257,7 +1328,7 @@ body.local-mode.mascots-off .mascot{display:none}
         <div class="current-top" id="launchTop"></div>
         <div class="launch-zone" id="launchZone">
           <div class="launch-head"><span id="launchPatternName">發射圖案</span><span class="timer" id="launchTimer">15 秒</span></div>
-          <p class="hint launch-hint">兩個人圖案一模一樣！從綠色起點沿路徑描完，力道看速度：<b>3 秒內描完＝100% 力道</b>，越慢力道越少（拖到 15 秒約剩 35%）；描不準或沒描完還會再打折。</p>
+          <p class="hint launch-hint">從綠色起點描完：越快越準，力道越大（<b>3 秒內＝100%</b>）</p>
           <div class="glyph-time"><i id="launchTimeFill"></i></div>
           <canvas id="launchCanvas" width="320" height="320" aria-label="發射圖案描畫區"></canvas>
           <div class="launch-labels"><span id="launchProgText">完成度 0%・用了 0.0 秒</span><span class="pw" id="launchPowerText">力道 100%</span></div>
@@ -1282,7 +1353,7 @@ body.local-mode.mascots-off .mascot{display:none}
         <div class="battle-ctrl">
           <div>
             <button class="orb-btn" id="btnOrb" type="button"><span class="cd" id="orbCd"></span><span class="lbl" id="orbLbl">屬性光球</span></button>
-            <p class="hint" style="text-align:center;margin:10px 0 0">剋到對方屬性＝大傷害<br>被對方剋＝會被擋下</p>
+            <p class="hint" style="text-align:center;margin:10px 0 0">剋到＝大傷害・被剋＝被擋下</p>
           </div>
           <canvas id="miniArena" width="300" height="300" aria-label="戰況小地圖"></canvas>
         </div>
@@ -1303,7 +1374,7 @@ body.local-mode.mascots-off .mascot{display:none}
         </div>
         <div class="glyph-zone" id="glyphZone">
           <div class="glyph-head"><span>符文絕招</span><span class="diff" id="glyphDiff"></span></div>
-          <p class="hint glyph-status-top" id="glyphStatus">戰鬥中符文會隨機出現，照著路徑描完放屬性絕招；一半時間內描完，追加通用大絕招「時停連打」！</p>
+          <p class="hint glyph-status-top" id="glyphStatus">符文出現時，照路徑描完放絕招</p>
           <div class="glyph-time"><i id="glyphTimeFill"></i></div>
           <canvas id="glyphCanvas" width="320" height="320" aria-label="符文描畫區"></canvas>
         </div>
@@ -1356,6 +1427,79 @@ body.local-mode.mascots-off .mascot{display:none}
     </div>
   </section>
 
+</div>
+
+<button class="help-fab nudge" id="btnHelp" type="button" aria-label="看遊戲說明" aria-haspopup="dialog" title="遊戲說明">?</button>
+<div class="help-overlay hidden" id="helpOverlay">
+  <div class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="help-head">
+      <span class="q" aria-hidden="true">?</span>
+      <h2 id="helpTitle">怎麼玩</h2>
+      <button class="help-close" id="btnHelpClose" type="button" aria-label="關閉說明">✕</button>
+    </div>
+    <div class="help-body">
+      <section class="help-sec">
+        <h3>📱 怎麼加入</h3>
+        <ul>
+          <li>平板選「我是平板」開房間。</li>
+          <li>兩支手機掃 QR Code（或輸 6 碼房間代碼），第一支藍方、第二支紅方。</li>
+          <li>只有一台裝置也能「單機試玩」打電腦。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
+        <h3>🎯 選三顆陀螺</h3>
+        <ul>
+          <li>選 3 顆，順序就是第 1、2、3 場上場順序，可跨類別。</li>
+          <li>在陀螺盒裡拖移換順序，點一下是取消。</li>
+          <li>每類前 4 顆免費，後 4 顆用星星解鎖（贏一場 +3 顆、贏整場再 +8 顆）。</li>
+          <li>每顆的特性都真的會影響戰鬥，看卡片上的說明。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
+        <h3>⚡ 屬性相剋</h3>
+        <p class="attr-how">箭頭指到誰，就剋誰：💧水 ➜ 🔥火 ＝ 水剋火，撞擊和光球傷害都更高！</p>
+        <div class="attr-chart" id="attrChart"></div>
+        <div class="attr-immune" id="attrImmune"></div>
+        <ul>
+          <li>被對方剋到時傷害變低，光球還會被擋下。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
+        <h3>✏️ 發射描繪</h3>
+        <ul>
+          <li>兩個人描同一張圖案，從綠色起點沿路徑描完。</li>
+          <li>越快越準力道越大：3 秒內描完＝100% 力道，描不準或沒描完會打折。</li>
+          <li>發射前可選往上、中間、往下的角度。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
+        <h3>⚔️ 戰鬥操作</h3>
+        <ul>
+          <li><b>屬性光球</b>：按手機上的大圓鈕發射，剋到大傷害、被剋會被擋下。</li>
+          <li><b>符文絕招</b>：符文出現時照路徑描完，放該屬性的大絕招。</li>
+          <li><b>時停連打</b>：一半時間內描完符文追加，對手變超慢 10 秒，用手指拖自己的陀螺連撞它（每場每人一次）。</li>
+          <li><b>地形傾斜</b>：按按鈕發動 8 秒，傾斜手機控制場地，兩顆一起往低處滑（每場每人一次，同一時間只有一人能控制；沒陀螺儀就用手指拖）。</li>
+          <li>場地會隨機出現漩渦、加速環和傾斜事件。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
+        <h3>🏆 勝負判定</h3>
+        <ul>
+          <li>碰撞扣血條和轉速；血條或轉速歸零、或被打飛出場，就輸這一場。</li>
+          <li>撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場。</li>
+          <li>打 3 場，勝場多的人獲勝；時間到比血條和轉速高低。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
+        <h3>✨ 我的陀螺</h3>
+        <ul>
+          <li>自己做的陀螺最多儲存 3 顆，保留在這台裝置。</li>
+          <li>換手機／平板時：點陀螺下面的「代碼・QR」，新裝置掃 QR 或貼上代碼匯入。</li>
+          <li>滿 3 顆時先刪除一顆，或直接編輯現有的。</li>
+        </ul>
+      </section>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -1681,6 +1825,48 @@ function topById(id){
 }
 function beats(a,b){ var t=ATTRS[a]; return !!t && t.beats.indexOf(b)>=0; }
 function $(id){ return document.getElementById(id); }
+/* 說明面板：屬性相剋圖直接依 ATTRS 相剋表繪製，永遠跟實際戰鬥一致 */
+var ATTR_ICONS={"水":"💧","火":"🔥","熔岩":"🌋","冰":"❄️","草":"🌿","木":"🌳","雷":"⚡","風":"🌪️","花":"🌸","心":"❤️","暗":"🌙","金":"🪙","土":"🪨"};
+function attrBadge(attr,extraCls){
+  return '<span class="attr-badge'+(extraCls?" "+extraCls:"")+'" style="background:'+ATTRS[attr].color+'">'
+    +'<span class="ai" aria-hidden="true">'+(ATTR_ICONS[attr]||"")+'</span>'+attr+'</span>';
+}
+(function buildHelp(){
+  var chart=$("attrChart"), immune=$("attrImmune");
+  if(chart){
+    chart.innerHTML=Object.keys(ATTRS).map(function(attr){
+      return '<div class="attr-row" aria-label="'+attr+'屬性剋'+ATTRS[attr].beats.join("、")+'">'
+        +attrBadge(attr)+'<span class="attr-arrow" aria-hidden="true">➜</span>'
+        +ATTRS[attr].beats.map(function(b){ return attrBadge(b); }).join("")
+        +'</div>';
+    }).join("");
+  }
+  if(immune){
+    immune.innerHTML='<span>🛡️ 特別注意：</span>'+attrBadge("金")
+      +'<span>不怕燒，</span>'+attrBadge("火","no")+attrBadge("熔岩","no")
+      +'<span>的燃燒對金屬性無效（金屬性燒不掉！）</span>';
+  }
+  var fab=$("btnHelp"), overlay=$("helpOverlay"), closeBtn=$("btnHelpClose");
+  if(!fab||!overlay) return;
+  /* 第一次進來輕微跳動提示，幾秒後停；說明不會自動彈出 */
+  var nudgeTimer=setTimeout(function(){ fab.classList.remove("nudge"); },4200);
+  function openHelp(){
+    clearTimeout(nudgeTimer); fab.classList.remove("nudge");
+    overlay.classList.remove("hidden");
+    if(closeBtn) closeBtn.focus();
+  }
+  function closeHelp(){
+    overlay.classList.add("hidden");
+    fab.focus();
+  }
+  fab.addEventListener("click",openHelp);
+  if(closeBtn) closeBtn.addEventListener("click",closeHelp);
+  overlay.addEventListener("click",function(e){ if(e.target===overlay) closeHelp(); });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&!overlay.classList.contains("hidden")) closeHelp();
+  });
+})();
+
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 var toastTimer=null;
@@ -1789,8 +1975,8 @@ function updateMenuCustomNote(){
   el.textContent=n>CUSTOM_TOP_LIMIT
     ? "這台裝置保留著 "+n+" / "+CUSTOM_TOP_LIMIT+" 顆自己做的陀螺，已超過上限（不會自動刪除）；選角時到「我的陀螺」自己刪到 "+CUSTOM_TOP_LIMIT+" 顆以內，刪好之前不能再新增或匯入。"
     : n
-    ? "這台裝置保留著 "+n+" / "+CUSTOM_TOP_LIMIT+" 顆自己做的陀螺，選角時到「我的陀螺」就能選上場；換手機或平板時，用每顆的代碼或 QR 帶過去。"
-    : "自己做的陀螺會保留在這台裝置（最多 "+CUSTOM_TOP_LIMIT+" 顆）；換手機或平板時，用代碼或 QR 把陀螺帶過去。";
+    ? "這台裝置有 "+n+" / "+CUSTOM_TOP_LIMIT+" 顆我的陀螺，選角時可上場。"
+    : "";
 }
 function isUnlocked(top){
   return !!(top&&(top.custom||Profile.unlocked.indexOf(top.id)>=0));
@@ -6205,8 +6391,8 @@ function hostRender(){
     if(cn) cn.textContent=Profile.customTops.length>CUSTOM_TOP_LIMIT
       ? "這台平板已記住 "+customTopCountText()+" 自訂陀螺，超過上限（不會自動刪除）；刪到 "+CUSTOM_TOP_LIMIT+" 顆以內之前，手機選的新自訂陀螺不會再記住。"
       : Profile.customTops.length
-      ? "這台平板已記住 "+customTopCountText()+" 自訂陀螺，下次開房間還在；手機選的自訂陀螺會自動記在這裡（最多 "+CUSTOM_TOP_LIMIT+" 顆）。"
-      : "手機選的自訂陀螺會自動記在這台平板（最多 "+CUSTOM_TOP_LIMIT+" 顆），下次開房間還在。";
+      ? "我的陀螺："+customTopCountText()+" 顆"
+      : "";
   }
 }
 function updateSpinBars(){
@@ -7532,7 +7718,7 @@ function glyphStatusText(){
       ? "快描！一半時間內描完＝屬性絕招＋時停連打大絕招！"+(G.opp?"（對手符文也出現了）":"")
       : "已超過一半時間，描完放屬性絕招"+(G.opp?"（對手符文也出現了）":"");
   }
-  if(C.phase!=="battle") return "戰鬥中符文會隨機出現，照著路徑描完放屬性絕招；一半時間內描完追加時停連打！";
+  if(C.phase!=="battle") return "符文出現時，照路徑描完放絕招";
   return "符文能量累積中…約 "+Math.max(1,Math.ceil(G.cd/1000))+" 秒後出現，一半時間內描完追加時停連打"+(G.opp?"（對手符文出現中！）":"");
 }
 function drawGlyph(){
