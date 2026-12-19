@@ -374,6 +374,10 @@ body.local-mode #glyphZone.tracing #glyphCanvas{
 .lobby-info p.join-url b{color:var(--ink);font-size:12.5px}
 .room-code{font-family:ui-rounded,"SF Pro Rounded",monospace;font-size:30px;font-weight:800;letter-spacing:.22em;line-height:1.15;margin-top:2px}
 .room-code small{font-size:13px;letter-spacing:.08em;color:var(--muted);font-family:"Noto Sans TC",sans-serif;font-weight:800;margin-right:8px;vertical-align:middle}
+.invite-btn{width:100%;margin-top:10px;padding:10px 12px;font-size:15px}
+.conn-badge{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ok) 18%,var(--panel));border:1.5px solid var(--ok);color:var(--ink);font-size:12.5px;font-weight:900}
+.ctrl-head .conn-badge{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.75);color:#fff}
+.lobby-bar.compact .invite-btn{padding:7px 8px;font-size:13px;margin-top:6px}
 /* 雙方都加入／戰鬥中：縮小半透明，位置不變，斷線仍掃得到 */
 .lobby-bar.compact{width:168px;opacity:.92}
 .lobby-bar.compact:hover,.lobby-bar.compact:focus-within{opacity:1}
@@ -1245,6 +1249,8 @@ body.local-mode.mascots-off .mascot{display:none}
         <p id="lobbyText">第一支藍方、第二支紅方；掃不到也可輸房間代碼加入。</p>
         <div class="room-code"><small>房間代碼</small><span id="roomCodeText">------</span></div>
         <p class="join-url">掃不到時，手機瀏覽器開<br><b>milkcoffeemilk.github.io/<wbr>battle-top-qr</b><br>再輸入上方房間代碼</p>
+        <button class="btn gold invite-btn" id="btnInviteLink" type="button">🔗 複製邀請連結</button>
+        <div><span class="conn-badge hidden" id="hostConnBadge" role="status"></span></div>
         <p id="lobbyCustomNote" style="margin-top:8px"></p>
         <button class="btn gold hidden" id="btnHostRetry" type="button" style="margin-top:12px">重新連線</button>
       </div>
@@ -1258,6 +1264,7 @@ body.local-mode.mascots-off .mascot{display:none}
         <div>
           <h2 id="ctrlTitle">連線中…</h2>
           <div class="sub" id="ctrlSub">正在加入房間</div>
+          <span class="conn-badge hidden" id="ctrlConnBadge" role="status"></span>
         </div>
         <div class="score"><div class="num" id="ctrlScore">0 : 0</div><div class="sub" id="ctrlRound">第 1 場</div></div>
       </div>
@@ -1443,6 +1450,7 @@ body.local-mode.mascots-off .mascot{display:none}
         <ul>
           <li>平板選「我是平板」開房間。</li>
           <li>兩支手機掃 QR Code（或輸 6 碼房間代碼），第一支藍方、第二支紅方。</li>
+          <li>不在同一個 WiFi 也能玩：平板按「🔗 複製邀請連結」傳給朋友，點連結就直接加入房間。</li>
           <li>只有一台裝置也能「單機試玩」打電腦。</li>
         </ul>
       </section>
@@ -2773,6 +2781,16 @@ document.addEventListener("click",function(ev){
 
 /* ================= 全域狀態 ================= */
 var PEER_PREFIX = "beytop-arena-";
+/* 跨網路連線：多組 STUN 找直連路徑；直連被對稱 NAT／行動網路擋住時，
+   自動改走 OpenRelay 免費 TURN 中繼（只在需要時中繼，免費額度有限）。 */
+var PEER_OPTS = { config: { iceServers: [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun.cloudflare.com:3478" },
+  { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+  { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+  { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+] } };
 var ORB_CD_MS = 7000;
 var S = {
   mode:"menu",            // menu | host | controller | local
@@ -3295,6 +3313,67 @@ var PUBLIC_JOIN_URL="https://milkcoffeemilk.github.io/battle-top-qr/";
 function roomUrl(code){
   return PUBLIC_JOIN_URL + "?room=" + encodeURIComponent(code);
 }
+function copyTextFallback(text){
+  var ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  var ok=false;
+  try{ ok=document.execCommand("copy"); }catch(e){}
+  ta.remove();
+  return ok;
+}
+function shareInviteLink(){
+  if(!S.room){ toast("房間還沒開好"); return; }
+  var url=roomUrl(S.room);
+  function copied(){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(
+        function(){ toast("邀請連結已複製，傳給朋友就能加入"); },
+        function(){ toast(copyTextFallback(url) ? "邀請連結已複製，傳給朋友就能加入" : "複製失敗，請手動傳房間代碼 "+S.room); });
+    }else{
+      toast(copyTextFallback(url) ? "邀請連結已複製，傳給朋友就能加入" : "複製失敗，請手動傳房間代碼 "+S.room);
+    }
+  }
+  if(navigator.share){
+    navigator.share({title:"戰鬥陀螺掃碼對戰", text:"來跟我打戰鬥陀螺！點連結直接加入房間 "+S.room, url:url})
+      .catch(function(err){ if(!err || err.name!=="AbortError") copied(); });
+  }else copied();
+}
+/* 連線方式偵測：selected candidate pair 的 local candidate type，
+   relay＝走 TURN 中繼，其餘（host/srflx/prflx）＝直連。偵測不到就不顯示。 */
+function detectConnType(conn, cb){
+  var pc=conn && conn.peerConnection;
+  if(!pc || !pc.getStats){ cb(null); return; }
+  var tries=0;
+  (function attempt(){
+    pc.getStats().then(function(stats){
+      var pair=null, localId=null;
+      stats.forEach(function(r){
+        if(r.type==="transport" && r.selectedCandidatePairId) pair=stats.get(r.selectedCandidatePairId);
+      });
+      if(!pair) stats.forEach(function(r){
+        if(r.type==="candidate-pair" && (r.selected || (r.nominated && r.state==="succeeded"))) pair=r;
+      });
+      if(pair) localId=pair.localCandidateId;
+      var local=localId ? stats.get(localId) : null;
+      var type=local && (local.candidateType || local.type);
+      if(type){ cb(type==="relay" ? "中繼" : "直連"); return; }
+      if(++tries<3) setTimeout(attempt, 1200); else cb(null);
+    }).catch(function(){ cb(null); });
+  })();
+}
+function setConnBadge(id, text){
+  var el=$(id); if(!el) return;
+  if(text){ el.textContent=text; el.classList.remove("hidden"); }
+  else el.classList.add("hidden");
+}
+function updateHostConnBadge(){
+  var parts=[];
+  ["blue","red"].forEach(function(side){
+    if(S.connTypes && S.connTypes[side]) parts.push(sideName(side)+S.connTypes[side]);
+  });
+  setConnBadge("hostConnBadge", parts.length ? "🌐 "+parts.join("・") : null);
+}
 function drawQr(code){
   var box=$("qrBox"); box.innerHTML="";
   if(window.QRCode){
@@ -3340,7 +3419,7 @@ function connectHostPeer(keepCode){
   $("btnHostRetry").classList.add("hidden");
   setBanner("連線中…","正在向連線伺服器註冊房間 "+S.room);
   hostRender();
-  var peer = new Peer(PEER_PREFIX + S.room.toLowerCase());
+  var peer = new Peer(PEER_PREFIX + S.room.toLowerCase(), PEER_OPTS);
   S.peer = peer;
   clearTimeout(hostOpenTimer);
   hostOpenTimer=setTimeout(function(){
@@ -3373,6 +3452,10 @@ function hostAccept(conn){
       return;
     }
     S.conns[side]=conn;
+    S.connTypes=S.connTypes||{}; delete S.connTypes[side]; updateHostConnBadge();
+    detectConnType(conn, function(type){
+      if(type && S.conns[side]===conn){ S.connTypes[side]=type; updateHostConnBadge(); }
+    });
     S.players[side].joined=true;
     conn.send({t:"assign", side:side, room:S.room});
     sfx("join",{side:side}); toast(sideName(side)+"已加入");
@@ -3391,6 +3474,8 @@ function hostPlayerLeft(side){
   if(!S.players[side].joined) return;
   S.players[side].joined=false; S.players[side].ready=false; S.players[side].launch=null; S.players[side].launchInfo=null;
   S.conns[side]=null;
+  if(S.connTypes) delete S.connTypes[side];
+  updateHostConnBadge();
   if(S.tilt&&S.tilt.side===side) S.tilt=null; /* 控制方斷線，場地回正 */
   sfx("error"); toast(sideName(side)+"斷線了，掃碼可重新加入");
   if(S.phase!=="lobby" && S.phase!=="matchEnd"){
@@ -6426,14 +6511,37 @@ var C = {
   lastWins:null, matchAwardedFor:null, lastAwardText:""
 };
 var joinTimer=null, joinRetryTimer=null;
+/* 斷線自動重連：保留房間碼與身分，最多自動試 6 次；手動離開／房間已滿不重連 */
+var ctrlReconnect={attempts:0, timer:null, manual:false, full:false, active:false};
+function scheduleCtrlReconnect(){
+  if(ctrlReconnect.manual || ctrlReconnect.full || !C.room || S.mode!=="controller") return false;
+  if(ctrlReconnect.timer) return true;
+  if(ctrlReconnect.attempts>=6) return false;
+  ctrlReconnect.attempts++;
+  ctrlReconnect.active=true;
+  var delay=Math.min(2000*ctrlReconnect.attempts, 10000);
+  ctrlSetHead(C.side,"斷線了，自動重連中…","第 "+ctrlReconnect.attempts+" / 6 次，約 "+Math.round(delay/1000)+" 秒後回到房間 "+C.room+"（也可按重新連線立刻試）");
+  $("btnReconnect").classList.remove("hidden");
+  var code=C.room;
+  ctrlReconnect.timer=setTimeout(function(){
+    ctrlReconnect.timer=null;
+    if(S.mode==="controller" && C.room===code && !C.connected && !ctrlReconnect.manual && !ctrlReconnect.full)
+      joinRoom(code, 0, true);
+  }, delay);
+  return true;
+}
 function sendToHost(msg){
   if(C.local){ hostHandle(C.side,msg); return; }
   if(C.conn && C.conn.open){ try{ C.conn.send(msg); }catch(e){} }
 }
-function joinRoom(code, attempt){
+function joinRoom(code, attempt, autoReconnect){
   code=String(code||"").trim().toUpperCase();
   if(code.length!==6){ toast("房間代碼是 6 碼，請看平板畫面"); return; }
   attempt=attempt||0;
+  if(!autoReconnect && attempt===0){
+    ctrlReconnect.attempts=0; ctrlReconnect.manual=false; ctrlReconnect.full=false; ctrlReconnect.active=false;
+    clearTimeout(ctrlReconnect.timer); ctrlReconnect.timer=null;
+  }
   S.mode="controller"; C.local=false; C.room=code;
   show("controller");
   if(attempt>0) ctrlSetHead(null,"正在找房間…","平板房間可能還在建立，手機自動重試中（第 "+(attempt+1)+" 次）");
@@ -6446,7 +6554,7 @@ function joinRoom(code, attempt){
   }
   clearTimeout(joinRetryTimer);
   if(C.peer){ try{C.peer.destroy();}catch(e){} }
-  var peer=new Peer();
+  var peer=new Peer(undefined, PEER_OPTS);
   C.peer=peer; C.connected=false;
   /* 掃碼太快、平板房間還沒向連線伺服器註冊好時，先自動重試，不要直接失敗 */
   function scheduleRetry(maxAttempt, delay){
@@ -6454,7 +6562,7 @@ function joinRoom(code, attempt){
     clearTimeout(joinTimer);
     ctrlSetHead(null,"正在找房間…","平板要先按「我是平板（主畫面）」開好房間，手機會自動重試（第 "+(attempt+2)+" 次）");
     joinRetryTimer=setTimeout(function(){
-      if(S.mode==="controller" && C.room===code && !C.connected) joinRoom(code, attempt+1);
+      if(S.mode==="controller" && C.room===code && !C.connected) joinRoom(code, attempt+1, autoReconnect);
     }, delay);
     return true;
   }
@@ -6462,6 +6570,9 @@ function joinRoom(code, attempt){
   joinTimer=setTimeout(function(){
     if(S.mode!=="controller" || C.connected || C.peer!==peer) return;
     if(scheduleRetry(2, 1500)) return;
+    C.connected=false;
+    if(autoReconnect && scheduleCtrlReconnect()) return;
+    ctrlReconnect.active=false;
     ctrlSetHead(null,"連不上連線伺服器","請檢查手機網路（公司或學校網路可能擋住），再按重新連線");
     $("btnReconnect").classList.remove("hidden");
   }, 12000);
@@ -6473,6 +6584,9 @@ function joinRoom(code, attempt){
       if(C.conn!==conn) return;
       C.connected=true; clearTimeout(joinTimer); clearTimeout(joinRetryTimer);
       $("btnReconnect").classList.add("hidden");
+      detectConnType(conn, function(type){
+        if(type && C.conn===conn) setConnBadge("ctrlConnBadge","🌐 "+type+"連線");
+      });
     });
     conn.on("data", ctrlHandle);
     conn.on("close", function(){ if(C.conn===conn && C.connected) ctrlDisconnected(); });
@@ -6483,11 +6597,15 @@ function joinRoom(code, attempt){
     if(err && err.type==="peer-unavailable"){
       if(scheduleRetry(8, 2500)) return;
       clearTimeout(joinTimer);
+      if(autoReconnect && scheduleCtrlReconnect()) return;
+      ctrlReconnect.active=false;
       ctrlSetHead(null,"找不到這個房間","代碼可能打錯，或平板還沒開房間。確認平板已開房間後按重新連線");
       $("btnReconnect").classList.remove("hidden");
     } else if(err && (err.type==="network"||err.type==="server-error"||err.type==="socket-error"||err.type==="socket-closed")){
       if(scheduleRetry(2, 2500)) return;
       clearTimeout(joinTimer);
+      if(autoReconnect && scheduleCtrlReconnect()) return;
+      ctrlReconnect.active=false;
       ctrlSetHead(null,"連不上連線伺服器","請檢查手機網路，再按重新連線");
       $("btnReconnect").classList.remove("hidden");
     }
@@ -6498,7 +6616,10 @@ function ctrlDisconnected(){
   if(S.mode!=="controller") return;
   sfx("error");
   C.connected=false;
-  ctrlSetHead(C.side,"斷線了","按重新連線回到房間（平板上的 QR Code 也可以重掃）");
+  setConnBadge("ctrlConnBadge", null);
+  if(scheduleCtrlReconnect()) return;
+  ctrlReconnect.active=false;
+  ctrlSetHead(C.side,"斷線了","自動重連已達上限，按重新連線回到房間（平板上的 QR Code 也可以重掃）");
   $("btnReconnect").classList.remove("hidden");
 }
 function ctrlInitLocal(){
@@ -6537,15 +6658,25 @@ function ctrlHandle(data){
   if(data.t==="full"){
     sfx("error");
     C.connected=false;
+    ctrlReconnect.full=true; ctrlReconnect.active=false;
+    clearTimeout(ctrlReconnect.timer); ctrlReconnect.timer=null;
+    setConnBadge("ctrlConnBadge", null);
     ctrlSetHead(null,"房間已滿","已經有兩支手機在對打了，可以在旁邊看平板觀戰；有人離開後按重新連線");
     $("btnReconnect").classList.remove("hidden");
     return;
   }
   if(data.t==="assign"){
+    var wasReconnect=ctrlReconnect.active && C.side===data.side;
     C.side=data.side; C.room=data.room||C.room;
-    C.selected=[]; C.readySent=false; C.launchSent=false;
-    C.lastWins=null; C.matchAwardedFor=null; C.lastAwardText="";
+    ctrlReconnect.attempts=0; ctrlReconnect.active=false; ctrlReconnect.full=false;
+    clearTimeout(ctrlReconnect.timer); ctrlReconnect.timer=null;
+    if(!wasReconnect){
+      C.selected=[]; C.readySent=false; C.launchSent=false;
+      C.lastWins=null; C.matchAwardedFor=null; C.lastAwardText="";
+    }
     buildTopGrid();
+    if(wasReconnect && C.readySent && C.selected.length===3 && C.phase==="lobby")
+      sendToHost({t:"ready",picks:C.selected.slice()});
     if(Sound.ctx&&Sound.ctx.state==="running"){ sfx("join",{side:C.side}); vibrateFor("join",{}); }
     else Sound.pendingJoin=C.side;
     toast("你是"+sideName(C.side));
@@ -8184,6 +8315,7 @@ $("btnReconnect").addEventListener("click",function(){
   if(!window.Peer){ location.reload(); return; }
   if(C.room) joinRoom(C.room);
 });
+$("btnInviteLink").addEventListener("click",shareInviteLink);
 $("btnHostRetry").addEventListener("click",function(){
   if(!window.Peer){ location.reload(); return; }
   if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
@@ -8196,6 +8328,9 @@ function leaveToMenu(){
   setKoCinematic(false);
   clearTimers(); cancelAnimationFrame(S.raf); clearInterval(S.aiOrbTimer);
   clearTimeout(joinTimer); clearTimeout(joinRetryTimer); C.connected=false;
+  ctrlReconnect.manual=true; ctrlReconnect.active=false; ctrlReconnect.attempts=0;
+  clearTimeout(ctrlReconnect.timer); ctrlReconnect.timer=null;
+  setConnBadge("ctrlConnBadge", null); setConnBadge("hostConnBadge", null); S.connTypes={};
   if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
   if(C.peer){ try{C.peer.destroy();}catch(e){} C.peer=null; }
   S.mode="menu"; C.side=null; C.local=false;
