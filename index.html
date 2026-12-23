@@ -570,6 +570,14 @@ body.ko-cinematic.local-mode.mascot-battle .mascot{opacity:.13}
   background:color-mix(in srgb,var(--gold) 14%,var(--panel));font-weight:900;text-align:center;line-height:1.5;
 }
 .event-notice.active{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--panel))}
+.force-notice{margin-top:12px;border:2px solid;border-radius:14px;padding:10px 14px;
+  font-weight:900;text-align:center;line-height:1.5;background:var(--panel)}
+.force-line{font-size:12.5px;font-weight:800;color:var(--muted);margin-top:3px;line-height:1.45}
+.feed-zone{margin-top:12px;border:3px solid #f5a623;border-radius:16px;padding:12px;text-align:center;
+  background:linear-gradient(160deg,#fff3d6,var(--panel))}
+.feed-btn{font-size:26px;font-weight:900;padding:16px 26px;border-radius:99px;border:3px solid #b96a12;
+  background:linear-gradient(180deg,#ffd92e,#f5a623);color:#5b3a00;cursor:pointer;touch-action:manipulation}
+.feed-btn:active{transform:scale(.96)}
 
 /* ---------- 時停連打（通用大絕招） ---------- */
 /* 符文時間條中間的白線＝一半時間：一半內描完追加時停連打，過線後條變灰 */
@@ -1087,6 +1095,7 @@ body.local-mode.mascots-off .mascot{display:none}
       <span class="chip" id="chipBlue"><span class="dot"></span><span>藍方等待加入</span></span>
       <span class="chip" id="chipRed"><span class="dot"></span><span>紅方等待加入</span></span>
       <span class="chip" id="chipRound"><span class="dot"></span><span>準備中</span></span>
+      <span class="chip hidden" id="chipForce"><span class="dot"></span><span>力場</span></span>
       <span class="spacer"></span>
       <button class="mini-btn hidden" id="btnHostQuick" type="button">再來一場（同陣容）</button>
       <button class="mini-btn" id="btnMascots" type="button" aria-pressed="true" title="顯示或隱藏平板兩側的孫悟空與唐三藏">角色：開</button>
@@ -1357,6 +1366,12 @@ body.local-mode.mascots-off .mascot{display:none}
         <div class="ctrl-msg" id="battleMsg">戰鬥中！</div>
         <div class="ult-notice hidden" id="ultNotice" role="status"></div>
         <div class="event-notice hidden" id="eventNotice" role="status"></div>
+        <div class="force-notice hidden" id="forceNotice" role="status"></div>
+        <div class="feed-zone hidden" id="feedZone">
+          <div style="font-weight:900;font-size:19px">😴 你的陀螺聽英文睡著了！</div>
+          <p class="hint" style="margin:6px 0 10px">快點「餵飯」叫醒它，睡越久轉速掉越多！</p>
+          <button class="feed-btn" id="btnFeed" type="button">🍚 餵飯 <span id="feedCount">0/5</span></button>
+        </div>
         <div class="battle-ctrl">
           <div>
             <button class="orb-btn" id="btnOrb" type="button"><span class="cd" id="orbCd"></span><span class="lbl" id="orbLbl">屬性光球</span></button>
@@ -1491,10 +1506,18 @@ body.local-mode.mascots-off .mascot{display:none}
         </ul>
       </section>
       <section class="help-sec">
+        <h3>💪 力場與力屬性</h3>
+        <ul>
+          <li>每場開始抽一種<b>力場</b>（發射前就看得到），戰鬥約 20 秒切換一次：🌍重力往中心拉、🌀離心力往外甩（撞牆太猛會飛出場！）、🧲磁力互相吸引、🧊低摩擦冰面超滑、🪨高摩擦砂地轉速掉很快、🎈彈力撞牆互撞彈超遠。</li>
+          <li>每顆陀螺有一種<b>力屬性</b>（卡片上有標）：跟力場同屬性＝<b>共鳴強化</b>（撞擊 +15% 等專屬效果）；相剋對（重力↔離心力、低摩擦↔高摩擦、磁力↔彈力）小幅弱化。選三顆不同力的，力場怎麼換都有機會共鳴！</li>
+          <li>😴 <b>英文催眠符文</b>：描完「英文催眠紋」，ABC、Hello、Homework 飛過去，對手陀螺睡著約 4 秒（轉速大掉、不能放符文和傾斜）。被催眠的一方快點手機上的「🍚 餵飯」5 下叫醒它，還能小幅回轉速；沒餵就睡滿自然醒、轉速大損。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
         <h3>🏆 勝負判定</h3>
         <ul>
           <li>碰撞扣血條和轉速；血條或轉速歸零、或被打飛出場，就輸這一場。</li>
-          <li>撞牆會反彈回場內，只有外圈加速器的極限衝擊能把對手打飛出場。</li>
+          <li>撞牆會反彈回場內，外圈加速器的極限衝擊能把對手打飛出場；離心力場中撞牆太猛也會被甩出場。</li>
           <li>打 3 場，勝場多的人獲勝；時間到比血條和轉速高低。</li>
         </ul>
       </section>
@@ -1617,6 +1640,83 @@ var TOPS=[
   mkTop("chili","辣椒","食物","火","#e03131","🌶️",88,60,86,70,"burn","灼傷・撞到持續扣血"),
   mkTop("mushroom","蘑菇","食物","草","#d96c4f","🍄",74,70,82,82,"clone","分身・發射變4顆",{kind:"clone",clones:4})
 ];
+/* ================= 力系統：競技場力場＋陀螺力屬性 =================
+   每場開始抽一種力場（發射描繪時就看得到），戰鬥約 20 秒切換一次。
+   每顆陀螺有一種力屬性：同屬性＝力場共鳴強化，相剋對小幅弱化。
+   相剋對：重力↔離心力、低摩擦↔高摩擦、磁力↔彈力。 */
+var FORCES={
+  gravity:{name:"重力",icon:"🌍",color:"#2e9e5b",desc:"往中心拉，近身互撞、難被打飛",
+    buff:"共鳴：撞擊+15%、擊退只受6成、每場擋下一次打飛"},
+  centrifugal:{name:"離心力",icon:"🌀",color:"#e83a4e",desc:"往外甩，轉越快甩越兇，撞牆太猛會飛出場",
+    buff:"共鳴：只受45%甩力、飛出場門檻大升、擊退+25%"},
+  magnetic:{name:"磁力",icon:"🧲",color:"#7a5ba6",desc:"兩顆互相吸引，黏著互撞停不下來",
+    buff:"共鳴：把對手吸得更緊、自己只受6成吸力"},
+  ice:{name:"低摩擦",icon:"🧊",color:"#2f9fd8",desc:"冰面超滑，滑行很遠、轉速掉得慢",
+    buff:"共鳴：轉速衰減只剩6成、滑行最順"},
+  sand:{name:"高摩擦",icon:"🪨",color:"#b07a45",desc:"砂地很澀，移動遲緩、轉速掉很快",
+    buff:"共鳴：轉速衰減減半、抓地穩"},
+  elastic:{name:"彈力",icon:"🎈",color:"#ef4d7e",desc:"撞牆互撞都彈超遠，擊退大增",
+    buff:"共鳴：擊退+90%、撞牆不掉轉速"}
+};
+var FORCE_RIVAL={gravity:"centrifugal",centrifugal:"gravity",ice:"sand",sand:"ice",
+  magnetic:"elastic",elastic:"magnetic"};
+/* 48 顆各一種力（每種 8 顆，依特性分配） */
+var TOP_FORCE={
+  elephant:"gravity",turtle:"gravity",watermelon:"gravity",circle:"gravity",
+  hexagon:"gravity",tank:"gravity",burger:"gravity",cake:"gravity",
+  tiger:"centrifugal",eagle:"centrifugal",lemon:"centrifugal",lightning:"centrifugal",
+  diamond:"centrifugal",rocket:"centrifugal",helicopter:"centrifugal",racecar:"centrifugal",
+  wolf:"magnetic",strawberry:"magnetic",grape:"magnetic",tornado:"magnetic",
+  spiral:"magnetic",ufo:"magnetic",mushroom:"magnetic",robot:"magnetic",
+  panda:"ice",sakura:"ice",cloud:"ice",snowflake:"ice",
+  moon:"ice",raindrop:"ice",icecream:"ice",sushi:"ice",
+  lion:"sand",pineapple:"sand",cactus:"sand",sun:"sand",
+  gear:"sand",submarine:"sand",train:"sand",chili:"sand",
+  shark:"elastic",apple:"elastic",rainbow:"elastic",square:"elastic",
+  triangle:"elastic",star:"elastic",donut:"elastic",pizza:"elastic"
+};
+TOPS.forEach(function(t){ t.force=TOP_FORCE[t.id]||"gravity"; });
+function forceOf(top){ return (top&&FORCES[top.force])?top.force:"gravity"; }
+function forceBadge(top,extraCls){
+  var f=FORCES[forceOf(top)];
+  return '<span class="attr'+(extraCls?" "+extraCls:"")+'" style="background:'+f.color+'">'
+    +f.icon+f.name+"力</span>";
+}
+/* 相性：1=共鳴（同屬性） -1=相剋 0=普通；無力場回 0 */
+function forceAffinity(top){
+  if(!S.forceField||!top) return 0;
+  var f=forceOf(top);
+  if(f===S.forceField.type) return 1;
+  if(FORCE_RIVAL[f]===S.forceField.type) return -1;
+  return 0;
+}
+function forceFieldText(){
+  if(!S.forceField) return "";
+  var f=FORCES[S.forceField.type];
+  return f.icon+" "+f.name+"場："+f.desc;
+}
+/* 每場抽力場（不與上一場相同）；主機權威，經 state 同步手機 */
+function pickForceField(){
+  var types=Object.keys(FORCES).filter(function(t){
+    return !S.forceField||t!==S.forceField.type; });
+  var type=types[Math.floor(Math.random()*types.length)];
+  S.forceField={type:type,switched:false,switchAt:0};
+  return type;
+}
+/* 戰鬥中切換力場（約 20 秒一次）：橫幅＋音效＋震動＋同步手機 */
+function switchForceField(now){
+  var prev=S.forceField?S.forceField.type:null;
+  var types=Object.keys(FORCES).filter(function(t){ return t!==prev; });
+  var type=types[Math.floor(Math.random()*types.length)];
+  S.forceField={type:type,switched:true,switchAt:0};
+  var f=FORCES[type];
+  setBanner(f.icon+" 力場切換："+f.name+"場！",f.desc,"warn");
+  hostSfx("eventStart",{eventType:"force"}, "both");
+  arenaEventNews("力場切換："+f.icon+" "+f.name+"場！"+f.desc);
+  hostVibrate("blue",[60,30,60]); hostVibrate("red",[60,30,60]);
+  addEffect(0,-60,f.icon+" "+f.name+"場！",f.color,1600);
+  broadcastState();
+}
 /* 符文圖案：座標 0~100，依序描畫；diff 0簡單 1中等 2困難 */
 function glyphArc(cx,cy,r,a0,a1,n){ var p=[]; for(var i=0;i<=n;i++){ var a=a0+(a1-a0)*i/n; p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]); } return p; }
 function glyphWave(y,amp,cycles,n){ var p=[]; for(var i=0;i<=n;i++){ var x=12+76*i/n; p.push([x,y+Math.sin(i/n*cycles*6.283)*amp]); } return p; }
@@ -1650,7 +1750,8 @@ var GLYPHS=[
  {name:"花紋",diff:2,pts:glyphFlower(44)},
  {name:"雷紋",diff:2,pts:[[64,10],[36,42],[55,42],[30,70],[49,70],[40,90]]},
  {name:"迷宮紋",diff:2,pts:[[15,15],[85,15],[85,85],[30,85],[30,35],[65,35],[65,65],[45,65]]},
- {name:"浪紋",diff:2,pts:glyphWave(50,24,3,36)}
+ {name:"浪紋",diff:2,pts:glyphWave(50,24,3,36)},
+ {name:"英文催眠紋",diff:1,hypnosis:true,pts:[[18,84],[50,16],[82,84],[66,58],[34,58]]}
 ];
 var GLYPH_DIFF=["簡單","中等","困難"];
 /* 屬性大絕招：描完符文觸發，每個屬性專屬演出＋效果（困難符文更強） */
@@ -1716,7 +1817,8 @@ function decodeCustomTop(id){
     var tr=CUSTOM_TRAITS[d.trait];
     var top={id:id,name:d.name,cat:"我的",attr:d.attr,color:d.color,icon:d.icon,
       atk:tr.atk,def:tr.def,spd:tr.spd,spin:tr.spin,trait:d.trait,
-      traitName:tr.traitName,kind:"normal",shape:d.shape,custom:true};
+      traitName:tr.traitName,kind:"normal",shape:d.shape,custom:true,
+      force:{atk:"elastic",shield:"gravity",speed:"centrifugal"}[d.trait]||"gravity"};
     CUSTOM_CACHE[id]=top;
     return top;
   }catch(e){ return null; }
@@ -2809,7 +2911,7 @@ var S = {
   lastClash:null,
   timeStop:null, tsUsed:{blue:false,red:false},
   tilt:null, tiltUsed:{blue:false,red:false}, aiTiltAt:0,
-  launchPatternIdx:null, launchSeq:0,
+  launchPatternIdx:null, launchSeq:0, forceField:null, hypnosis:null,
   lastVibrate:{blue:0,red:0}
 };
 /* 電腦對手難度：影響發射力道／角度、光球頻率與符文反應 */
@@ -3507,7 +3609,7 @@ function stateFor(side){
     oppGlyph:!!(S.glyphs&&S.glyphs[other(side)].active),
     entities:S.entities.map(function(e){return {side:e.side,topId:e.topId,x:e.x/360,y:e.y/360,r:e.r/360,out:e.out,dead:e.dead,
       hp:e.maxHp?clamp(e.hp/e.maxHp,0,1):1,spin:Math.round(e.spin||0),rot:+(e.rot||0).toFixed(2),
-      fx:(e.fireAuraUntil>now?"fire":e.goldUntil>now?"gold":e.regenUntil>now?"regen":
+      fx:(e.sleepUntil>now?"sleep":e.fireAuraUntil>now?"fire":e.goldUntil>now?"gold":e.regenUntil>now?"regen":
         e.frozenUntil>now?"frozen":e.invisibleUntil>now?"invis":"")};}),
     ult:(S.ultFlash&&now-S.ultFlash.startedAt<1500)?{
       name:S.ultFlash.name,desc:S.ultFlash.desc,attr:S.ultFlash.attr,side:S.ultFlash.side,
@@ -3523,7 +3625,15 @@ function stateFor(side){
       ai:!!S.players[S.tilt.side].ai}:null,
     tiltUsed:{blue:!!S.tiltUsed.blue,red:!!S.tiltUsed.red},
     event:arenaEventState(now),
+    forceField:S.forceField?{type:S.forceField.type,
+      name:FORCES[S.forceField.type].name,icon:FORCES[S.forceField.type].icon,
+      desc:FORCES[S.forceField.type].desc,color:FORCES[S.forceField.type].color,
+      switchInMs:(S.phase==="battle"&&!S.forceField.switched&&S.forceField.switchAt)
+        ?Math.max(0,S.forceField.switchAt-now):0}:null,
     ko:S.ko?{winner:S.ko.winner,kind:S.ko.kind}:null,
+    hypnosis:S.hypnosis?{side:S.hypnosis.side,by:S.hypnosis.by,
+      remainMs:Math.max(0,S.hypnosis.endsAt-now),
+      feed:S.hypnosis.feed,need:S.hypnosis.need}:null,
     spin:{blue:sideSpin("blue"), red:sideSpin("red")},
     hp:{blue:sideHp("blue"), red:sideHp("red")}
   };
@@ -3574,6 +3684,9 @@ function hostHandle(side, data){
     hostRender(); broadcastState();
     if(S.players.blue.launch && S.players.red.launch) startCountdown();
   }
+  else if(data.t==="feed" && S.phase==="battle"){
+    feedHypnosis(side);
+  }
   else if(data.t==="orb" && S.phase==="battle"){
     fireOrb(side);
   }
@@ -3622,10 +3735,10 @@ function hostQuickRematch(){
   resetMatch(false);
   S.players.blue.picks=keep.blue; S.players.red.picks=keep.red;
   S.players.blue.ready=true; S.players.red.ready=true;
-  S.phase="launch"; S.round=1; newLaunchPattern();
+  S.phase="launch"; S.round=1; newLaunchPattern(); pickForceField();
   S.players.blue.launch=null; S.players.red.launch=null;
   S.players.blue.launchInfo=null; S.players.red.launchInfo=null;
-  setBanner("再來一場（同陣容）！","第 1 場，描圖案發射！");
+  setBanner("再來一場（同陣容）！","第 1 場・"+forceFieldText());
   hostRender(); broadcastState(); drawArena();
   aiMaybeLaunch();
 }
@@ -3641,10 +3754,11 @@ function newLaunchPattern(){
 function maybeStartLaunch(){
   if(S.phase!=="lobby") return;
   if(S.players.blue.ready && S.players.red.ready){
-    S.phase="launch"; S.round=1; sfx("ready"); newLaunchPattern();
+    S.phase="launch"; S.round=1; sfx("ready"); newLaunchPattern(); pickForceField();
     S.players.blue.launch=null; S.players.red.launch=null;
   S.players.blue.launchInfo=null; S.players.red.launchInfo=null;
-    setBanner("第 1 場","兩個人描同一個圖案發射！");
+    setBanner("第 1 場・"+FORCES[S.forceField.type].icon+" "+FORCES[S.forceField.type].name+"場",
+      forceFieldText()+"｜兩個人描同一個圖案發射！");
     hostRender(); broadcastState();
     aiMaybeLaunch();
   }
@@ -3656,7 +3770,7 @@ function launchInfoText(side){
 function startCountdown(){
   S.phase="countdown";
   var n=3;
-  var bothInfo=[launchInfoText("blue"),launchInfoText("red")].filter(Boolean).join("　");
+  var bothInfo=[forceFieldText(),launchInfoText("blue"),launchInfoText("red")].filter(Boolean).join("　");
   hostSfx("count",{},"both");
   setBanner(String(n),bothInfo||"準備發射…"); broadcastState();
   var step=function(){
@@ -3673,7 +3787,7 @@ function resetMatch(first){
   S.phase="lobby"; S.round=1; S.wins={blue:0,red:0};
   S.entities=[]; S.orbs=[]; S.effects=[]; S.ultFx=[]; S.zones=[]; S.ultFlash=null; S.glyphs=null;
   S.launchPatternIdx=null;
-  S.arenaEvent=null; S.ko=null; S.pendingKo=null; S.timeStop=null; S.tilt=null;
+  S.arenaEvent=null; S.ko=null; S.pendingKo=null; S.timeStop=null; S.tilt=null; S.forceField=null;
   setKoCinematic(false);
   S.tsUsed={blue:false,red:false}; S.tiltUsed={blue:false,red:false};
   if(!first) S.matchId++;
@@ -3685,8 +3799,15 @@ function resetMatch(first){
   drawArena();
 }
 function aiPick(){
-  var pool=TOPS.slice(), picks=[];
-  while(picks.length<3){ picks.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].id); }
+  /* 電腦選三顆不同力的陀螺，力場怎麼換都有機會共鳴 */
+  var pool=TOPS.slice(), picks=[], usedForce={};
+  while(picks.length<3&&pool.length){
+    var cand=pool.filter(function(t){ return !usedForce[forceOf(t)]; });
+    var src=cand.length?cand:pool;
+    var pick=src[Math.floor(Math.random()*src.length)];
+    pool.splice(pool.indexOf(pick),1);
+    picks.push(pick.id); usedForce[forceOf(pick)]=true;
+  }
   S.players.red.picks=picks; S.players.red.ready=true;
 }
 function aiMaybeLaunch(){
@@ -3702,17 +3823,22 @@ function aiMaybeLaunch(){
   var comp=randRange(compRange);
   if(comp>0.97) comp=1;
   var power=launchPowerFrom(comp,acc,drawSecs,comp>=1);
+  /* 電腦懂力場：離心/冰面收力道不自殺出場，砂地/重力加力道 */
+  var ff=S.forceField?S.forceField.type:null;
+  if(ff==="centrifugal") power*=0.8;
+  else if(ff==="ice") power*=0.92;
+  else if(ff==="sand"||ff==="gravity") power=Math.min(1,power*1.08);
   /* 反應時間＋實際描繪時間後才發射，玩家等得到、看得懂 */
   var waitMs=randRange([500,1000])+drawSecs*1000;
   later(function(){
     if(S.phase!=="launch" || S.players.red.launch) return;
     hostHandle("red",{t:"launch",power:power,
-      angle:(Math.random()*2-1)*cfg.angle,
+      angle:(Math.random()*2-1)*cfg.angle*(ff==="centrifugal"?0.55:1),
       secs:drawSecs,prog:comp,acc:acc});
   }, waitMs);
 }
 function nextRoundOrEnd(){
-  S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.timeStop=null; S.tilt=null; stopBgm();
+  S.ko=null; S.pendingKo=null; S.arenaEvent=null; S.timeStop=null; S.tilt=null; S.hypnosis=null; stopBgm();
   setKoCinematic(false);
   if(S.round>=3){
     S.phase="matchEnd";
@@ -3737,11 +3863,12 @@ function nextRoundOrEnd(){
   }
   S.round++;
   mascotReset();
-  S.phase="launch"; newLaunchPattern();
+  S.phase="launch"; newLaunchPattern(); pickForceField();
   S.players.blue.launch=null; S.players.red.launch=null;
   S.players.blue.launchInfo=null; S.players.red.launchInfo=null;
   S.entities=[]; S.orbs=[]; S.ultFx=[]; S.zones=[]; S.ultFlash=null;
-  setBanner("第 "+S.round+" 場","換下一顆陀螺，描新圖案發射！");
+  setBanner("第 "+S.round+" 場・"+FORCES[S.forceField.type].icon+" "+FORCES[S.forceField.type].name+"場",
+    forceFieldText()+"｜換下一顆陀螺，描新圖案發射！");
   hostRender(); broadcastState(); drawArena();
   aiMaybeLaunch();
 }
@@ -3918,6 +4045,9 @@ function startBattle(){
   S.tiltUsed={blue:false,red:false}; /* 地形傾斜每場每人限用一次 */
   S.aiTiltAt=Date.now()+9000+Math.random()*7000; /* 電腦大約中段才考慮發動傾斜 */
   initArenaEvent(Date.now());
+  if(!S.forceField) pickForceField();
+  S.forceField.switched=false;
+  S.forceField.switchAt=Date.now()+20000; /* 約 20 秒切換一次力場 */
   startBgm();
   resetArenaFx();
   var gNow=Date.now();
@@ -4043,6 +4173,7 @@ function glyphTick(now){
     if(g.active){
       if(now>g.active.until) glyphResolve(side,g.active.id,false,"時間到了，符文消散了");
     }else if(now>=g.nextAt && aliveCount(side)>0){
+      if(S.hypnosis&&S.hypnosis.side===side){ g.nextAt=now+600; return; } /* 睡著不能放符文 */
       activateGlyph(side,now);
     }
   });
@@ -4073,7 +4204,7 @@ function glyphResolve(side,id,success,why){
   if(!S.glyphs) return;
   var g=S.glyphs[side];
   if(!g.active||g.active.id!==id) return;
-  var diff=g.active.diff;
+  var diff=g.active.diff; g.activeIdx=g.active.idx;
   /* 一半時間內描完＝速度夠快，追加通用大絕招「時停連打」（每場每人一次）；
      超過一半只有屬性絕招。時停進行中不能再觸發，避免連續時停。 */
   var elapsed=Date.now()-(g.active.since||Date.now());
@@ -4082,6 +4213,13 @@ function glyphResolve(side,id,success,why){
   if(success&&S.phase==="battle"&&aliveCount(side)>0){
     g.nextAt=Date.now()+11000+Math.random()*4000;
     var wantTs=fast&&!S.timeStop&&!S.tsUsed[side]&&aliveCount(other(side))>0;
+    if(GLYPHS[g.activeIdx]&&GLYPHS[g.activeIdx].hypnosis){
+      castHypnosis(side,diff,{tsPending:wantTs});
+      if(wantTs&&S.phase==="battle"&&aliveCount(side)>0&&aliveCount(other(side))>0)
+        startTimeStop(side,diff);
+      broadcastState();
+      return;
+    }
     var topId=currentTopId(side), top=topId?topById(topId):null;
     var shout=top&&ULT[top.attr]?ULT[top.attr].shout:"";
     var shoutKey=top&&ULT[top.attr]?ULT[top.attr].shoutKey:null;
@@ -4110,6 +4248,80 @@ function addUltFx(kind,x,y,opts){
     scale:opts.scale||1,born:Date.now(),until:Date.now()+dur,dur:dur,
     seed:Math.random()*1000});
   if(S.ultFx.length>60) S.ultFx.splice(0,S.ultFx.length-60);
+}
+/* ================= 英文催眠（符文大招） =================
+   聽到英文很想睡＝超能力：英文單字飛過去，對手睡著約 4 秒，
+   轉速快速衰減、不能放符文與地形傾斜；餵飯 5 下叫醒＋小幅回轉速，
+   沒餵睡滿自然醒但轉速大損。主機權威，state 同步兩邊。 */
+var HYPNOSIS_WORDS=["ABC","Hello","Homework","Apple","Book","English","Zzz"];
+function castHypnosis(side,diff,opts){
+  opts=opts||{};
+  var now=Date.now(), foeSide=other(side);
+  var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
+  var foes=S.entities.filter(function(e){return e.side===foeSide&&!e.out&&!e.dead;});
+  if(!mine.length||!foes.length) return;
+  var top=topById(mine[0].topId);
+  var dur=4000+diff*500;
+  S.hypnosis={side:foeSide,by:side,endsAt:now+dur,feed:0,need:5,diff:diff};
+  foes.forEach(function(e){
+    e.sleepUntil=now+dur;
+    e.vx*=0.3; e.vy*=0.3;
+    addUltFx("hypnosis",e.x,e.y,{entId:e.id,attr:top.attr,scale:1+diff*0.25,dur:1500});
+    addEffect(e.x,e.y,"😴 睡著了…","#7a5ba6",1600);
+  });
+  mine.forEach(function(e){ e.ultCastUntil=now+1000; });
+  S.ultFlash={name:"😴 英文催眠",desc:"ABC… Hello… Homework… 對手睡著了！快餵飯叫醒它",
+    attr:top.attr,side:side,diff:diff,startedAt:now,shout:"ABC, Hello, Homework…"};
+  setBanner(sideName(side)+"大絕招・😴 英文催眠！",
+    "ABC… Hello… Homework… "+sideName(foeSide)+"陀螺睡著了！快點「🍚 餵飯」叫醒它");
+  shoutUlt("A B C… Hello… Homework…",null);
+  hostSfx("ult",{attr:top.attr,diff:diff,side:side},"both");
+  hostVibrate(side,[70,40,130]); hostVibrate(foeSide,[130,40,80]);
+  glyphNews(side,"英文催眠成功！對手睡著了");
+  glyphNews(foeSide,"你被英文催眠了！快點「🍚 餵飯」5 下叫醒陀螺！");
+  mascotAct(side,"ult",{dur:2300,forceSay:true,say:"ABC… Hello… 睡吧睡吧…"});
+  /* AI 被催眠：延遲後自動餵飯，難度越高餵越快 */
+  if(S.players[foeSide].ai){
+    var feedEvery={easy:950,normal:580,hard:340}[S.aiDifficulty]||580;
+    var feedStep=function(){
+      if(!S.hypnosis||S.hypnosis.side!==foeSide||S.phase!=="battle") return;
+      feedHypnosis(foeSide);
+      if(S.hypnosis&&S.hypnosis.side===foeSide) later(feedStep,feedEvery);
+    };
+    later(feedStep,feedEvery+400);
+  }
+  checkRoundEnd();
+  broadcastState();
+}
+function feedHypnosis(side){
+  var h=S.hypnosis;
+  if(!h||h.side!==side||S.phase!=="battle") return false;
+  h.feed++;
+  var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
+  if(mine.length) addEffect(mine[0].x,mine[0].y,"🍚 餵飯 "+h.feed+"/"+h.need,"#f5a623",800);
+  hostSfx("pick",{},"both");
+  if(h.feed>=h.need) wakeHypnosis(side,true);
+  else broadcastState();
+  return true;
+}
+function wakeHypnosis(side,fed){
+  var h=S.hypnosis;
+  if(!h||h.side!==side) return;
+  S.hypnosis=null;
+  S.entities.forEach(function(e){
+    if(e.side!==side) return;
+    e.sleepUntil=0;
+    if(fed&&!e.out&&!e.dead) e.spin=Math.min(100,e.spin+8); /* 餵飯小幅回轉速 */
+  });
+  var mine=S.entities.filter(function(e){return e.side===side&&!e.out&&!e.dead;});
+  if(mine.length) addEffect(mine[0].x,mine[0].y,
+    fed?"🍚 吃飽醒來了！轉速+8":"😳 睡醒了…轉速大損",fed?"#2eb871":"#93b4cf",1500);
+  setBanner(fed?"🍚 餵飯成功，醒來了！":"😳 自然醒了",
+    sideName(side)+"陀螺"+(fed?"吃飽醒來，轉速小幅回復":"睡滿了，轉速大損"));
+  hostSfx(fed?"ready":"glyphFail",{},"both");
+  glyphNews(side,fed?"餵飯成功，陀螺醒來了！":"陀螺自然醒了，轉速大損…");
+  glyphNews(other(side),fed?"對手餵飯把陀螺叫醒了":"對手陀螺自然醒了");
+  broadcastState();
 }
 function castUlt(side,diff,opts){
   opts=opts||{};
@@ -4458,6 +4670,7 @@ function tryStartTilt(side){
   if(S.timeStop) return "時停連打中不能發動地形傾斜，等時間恢復再用";
   if(S.tilt) return sideName(S.tilt.side)+"正在控制場地傾斜，同一時間只有一個人能控制";
   if(S.tiltUsed[side]) return "地形傾斜這一場已經用過了，下一場再用";
+  if(S.hypnosis&&S.hypnosis.side===side) return "😴 陀螺睡著了，先餵飯叫醒它才能傾斜";
   if(aliveCount(side)===0||aliveCount(other(side))===0) return "陀螺不在場上，不能發動地形傾斜";
   var now=Date.now();
   S.tiltUsed[side]=true;
@@ -4538,6 +4751,18 @@ function aiTiltTick(now){
 /* 只有外圈加速器的極限衝擊（從外面打進來）能把對手打飛出場 */
 function eject(ent, fromX, fromY, why){
   if(ent.out||ent.dead) return;
+  /* 重力共鳴：重力場中每場擋下一次打飛，彈回場內只扣血 */
+  if(S.forceField&&S.forceField.type==="gravity"
+     &&forceAffinity(topById(ent.topId))===1&&!ent.forceResistUsed){
+    ent.forceResistUsed=true;
+    var dcG=Math.hypot(ent.x,ent.y)||1;
+    ent.vx=-ent.x/dcG*300; ent.vy=-ent.y/dcG*300;
+    addEffect(ent.x,ent.y,"🌍 重力抓地，飛不出去！","#2e9e5b",1500);
+    hostSfx("orbBlock",{attr:"土",side:ent.side},"both");
+    applyDamage(ent,8,5);
+    broadcastState();
+    return;
+  }
   if(ent.rootedUntil&&Date.now()<ent.rootedUntil){
     /* 木屬性樹根抓地：打不飛，彈回場內只扣血 */
     var dc0=Math.hypot(ent.x,ent.y)||1;
@@ -4661,9 +4886,13 @@ function battleLoop(now){
 }
 function stepBattle(dt){
   var now=Date.now();
+  if(S.phase==="battle"&&S.hypnosis&&now>=S.hypnosis.endsAt)
+    wakeHypnosis(S.hypnosis.side,false); /* 沒餵飯：睡滿自然醒 */
   if(S.phase==="battle"){
     if(S.timeStop) tsTick(now,dt); /* 時停中符文／場地事件暫停，專心連打 */
-    else { glyphTick(now); arenaEventTick(now); }
+    else { glyphTick(now); arenaEventTick(now);
+      if(S.forceField&&!S.forceField.switched&&S.forceField.switchAt&&now>=S.forceField.switchAt)
+        switchForceField(now); }
     tiltTick(now,dt); /* 地形傾斜（時停中暫停計時，結束後繼續） */
     aiTiltTick(now);
   }
@@ -4723,7 +4952,16 @@ function stepBattle(dt){
     else if(topE.trait==="balance") decayF*=0.85;
     else if(topE.trait==="allbuff") decayF*=0.9;
     else if(topE.trait==="moon"&&e.hp<e.maxHp*0.5) decayF*=0.85;
+    /* 力場摩擦：低摩擦衰減剩 55%（冰力共鳴 40%），高摩擦 1.9 倍（砂力共鳴減半≈0.95） */
+    if(S.forceField&&S.phase==="battle"){
+      var ffT=S.forceField.type, ffA=forceAffinity(topE);
+      if(ffT==="ice") decayF*=(ffA===1?0.6:ffA===-1?0.9:0.75);
+      else if(ffT==="sand") decayF*=(ffA===1?0.95:ffA===-1?2.2:1.9);
+      else if(ffA===1) decayF*=0.88;
+      else if(ffA===-1) decayF*=1.12;
+    }
     e.spin -= dt*(100/(46+topE.spin*0.42))*decayF;
+    if(e.sleepUntil&&now<e.sleepUntil) e.spin-=dt*4.6; /* 英文催眠：睡著轉速快速衰減 */
     if(topE.trait==="spinregen"||topE.trait==="healspin")
       e.spin=Math.min(100,e.spin+0.85*dt);
     if((topE.trait==="heal"||topE.trait==="healspin")&&e.hp<e.maxHp)
@@ -4772,7 +5010,8 @@ function stepBattle(dt){
     if(e.wallCd>0) e.wallCd-=dt;
     var distC=Math.hypot(e.x,e.y)||1;
     var slowed=e.slowUntil&&now<e.slowUntil;
-    var frozen=e.frozenUntil&&now<e.frozenUntil; /* 冰封／雷劈麻痺：不能動 */
+    var sleeping=e.sleepUntil&&now<e.sleepUntil;
+    var frozen=(e.frozenUntil&&now<e.frozenUntil)||sleeping; /* 冰封／麻痺／睡著：不能動 */
     var vined=e.vineUntil&&now<e.vineUntil;
     if(frozen){ e.vx*=Math.max(0,1-7*dt); e.vy*=Math.max(0,1-7*dt); }
     /* 杯壁斜坡重力：與杯形剖面一致——杯底平坦不受力（不會全擠在正中央），
@@ -4794,6 +5033,18 @@ function stepBattle(dt){
       e.vx += S.arenaEvent.dirX*82*dt;
       e.vy += S.arenaEvent.dirY*82*dt;
     }
+    /* 力場受力（主機權威）：重力向心、離心向外且隨轉速 */
+    if(!tsNow&&S.forceField&&S.phase==="battle"&&!frozen){
+      var fType=S.forceField.type, fAff=forceAffinity(topE);
+      if(fType==="gravity"){
+        var gravA=88*Math.min(1,distC/R)*(fAff===1?0.65:fAff===-1?1.2:1);
+        e.vx += (-e.x/distC)*gravA*dt; e.vy += (-e.y/distC)*gravA*dt;
+      }else if(fType==="centrifugal"){
+        var centA=(34+Math.max(0,e.spin)*1.25)*(0.35+0.65*Math.min(1,distC/R))
+          *(fAff===1?0.45:fAff===-1?1.25:1);
+        e.vx += (e.x/distC)*centA*dt; e.vy += (e.y/distC)*centA*dt;
+      }
+    }
     if(!tsNow&&S.tilt){
       /* 地形傾斜大招：場地往控制方傾的方向斜，兩顆陀螺都受重力往低處滑，
          傾斜角度越大滑動力越強；撞牆一樣反彈，不會直接滑出場秒殺 */
@@ -4807,6 +5058,16 @@ function stepBattle(dt){
         var d=Math.hypot(o.x-e.x,o.y-e.y); if(d<fd){fd=d;foe=o;}
       }
     });
+    /* 磁力場：互相吸引，越近越強、上限封頂不黏死；磁力共鳴吸對手更緊、自己受力少 */
+    if(foe&&!tsNow&&S.forceField&&S.forceField.type==="magnetic"&&S.phase==="battle"&&!frozen){
+      var mdx=foe.x-e.x, mdy=foe.y-e.y, md=Math.hypot(mdx,mdy)||1;
+      var magA=Math.min(135,26000/(md+40));
+      var selfF=forceAffinity(topE)===1?0.6:forceAffinity(topE)===-1?1.25:1;
+      e.vx += mdx/md*magA*selfF*dt; e.vy += mdy/md*magA*selfF*dt;
+      if(forceAffinity(topE)===1){ /* 共鳴：額外把對手拉向自己 */
+        foe.vx += (-mdx/md)*magA*0.6*dt; foe.vy += (-mdy/md)*magA*0.6*dt;
+      }
+    }
     if(foe && e.boost<=0 && !frozen && !tsAtt){ /* 時停發動方改由手指／電腦控制，不自動追 */
       var dx=foe.x-e.x, dy=foe.y-e.y, d=Math.hypot(dx,dy)||1;
       var seekA=(34+topE.spd*0.12)*(vined?0.2:slowed?0.55:1);
@@ -4836,6 +5097,14 @@ function stepBattle(dt){
       e.vx+=tsSteer.x*1120*dt; e.vy+=tsSteer.y*1120*dt;
     }
     var damp = e.boost>0 ? 0.05 : (tsAtt?0.34:(hasted?0.1:(topE.trait==="speed"||topE.trait==="fastest"?0.19:0.26)));
+    /* 力場摩擦：冰面滑行遠（阻尼剩 35%），砂地遲緩（阻尼 2.6 倍），共鳴再減輕 */
+    if(S.forceField&&S.phase==="battle"&&e.boost<=0&&!tsAtt){
+      var dAff=forceAffinity(topE);
+      if(S.forceField.type==="ice") damp*=(dAff===1?0.25:dAff===-1?0.5:0.35);
+      else if(S.forceField.type==="sand") damp*=(dAff===1?1.5:dAff===-1?3.1:2.6);
+      else if(S.forceField.type==="elastic") damp*=0.8;
+    }
+    if(sleeping) damp=Math.max(damp,2.2); /* 睡著移動停滯 */
     e.vx *= (1-damp*dt); e.vy *= (1-damp*dt);
     var baseCap=(292+topE.spd*1.15)*(topE.trait==="speed"||topE.trait==="fastest"?1.1:1);
     var tsCap=tsNow&&tsNow.ai?({easy:350,normal:415,hard:475}[S.aiDifficulty]||415):475;
@@ -4855,8 +5124,11 @@ function stepBattle(dt){
       e.x=nx*(R-e.r); e.y=ny*(R-e.r);
       var vn=e.vx*nx+e.vy*ny;
       var eagle=topE.trait==="accel";
+      var accelVn=eagle?75:ringBoost?82:120;
+      if(S.forceField&&S.forceField.type==="gravity") accelVn+=35; /* 重力場難衝上外圈 */
+      if(S.forceField&&S.forceField.type==="centrifugal") accelVn-=25; /* 離心場常被甩上外圈 */
       if(onAccel && !tsNow && e.accelCd<=0 && foe &&
-         vn>(eagle?75:ringBoost?82:120) && fd>(eagle?100:ringBoost?105:150)){
+         vn>accelVn && fd>(eagle?100:ringBoost?105:150)){
         e.accelCd=eagle?3:ringBoost?3.2:6; e.boost=0.95;
         var tx=foe.x-e.x, ty=foe.y-e.y, td=Math.hypot(tx,ty)||1;
         var boostSpd=eagle?690:ringBoost?665:560;
@@ -4867,14 +5139,26 @@ function stepBattle(dt){
         setBanner(ringBoost?"加速環衝擊！":"外圈加速！", topE.name+" 從外面衝進來，撞到就打飛出場！");
         broadcastState();
       } else if(vn>0){
-        var rest=e.boost>0?0.6:(topE.trait==="bounce"?0.96:0.82);
-        e.vx-=(1+rest)*vn*nx; e.vy-=(1+rest)*vn*ny;
-        if(e.boost>0) e.boost=0;
-        if(vn>120 && e.wallCd<=0){
-          e.wallCd=0.5;
-          sfx("wall",{intensity:clamp(vn/620,0,1)});
-          if(topE.trait!=="bounce")
-            e.spin-=Math.min(1.2,0.4+vn/500)*(topE.trait==="heavy"?0.5:1);
+        /* 離心力場：撞牆太猛直接被甩出場（開打 2.5 秒寬限、轉速太低不甩；
+           離心共鳴門檻大升、重力相剋門檻降低、黃金巨化不甩） */
+        var centThresh=forceAffinity(topE)===1?470:forceAffinity(topE)===-1?300:345;
+        if(S.forceField&&S.forceField.type==="centrifugal"&&S.phase==="battle"&&!tsNow
+           &&vn>centThresh&&e.spin>35&&now-S.battleStartAt>2500
+           &&!(e.goldUntil&&now<e.goldUntil)&&!(e.rootedUntil&&now<e.rootedUntil)){
+          eject(e,0,0,"🌀 離心力甩飛！");
+        }else{
+          var rest=e.boost>0?0.6:(topE.trait==="bounce"?0.96:0.82);
+          if(S.forceField&&S.forceField.type==="elastic"&&e.boost<=0)
+            rest=forceAffinity(topE)===1?1.15:1.05; /* 彈力場撞牆彈更遠 */
+          e.vx-=(1+rest)*vn*nx; e.vy-=(1+rest)*vn*ny;
+          if(e.boost>0) e.boost=0;
+          if(vn>120 && e.wallCd<=0){
+            e.wallCd=0.5;
+            sfx("wall",{intensity:clamp(vn/620,0,1)});
+            var elasticResist=S.forceField&&S.forceField.type==="elastic"&&forceAffinity(topE)===1;
+            if(topE.trait!=="bounce"&&!elasticResist)
+              e.spin-=Math.min(1.2,0.4+vn/500)*(topE.trait==="heavy"?0.5:1);
+          }
         }
       }
     }
@@ -4901,7 +5185,8 @@ function stepBattle(dt){
     b.x+=nx*overlap*(ma/mTot); b.y+=ny*overlap*(ma/mTot);
     var rvx=b.vx-a.vx, rvy=b.vy-a.vy, vn=rvx*nx+rvy*ny;
     if(vn<0){
-      var imp=-(1+0.85)*vn/(1/ma+1/mb);
+      var restC=(S.forceField&&S.forceField.type==="elastic")?1.22:0.85;
+      var imp=-(1+restC)*vn/(1/ma+1/mb);
       a.vx-=imp/ma*nx; a.vy-=imp/ma*ny;
       b.vx+=imp/mb*nx; b.vy+=imp/mb*ny;
     }
@@ -4971,12 +5256,24 @@ function stepBattle(dt){
     if(ta.trait==="dodge"&&Math.random()<0.22){ dmgToA=0; addEffect(a.x,a.y,"閃避！","#bcdcf2"); }
     // 小幅擊退：只往外彈一點點，不會一直飛走；衝擊/直線/反彈特性改變擊退
     function impactMul(tt){ return tt.trait==="impact"?1.55:tt.trait==="straight"?1.8:1; }
+    /* 力場擊退：彈力場擊退大增；共鳴者擊退加強、受擊退減少，相剋相反 */
+    function forceKnockMul(att,def){
+      var m=1;
+      if(S.forceField&&S.forceField.type==="elastic") m*=1.65;
+      if(forceAffinity(att)===1) m*=(forceOf(att)==="elastic"?1.9/1.65:1.25);
+      if(forceAffinity(att)===-1) m*=0.88;
+      if(forceAffinity(def)===1) m*=(forceOf(def)==="gravity"?0.6:0.78);
+      if(forceAffinity(def)===-1) m*=1.15;
+      return m;
+    }
     var knockA=(12+dmgToA*2.5+(beats(tb.attr,ta.attr)?35:0))*impactMul(tb)
       *(ta.trait==="bounce"?0.5:1)*(tb.trait==="bounce"?1.5:1)
-      *(a.rootedUntil&&now<a.rootedUntil?0.2:1)*(a.goldUntil&&now<a.goldUntil?0.45:1);
+      *(a.rootedUntil&&now<a.rootedUntil?0.2:1)*(a.goldUntil&&now<a.goldUntil?0.45:1)
+      *forceKnockMul(tb,ta);
     var knockB=(12+dmgToB*2.5+(beats(ta.attr,tb.attr)?35:0))*impactMul(ta)
       *(tb.trait==="bounce"?0.5:1)*(ta.trait==="bounce"?1.5:1)
-      *(b.rootedUntil&&now<b.rootedUntil?0.2:1)*(b.goldUntil&&now<b.goldUntil?0.45:1);
+      *(b.rootedUntil&&now<b.rootedUntil?0.2:1)*(b.goldUntil&&now<b.goldUntil?0.45:1)
+      *forceKnockMul(ta,tb);
     a.vx-=nx*knockA; a.vy-=ny*knockA;
     b.vx+=nx*knockB; b.vy+=ny*knockB;
     if(beats(ta.attr,tb.attr)){ addEffect(mx,my,ta.attr+"克"+tb.attr+"！ -"+Math.round(dmgToB),ATTRS[ta.attr].color); sfx("counter",{attr:ta.attr,intensity:clamp(closing/560,0,1)}); kickArena(Math.min(5,3.2+closing/240),nx,ny,false);
@@ -5082,7 +5379,7 @@ function stepBattle(dt){
     var rs=sideHp("red")*0.6+sideSpin("red")*0.4;
     S.entities.forEach(function(e){ if(!e.out) e.out=true; });
     S.phase="roundEnd"; stopSpinAmbient(); stopBgm();
-    S.arenaEvent=null; S.glyphs=null; S.pendingKo=null; S.tilt=null;
+    S.arenaEvent=null; S.glyphs=null; S.pendingKo=null; S.tilt=null; S.hypnosis=null;
     var winner = Math.abs(bs-rs)<0.01 ? null : (bs>rs?"blue":"red");
     if(winner) S.wins[winner]++;
     mascotRoundEnd(winner);
@@ -5110,6 +5407,8 @@ function clashDamage(att, def, closing){
   if(att.transformed) dmg*=1.25;
   if(att.goldUntil&&Date.now()<att.goldUntil) dmg*=1.45; /* 黃金巨化撞擊上升 */
   if(att.pollenUntil&&Date.now()<att.pollenUntil) dmg*=0.45; /* 花粉迷惑打偏 */
+  var fAff2=forceAffinity(at); /* 力共鳴撞擊+15%，相剋-10% */
+  if(fAff2===1) dmg*=1.15; else if(fAff2===-1) dmg*=0.9;
   if(dt2.kind==="clone") dmg*=1.15;
   if(def.transformed) dmg*=0.8;
   return dmg;
@@ -5373,6 +5672,19 @@ function drawUltFx(ctx,K,now){
       sg.addColorStop(1,"rgba(107,79,161,0)");
       ctx.beginPath(); ctx.arc(0,0,105*sc,0,6.29); ctx.fillStyle=sg; ctx.fill();
       particles(28,["#b79ce0","#6b4fa1","#2a1a4a"],6,125,90);
+    }else if(f.kind==="hypnosis"){
+      ctx.textAlign="center";
+      HYPNOSIS_WORDS.forEach(function(w,wi){
+        var wa=f.seed+wi*2.4+t*2.2, wd=26+t*86;
+        var wx=Math.cos(wa)*wd, wy=Math.sin(wa)*wd*0.6-t*54-wi*7;
+        ctx.font="900 "+Math.round((17+(wi%3)*5)*sc)+"px 'Noto Sans TC',sans-serif";
+        ctx.lineWidth=4; ctx.strokeStyle="rgba(255,255,255,"+(0.85*alpha)+")";
+        ctx.strokeText(w,wx,wy);
+        ctx.fillStyle="rgba(90,60,160,"+alpha+")";
+        ctx.fillText(w,wx,wy);
+      });
+      ctx.font="900 "+Math.round(34*sc)+"px 'Noto Sans TC',sans-serif";
+      ctx.fillText("😴",0,-16-t*26);
     }else if(f.kind==="goldburst"){
       ctx.lineCap="round";
       for(var r2=0;r2<12;r2++){
@@ -5878,6 +6190,73 @@ function drawArena(){
   ctx.strokeText("外圈藍色區＝加速器",hintQ.x,hintQ.y);
   ctx.fillStyle=mutedCol;
   ctx.fillText(ringOn?"⚡ 加速環全開中！":"外圈藍色區＝加速器",hintQ.x,hintQ.y);
+  /* 力場視覺：場地染色＋方向箭頭/場線＋頂部標示 */
+  if(S.forceField&&(S.phase==="battle"||S.phase==="roundEnd"||S.phase==="launch"||S.phase==="countdown")){
+    var ffDef=FORCES[S.forceField.type], ffNow=Date.now();
+    ctx.save();
+    pathPts(ctx,arcPtsBowl(R-6,K,0,6.2832),true);
+    ctx.fillStyle=ffDef.color+"22"; ctx.fill();
+    ctx.lineWidth=5; ctx.strokeStyle=ffDef.color+"aa"; ctx.stroke();
+    ctx.lineCap="round";
+    var ffType=S.forceField.type;
+    if(ffType==="gravity"||ffType==="centrifugal"){
+      for(var fai=0;fai<8;fai++){
+        var fa=fai/8*6.283+ffNow/2600*(ffType==="gravity"?1:-1);
+        var r1=ffType==="gravity"?R*0.82:R*0.3, r2=ffType==="gravity"?R*0.42:R*0.78;
+        var fp1=projBowl(Math.cos(fa)*r1,Math.sin(fa)*r1,K);
+        var fp2=projBowl(Math.cos(fa)*r2,Math.sin(fa)*r2,K);
+        ctx.beginPath(); ctx.moveTo(fp1.x,fp1.y); ctx.lineTo(fp2.x,fp2.y);
+        ctx.lineWidth=6; ctx.strokeStyle=ffDef.color+"88"; ctx.stroke();
+        var fang=Math.atan2(fp2.y-fp1.y,fp2.x-fp1.x);
+        ctx.beginPath();
+        ctx.moveTo(fp2.x+Math.cos(fang)*16,fp2.y+Math.sin(fang)*16);
+        ctx.lineTo(fp2.x+Math.cos(fang+2.6)*13,fp2.y+Math.sin(fang+2.6)*13);
+        ctx.lineTo(fp2.x+Math.cos(fang-2.6)*13,fp2.y+Math.sin(fang-2.6)*13);
+        ctx.closePath(); ctx.fillStyle=ffDef.color; ctx.fill();
+      }
+    }else if(ffType==="magnetic"){
+      for(var fmi=0;fmi<3;fmi++){
+        var fmRad=70+fmi*72, fmStart=ffNow/900+fmi*2.1;
+        pathPts(ctx,arcPtsBowl(fmRad,K,fmStart,fmStart+3.4),false);
+        ctx.lineWidth=5; ctx.strokeStyle=ffDef.color+"77"; ctx.stroke();
+        pathPts(ctx,arcPtsBowl(fmRad,K,fmStart+3.14,fmStart+6.5),false);
+        ctx.stroke();
+      }
+    }else if(ffType==="ice"){
+      ctx.save(); ctx.translate(-40,-30); ctx.rotate(-0.35); ctx.scale(1,0.5);
+      var iceG=ctx.createRadialGradient(0,0,10,0,0,240);
+      iceG.addColorStop(0,"rgba(255,255,255,.5)"); iceG.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.beginPath(); ctx.arc(0,0,240,0,6.29); ctx.fillStyle=iceG; ctx.fill(); ctx.restore();
+      ctx.font="900 30px 'Noto Sans TC',sans-serif"; ctx.textAlign="center";
+      [[-150,-90],[130,-120],[90,110],[-120,90]].forEach(function(pt){
+        var iq=projBowl(pt[0],pt[1],K); ctx.fillText("❄️",iq.x,iq.y); });
+    }else if(ffType==="sand"){
+      for(var fsi=0;fsi<70;fsi++){
+        var sa=fsi*2.399, sr=R*0.92*Math.sqrt((fsi*37%100)/100);
+        var sq=projBowl(Math.cos(sa)*sr,Math.sin(sa)*sr,K);
+        ctx.beginPath(); ctx.arc(sq.x,sq.y,2.6,0,6.29);
+        ctx.fillStyle="rgba(146,104,58,.55)"; ctx.fill();
+      }
+    }else if(ffType==="elastic"){
+      for(var fei=0;fei<16;fei++){
+        var ea=fei/16*6.283, eq=projBowl(Math.cos(ea)*(R-16),Math.sin(ea)*(R-16),K);
+        ctx.beginPath(); ctx.arc(eq.x,eq.y,9+3*Math.sin(ffNow/180+fei),0,6.29);
+        ctx.fillStyle=ffDef.color+"99"; ctx.fill();
+        ctx.lineWidth=2.5; ctx.strokeStyle="#ffffffaa"; ctx.stroke();
+      }
+    }
+    var ffQ=projBowl(0,-R+44,K);
+    ctx.font="900 27px 'Noto Sans TC',sans-serif"; ctx.textAlign="center";
+    var ffLabel=ffDef.icon+" "+ffDef.name+"場";
+    var ffW=ctx.measureText(ffLabel).width+34;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(ffQ.x-ffW/2,ffQ.y-24,ffW,36,18);
+    else ctx.rect(ffQ.x-ffW/2,ffQ.y-24,ffW,36);
+    ctx.fillStyle=ffDef.color; ctx.fill();
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(255,255,255,.9)"; ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.fillText(ffLabel,ffQ.x,ffQ.y+3);
+    ctx.restore();
+  }
   /* 場地事件視覺：預告閃爍圈／漩渦旋轉弧／傾斜方向箭頭 */
   if(S.arenaEvent&&(S.arenaEvent.phase==="warn"||S.arenaEvent.phase==="active")){
     var evNow=Date.now(), evDef=ARENA_EVENTS[S.arenaEvent.type];
@@ -5964,6 +6343,15 @@ function drawArena(){
     }
   });
   drawUltFx(ctx,K,Date.now());
+  /* 睡著陀螺頭上 Zzz */
+  S.entities.forEach(function(e){
+    if(e.out||e.dead||!(e.sleepUntil>Date.now())) return;
+    var zq=projBowl(e.x,e.y,K), zb=Math.sin(Date.now()/320+e.id)*4;
+    ctx.font="900 26px 'Noto Sans TC',sans-serif"; ctx.textAlign="center";
+    ctx.lineWidth=5; ctx.strokeStyle="rgba(255,255,255,.85)";
+    ctx.strokeText("💤 Zzz",zq.x,zq.y-44+zb);
+    ctx.fillStyle="#5a3ca0"; ctx.fillText("💤 Zzz",zq.x,zq.y-44+zb);
+  });
   /* 特效文字：位置走投影，文字本身正向不壓扁 */
   var now=Date.now();
   S.effects.forEach(function(ef){
@@ -6404,7 +6792,8 @@ function sidePanelHtml(side){
         +(canReorder?'<span class="grip" aria-hidden="true">⠿</span>':"")
         +'<span class="face'+(t.shape?" sh-"+t.shape:"")+'" style="--c:'+t.color+'">'+esc(t.icon||t.name.charAt(0))+"</span>"
         +'<span><span class="nm">'+esc(t.name)+'</span> '
-        +'<span class="sub" style="color:'+ATTRS[t.attr].color+'">'+t.attr+"屬性</span>"
+        +'<span class="sub" style="color:'+ATTRS[t.attr].color+'">'+t.attr+"屬性</span> "
+        +'<span class="sub" style="color:'+FORCES[forceOf(t)].color+'">'+FORCES[forceOf(t)].icon+FORCES[forceOf(t)].name+"力</span>"
         +"<br><span class=\"sub\">第 "+(i+1)+" 場・"+esc(t.traitName.split("・")[0])+"</span></span></div>";
     } else {
       html+='<div class="pick-slot empty"><span class="face" style="--c:var(--line)">'+(i+1)+'</span><span class="nm">還沒選</span></div>';
@@ -6432,7 +6821,9 @@ function sidePanelHtml(side){
     html+='<span class="face'+(nt.shape?" sh-"+nt.shape:"")+'" style="--c:'+nt.color+'">'
       +esc(nt.icon||nt.name.charAt(0))+"</span>"
       +'<div class="now-name">'+esc(nt.name)+"</div>"
-      +'<span class="now-attr" style="background:'+ATTRS[nt.attr].color+'">'+nt.attr+"屬性</span>";
+      +'<span class="now-attr" style="background:'+ATTRS[nt.attr].color+'">'+nt.attr+"屬性</span> "
+      +'<span class="now-attr" style="background:'+FORCES[forceOf(nt)].color+'">'+FORCES[forceOf(nt)].icon+FORCES[forceOf(nt)].name+"力"
+      +(forceAffinity(nt)===1?" ✨共鳴":"")+"</span>";
   }else{
     html+='<span class="face" style="--c:var(--line)">?</span>'
       +'<div class="now-name">還沒選陀螺</div>';
@@ -6463,6 +6854,15 @@ function hostRender(){
   cq.className="chip on-ok";
   var phaseText={lobby:"選陀螺階段",launch:"描圖案發射",countdown:"倒數中",battle:"戰鬥中",roundEnd:"回合結束",matchEnd:"比賽結束"}[S.phase];
   cq.querySelector("span:last-child").textContent="第 "+S.round+" 場・"+phaseText+"・比分 "+S.wins.blue+" : "+S.wins.red;
+  var cf=$("chipForce");
+  if(cf){
+    if(S.forceField&&(S.phase==="launch"||S.phase==="countdown"||S.phase==="battle"||S.phase==="roundEnd")){
+      var fd=FORCES[S.forceField.type];
+      cf.classList.remove("hidden");
+      cf.querySelector("span:last-child").textContent=fd.icon+" "+fd.name+"場";
+      cf.style.borderColor=fd.color;
+    }else cf.classList.add("hidden");
+  }
   var both=S.players.blue.joined&&S.players.red.joined;
   $("lobbyBar").classList.toggle("compact", both||S.phase!=="lobby");
   $("btnHostQuick").classList.toggle("hidden", S.phase!=="matchEnd");
@@ -6810,6 +7210,18 @@ function ctrlHandle(data){
       evNotice.className="event-notice hidden";
       evNotice.textContent="";
     }
+    var fNotice=$("forceNotice");
+    if(st.forceField){
+      fNotice.classList.remove("hidden");
+      fNotice.style.borderColor=st.forceField.color;
+      fNotice.textContent=st.forceField.icon+" "+st.forceField.name+"場："+st.forceField.desc
+        +(st.forceField.switchInMs>0?"（約 "+Math.ceil(st.forceField.switchInMs/1000)+" 秒後切換）":"");
+    }else fNotice.classList.add("hidden");
+    var feedZone=$("feedZone");
+    if(st.hypnosis&&st.hypnosis.side===C.side){
+      feedZone.classList.remove("hidden");
+      $("feedCount").textContent=st.hypnosis.feed+"/"+st.hypnosis.need;
+    }else feedZone.classList.add("hidden");
     var myTop2=st.current[C.side] ? topById(st.current[C.side]) : null;
     if(myTop2){
       var orb=$("btnOrb");
@@ -6833,7 +7245,8 @@ function ctrlHandle(data){
         faceEl.className="face"+(tt.shape?" sh-"+tt.shape:"");
         faceEl.style.background=""; faceEl.style.setProperty("--c",tt.color);
         faceEl.textContent=tt.icon||tt.name.charAt(0);
-        $("nowName"+cap).textContent=sideName(sd)+"出戰・"+tt.name+"（"+tt.attr+"）"
+        $("nowName"+cap).textContent=sideName(sd)+"出戰・"+tt.name+"（"+tt.attr+"・"
+          +FORCES[forceOf(tt)].icon+FORCES[forceOf(tt)].name+"力）"
           +(C.side===sd?"・你":"");
       }
     });
@@ -6976,8 +7389,10 @@ function buildTopGrid(){
       +(locked?'<span class="lock-badge">🔒 ★'+price+"</span>":"")
       +'<span class="face'+(t.shape?" sh-"+t.shape:"")+'" style="--c:'+t.color+'">'+esc(t.icon||t.name.charAt(0))+"</span>"
       +'<div class="nm">'+esc(t.name)+"</div>"
-      +'<span class="attr" style="background:'+ATTRS[t.attr].color+'">'+t.attr+"屬性</span>"
+      +'<span class="attr" style="background:'+ATTRS[t.attr].color+'">'+t.attr+"屬性</span> "
+      +forceBadge(t)
       +'<div class="trait">'+esc(t.traitName)+"</div>"
+      +'<div class="force-line">'+FORCES[forceOf(t)].buff+"</div>"
       +'<div class="stat-bars">'
       +statBar("攻",t.atk,"#e83a4e")+statBar("防",t.def,"#1e7fe0")
       +statBar("速",t.spd,"#12a5a0")+statBar("久",t.spin,"#f5a623")
@@ -8258,6 +8673,10 @@ $("btnOrb").addEventListener("click",function(){
   var myId=C.state&&C.side?C.state.current[C.side]:null;
   sfx("orb",{attr:myId?topById(myId).attr:null}); vibrateFor("orb",{});
   sendToHost({t:"orb"});
+});
+$("btnFeed").addEventListener("click",function(){
+  sfx("pick"); vibratePattern(30);
+  sendToHost({t:"feed"});
 });
 $("btnRematch").addEventListener("click",function(){
   C.selected=[]; C.readySent=false; buildTopGrid();
