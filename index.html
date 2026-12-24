@@ -1470,6 +1470,15 @@ body.local-mode.mascots-off .mascot{display:none}
         </ul>
       </section>
       <section class="help-sec">
+        <h3>🔌 連不上怎麼辦</h3>
+        <ul>
+          <li>手機和平板<b>不必同一個 WiFi</b>，掃碼或邀請連結都能連。</li>
+          <li>顯示「連不上連線伺服器」：多半是這個 WiFi（公司／學校／公共網路）擋住連線伺服器。<b>把手機 WiFi 關掉改用行動數據</b>再掃一次，通常就好了；平板也一樣可以換網路。</li>
+          <li>顯示「和平板連不上（直連失敗）」：伺服器有連上、但兩台裝置之間通不了（常見於 WiFi 開了裝置隔離）。一樣先關 WiFi 用行動數據，或換一個 WiFi。</li>
+          <li>還是不行：換 Chrome／Safari 開、重新整理頁面、確認平板房間還開著再掃碼。</li>
+        </ul>
+      </section>
+      <section class="help-sec">
         <h3>🎯 選三顆陀螺</h3>
         <ul>
           <li>選 3 顆，順序就是第 1、2、3 場上場順序，可跨類別。</li>
@@ -2885,14 +2894,15 @@ document.addEventListener("click",function(ev){
 var PEER_PREFIX = "beytop-arena-";
 /* 跨網路連線：多組 STUN 找直連路徑；直連被對稱 NAT／行動網路擋住時，
    自動改走 OpenRelay 免費 TURN 中繼（只在需要時中繼，免費額度有限）。 */
-var PEER_OPTS = { config: { iceServers: [
+var PEER_OPTS = { host:"0.peerjs.com", port:443, path:"/", secure:true, config: { iceServers: [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
   { urls: "stun:stun.cloudflare.com:3478" },
   { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
   { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-  { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
-] } };
+  { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+  { urls: ["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" }
+], sdpSemantics: "unified-plan" } };
 var ORB_CD_MS = 7000;
 var S = {
   mode:"menu",            // menu | host | controller | local
@@ -3507,12 +3517,24 @@ function startHost(localMode){
   }
   connectHostPeer();
 }
-var hostOpenTimer=null;
+var hostOpenTimer=null, hostRetryCount=0, hostRetryTimer=null;
 function hostBrokerFail(){
   if(S.mode!=="host") return;
-  setBanner("連不上連線伺服器","手機和平板同步需要連到 PeerJS 公共伺服器，請檢查網路（公司或學校網路可能擋住），再按重新連線");
+  /* 自動退避重試 3 次（銷毀舊 Peer 重建、保留房間碼），都失敗才顯示錯誤 */
+  if(hostRetryCount<3){
+    hostRetryCount++;
+    setBanner("連線伺服器連不上，自動重試中…","第 "+hostRetryCount+" / 3 次重試（房間碼 "+S.room+" 不變）");
+    clearTimeout(hostRetryTimer);
+    hostRetryTimer=setTimeout(function(){
+      if(S.mode!=="host") return;
+      if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
+      connectHostPeer(true);
+    }, 2000*hostRetryCount);
+    return;
+  }
+  setBanner("連不上連線伺服器","這個網路可能擋住連線伺服器（公司／學校／公共 WiFi 常見）。把平板換一個網路或用手機熱點，再按重新連線；手機那邊關 WiFi 用行動數據也可以");
   $("btnHostRetry").classList.remove("hidden");
-  toast("連不上連線伺服器（broker）");
+  toast("連不上連線伺服器");
 }
 function connectHostPeer(keepCode){
   if(!keepCode || !S.room) S.room = makeRoomCode();
@@ -3528,7 +3550,7 @@ function connectHostPeer(keepCode){
     if(S.mode==="host" && S.peer===peer && !peer.open) hostBrokerFail();
   }, 12000);
   peer.on("open", function(){
-    clearTimeout(hostOpenTimer);
+    clearTimeout(hostOpenTimer); hostRetryCount=0;
     $("btnHostRetry").classList.add("hidden");
     if(S.phase==="lobby" && !S.players.blue.joined && !S.players.red.joined){
       setBanner("等待玩家加入","兩支手機掃 QR Code，或輸入房間代碼 "+S.room);
@@ -3540,6 +3562,8 @@ function connectHostPeer(keepCode){
   peer.on("error", function(err){
     if(err && err.type==="unavailable-id"){ try{peer.destroy();}catch(e){} connectHostPeer(false); return; }
     if(err && (err.type==="network"||err.type==="server-error"||err.type==="socket-error"||err.type==="socket-closed")){
+      if(peer.open) return; /* 已註冊成功後的瞬斷由 disconnected 自動 reconnect，不要蓋掉畫面誤報 */
+      clearTimeout(hostOpenTimer);
       hostBrokerFail();
     }
   });
@@ -6956,11 +6980,12 @@ function joinRoom(code, attempt, autoReconnect){
   if(C.peer){ try{C.peer.destroy();}catch(e){} }
   var peer=new Peer(undefined, PEER_OPTS);
   C.peer=peer; C.connected=false;
+  var peerOpened=false; /* 分階段診斷：沒 open=連不上伺服器(broker)；open 後 conn 沒開=和平板直連(ICE)失敗 */
   /* 掃碼太快、平板房間還沒向連線伺服器註冊好時，先自動重試，不要直接失敗 */
-  function scheduleRetry(maxAttempt, delay){
+  function scheduleRetry(maxAttempt, delay, why){
     if(attempt>=maxAttempt) return false;
     clearTimeout(joinTimer);
-    ctrlSetHead(null,"正在找房間…","平板要先按「我是平板（主畫面）」開好房間，手機會自動重試（第 "+(attempt+2)+" 次）");
+    ctrlSetHead(null,"正在找房間…",(why||"平板要先按「我是平板（主畫面）」開好房間")+"，手機會自動重試（第 "+(attempt+2)+" 次）");
     joinRetryTimer=setTimeout(function(){
       if(S.mode==="controller" && C.room===code && !C.connected) joinRoom(code, attempt+1, autoReconnect);
     }, delay);
@@ -6969,15 +6994,26 @@ function joinRoom(code, attempt, autoReconnect){
   clearTimeout(joinTimer);
   joinTimer=setTimeout(function(){
     if(S.mode!=="controller" || C.connected || C.peer!==peer) return;
-    if(scheduleRetry(2, 1500)) return;
+    if(peerOpened){
+      /* 伺服器連得上、但和平板之間的直連(ICE)沒通：常見 WiFi 裝置隔離或中繼不通，不要誤報成伺服器問題 */
+      if(scheduleRetry(3, 2000, "已連上伺服器，但和平板直連還沒通")) return;
+      C.connected=false;
+      if(autoReconnect && scheduleCtrlReconnect()) return;
+      ctrlReconnect.active=false;
+      ctrlSetHead(null,"和平板連不上（直連失敗）","連線伺服器是通的，是手機和平板之間通不了（WiFi 可能開了裝置隔離）。把手機 WiFi 關掉改用行動數據再掃一次，通常就好了");
+      $("btnReconnect").classList.remove("hidden");
+      return;
+    }
+    if(scheduleRetry(4, 2000*attempt+2000, "連線伺服器還沒回應")) return;
     C.connected=false;
     if(autoReconnect && scheduleCtrlReconnect()) return;
     ctrlReconnect.active=false;
-    ctrlSetHead(null,"連不上連線伺服器","請檢查手機網路（公司或學校網路可能擋住），再按重新連線");
+    ctrlSetHead(null,"連不上連線伺服器","這個 WiFi 可能擋住連線伺服器（公司／學校／公共網路常見）。把手機 WiFi 關掉改用行動數據，再按重新連線；或換 Chrome／Safari 開");
     $("btnReconnect").classList.remove("hidden");
   }, 12000);
   peer.on("open", function(){
     if(C.peer!==peer) return;
+    peerOpened=true;
     var conn=peer.connect(PEER_PREFIX+code.toLowerCase(),{reliable:true});
     C.conn=conn;
     conn.on("open", function(){
@@ -6990,7 +7026,17 @@ function joinRoom(code, attempt, autoReconnect){
     });
     conn.on("data", ctrlHandle);
     conn.on("close", function(){ if(C.conn===conn && C.connected) ctrlDisconnected(); });
-    conn.on("error", function(){ if(C.conn===conn && C.connected) ctrlDisconnected(); });
+    conn.on("error", function(){
+      if(C.conn!==conn) return;
+      if(C.connected){ ctrlDisconnected(); return; }
+      /* 直連協商失敗(ICE)：立刻重試，不要等逾時更不要誤報伺服器 */
+      if(scheduleRetry(3, 1500, "和平板直連失敗")) return;
+      clearTimeout(joinTimer);
+      if(autoReconnect && scheduleCtrlReconnect()) return;
+      ctrlReconnect.active=false;
+      ctrlSetHead(null,"和平板連不上（直連失敗）","連線伺服器是通的，是手機和平板之間通不了。把手機 WiFi 關掉改用行動數據再掃一次，通常就好了");
+      $("btnReconnect").classList.remove("hidden");
+    });
   });
   peer.on("error", function(err){
     if(C.peer!==peer || C.connected) return;
@@ -7002,11 +7048,12 @@ function joinRoom(code, attempt, autoReconnect){
       ctrlSetHead(null,"找不到這個房間","代碼可能打錯，或平板還沒開房間。確認平板已開房間後按重新連線");
       $("btnReconnect").classList.remove("hidden");
     } else if(err && (err.type==="network"||err.type==="server-error"||err.type==="socket-error"||err.type==="socket-closed")){
-      if(scheduleRetry(2, 2500)) return;
+      if(peerOpened) return; /* 已連上伺服器後的瞬斷交給 disconnected 自動 reconnect */
+      if(scheduleRetry(4, 2000*attempt+2000, "連線伺服器還沒回應")) return;
       clearTimeout(joinTimer);
       if(autoReconnect && scheduleCtrlReconnect()) return;
       ctrlReconnect.active=false;
-      ctrlSetHead(null,"連不上連線伺服器","請檢查手機網路，再按重新連線");
+      ctrlSetHead(null,"連不上連線伺服器","這個 WiFi 可能擋住連線伺服器（公司／學校／公共網路常見）。把手機 WiFi 關掉改用行動數據，再按重新連線；或換 Chrome／Safari 開");
       $("btnReconnect").classList.remove("hidden");
     }
   });
@@ -8737,6 +8784,7 @@ $("btnReconnect").addEventListener("click",function(){
 $("btnInviteLink").addEventListener("click",shareInviteLink);
 $("btnHostRetry").addEventListener("click",function(){
   if(!window.Peer){ location.reload(); return; }
+  hostRetryCount=0; clearTimeout(hostRetryTimer);
   if(S.peer){ try{S.peer.destroy();}catch(e){} S.peer=null; }
   connectHostPeer(true);
 });
