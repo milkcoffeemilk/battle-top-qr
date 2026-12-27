@@ -195,15 +195,13 @@ body.host-mode .wrap{max-width:none;padding:6px 6px 16px}
 body.host-mode .floatable{position:fixed;z-index:46;left:50%;transform:translateX(-50%);
   max-width:96vw;touch-action:none;user-select:none;-webkit-user-select:none}
 /* 單機模式版面在下方 body.local-mode 區塊：資訊列排在場地上方，不浮蓋場地 */
-body.host-mode .sound-bar.floatable{top:8px}
-body.host-mode .statusbar.floatable{top:60px}
-body.host-mode .banner.floatable{top:112px}
+body.host-mode .statusbar.floatable{top:8px}
+body.host-mode .banner.floatable{top:60px}
 body.host-mode .floatable.placed{transform:none}
-body.host-mode .sound-bar.floatable,body.host-mode .statusbar.floatable{
+body.host-mode .statusbar.floatable{
   background:color-mix(in srgb,var(--panel) 90%,transparent);border:1.5px solid var(--line);
   border-radius:18px;padding:6px 12px;box-shadow:var(--shadow);backdrop-filter:blur(6px);
   justify-content:center;margin:0}
-body.host-mode .sound-vol input{width:78px}
 body.host-mode .drag-handle{display:inline-grid;place-items:center;flex:none;width:34px;height:38px;
   border-radius:11px;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--ink);
   font-weight:900;font-size:17px;cursor:grab;touch-action:none}
@@ -256,12 +254,8 @@ body.local-mode #hostView,body.local-mode .host-main{display:contents}
 body.local-mode .floatable{position:static;left:auto;top:auto;transform:none;
   max-width:100%;touch-action:auto;justify-self:center}
 body.local-mode .drag-handle,body.local-mode .banner .drag-handle{display:none}
-body.local-mode .sound-bar,body.local-mode .statusbar,body.local-mode .banner,
+body.local-mode .statusbar,body.local-mode .banner,
 body.local-mode .arena-wrap,body.local-mode #ctrlView,body.local-mode .side-panel{min-width:0}
-body.local-mode .sound-bar.floatable{order:1;grid-column:1/-1;margin:0;gap:6px;
-  padding:6px 10px;font-size:13.5px;width:fit-content}
-body.local-mode .sound-vol input{width:58px}
-body.local-mode .sound-toggle{min-height:38px;padding:5px 10px;font-size:13.5px}
 body.local-mode .statusbar.floatable{order:2;grid-column:1/-1;margin:0;gap:6px;
   padding:6px 10px;width:fit-content}
 body.local-mode .chip{padding:5px 10px;font-size:13.5px;min-height:34px}
@@ -294,7 +288,6 @@ body.local-mode .now-top .bar.hp{height:15px}
 }
 @media(max-width:640px){
   body.local-mode .wrap{padding:6px 6px 22px;gap:6px}
-  body.local-mode .sound-vol input{width:46px}
   body.local-mode .chip,body.local-mode .mini-btn{font-size:12.5px;padding:4px 8px}
   body.local-mode .side-panel h3{font-size:15.5px}
   body.local-mode .pick-slot .nm{font-size:14px}
@@ -517,16 +510,6 @@ body.local-mode #glyphZone.tracing #glyphCanvas{
   box-shadow:var(--shadow);transition:transform .3s;max-width:92vw;text-align:center;font-size:15px;
 }
 .toast.show{transform:translateX(-50%) translateY(0)}
-.sound-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-weight:900;font-size:14.5px;color:var(--muted)}
-.sound-bar .sound-label{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
-.sound-bar svg{width:20px;height:20px;color:var(--gold)}
-.sound-toggle{background:var(--panel);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:900;font-size:14.5px;min-height:38px}
-.sound-toggle[aria-pressed="false"]{opacity:.6}
-.voice-status{font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap}
-.voice-status.ok{color:var(--ok)} .voice-status.warn{color:var(--warn)}
-.sound-vol{display:inline-flex;align-items:center;gap:7px}
-.sound-vol input{width:112px;accent-color:var(--gold);min-height:38px}
-@media(max-width:640px){.sound-bar{justify-content:center}.sound-vol input{width:96px}}
 .footer-note{text-align:center;color:var(--muted);font-size:13.5px;margin-top:20px;line-height:1.6}
 
 /* ---------- 決勝演出 / 場地事件 ---------- */
@@ -537,10 +520,10 @@ body.local-mode #glyphZone.tracing #glyphCanvas{
 .banner.ko .small{font-size:clamp(15px,3vw,20px);color:var(--ink)}
 .banner.warn .big{color:var(--warn)}
 /* 決勝特寫：鏡頭推近對撞點慢動作時，周邊 UI（陀螺盒／血條／比分／
-   聲音列／QR／兩側角色）淡化退場，只留場地與 K.O. 橫幅聚焦碰撞；
+   QR／兩側角色）淡化退場，只留場地與 K.O. 橫幅聚焦碰撞；
    結算時淡回來，角色勝負反應也在那時才演。 */
-.side-panel,.sound-bar,.statusbar,#ctrlView{transition:opacity .45s ease}
-body.ko-cinematic .side-panel,body.ko-cinematic .sound-bar.floatable,
+.side-panel,.statusbar,#ctrlView{transition:opacity .45s ease}
+body.ko-cinematic .side-panel,
 body.ko-cinematic .statusbar.floatable,body.ko-cinematic .lobby-bar,
 body.ko-cinematic .mascot{opacity:.13}
 body.ko-cinematic .side-panel,body.ko-cinematic .lobby-bar{pointer-events:none}
@@ -548,7 +531,7 @@ body.ko-cinematic.local-mode #ctrlView{opacity:.22;pointer-events:none}
 /* 單機角色的顯示規則權重較高，特寫淡化要再壓過它 */
 body.ko-cinematic.local-mode.mascot-battle .mascot{opacity:.13}
 @media(prefers-reduced-motion:reduce){
-  .side-panel,.sound-bar,.statusbar,#ctrlView{transition:none}
+  .side-panel,.statusbar,#ctrlView{transition:none}
 }
 .event-notice{
   margin-top:12px;border:2px solid var(--gold);border-radius:14px;padding:10px 14px;
@@ -934,21 +917,7 @@ body.local-mode.mascots-off .mascot{display:none}
   .mascot-lean,.mascot-bubble{transition:none}
 }
 
-/* ---------- 說明：黃色小問號＋條列面板 ---------- */
-.help-fab{
-  position:fixed;z-index:110;
-  right:max(14px,env(safe-area-inset-right,0px));
-  bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  width:54px;height:54px;min-height:54px;border-radius:50%;
-  border:3px solid #c47f0e;background:radial-gradient(circle at 34% 28%,#ffe98a,#ffd92e 55%,#f5a623);
-  color:#5a3a00;font-size:30px;font-weight:900;line-height:1;
-  box-shadow:0 4px 0 #c47f0e,0 12px 24px rgba(10,40,70,.35);
-  display:grid;place-items:center;
-}
-.help-fab:active{transform:translateY(3px);box-shadow:0 1px 0 #c47f0e,0 6px 14px rgba(10,40,70,.3)}
-.help-fab.nudge{animation:helpNudge .9s ease-in-out 4}
-@keyframes helpNudge{0%,100%{transform:translateY(0)}35%{transform:translateY(-9px) rotate(-6deg)}70%{transform:translateY(0) rotate(5deg)}}
-@media(prefers-reduced-motion:reduce){.help-fab.nudge{animation:none}}
+/* ---------- 說明面板（入口收進 shared/milk-ui.js 設定選單） ---------- */
 .help-overlay{
   position:fixed;inset:0;z-index:120;background:rgba(8,28,48,.55);
   display:flex;align-items:center;justify-content:center;padding:14px;
@@ -1012,30 +981,30 @@ body.local-mode.mascots-off .mascot{display:none}
   content:"✕";position:absolute;inset:0;display:grid;place-items:center;
   color:#e83a4e;font-size:21px;font-weight:900;text-shadow:0 0 3px #fff,0 0 6px #fff;
 }
+
+/* 強制橫式（milk-ui stage 旋轉 90 度，舞台有效尺寸 100dvh×100dvw）：
+   競技場以舞台高度（100dvw）為準不裁切，選單雙欄、說明面板限高可捲。 */
+.mui-main{min-height:40px}.mui-item{min-height:36px} /* 全域 button min-height:44px 不可撐大設定鈕 */
+body.force-land .wrap{max-width:none;padding:8px 10px 16px}
+body.force-land .role-grid{grid-template-columns:1fr 1fr}
+body.force-land .menu-hero{padding:4px 56px 2px}
+body.force-land .menu-hero h1{font-size:34px}
+body.force-land .arena-wrap{max-width:min(100%,calc(100dvw - 12px))}
+body.force-land.local-mode .arena-wrap{max-width:min(100%,62dvw,760px)}
+body.force-land .help-panel{max-height:calc(100dvw - 28px)}
+body.force-land .banner{width:min(620px,94dvh)}
+body.force-land .floatable{max-width:96dvh}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="sound-bar floatable" data-float="sound" aria-label="音效設定">
-    <span class="drag-handle" data-drag-handle title="拖移這個元件的位置" aria-label="拖移音效設定位置">⠿</span>
-    <span class="sound-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音效</span>
-    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true">開</button>
-    <label class="sound-vol">音量 <input id="soundVolume" type="range" min="0" max="100" value="45" aria-label="音效音量"></label>
-    <span class="sound-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>音樂</span>
-    <button class="sound-toggle" id="musicToggle" type="button" aria-pressed="true">開</button>
-    <label class="sound-vol">音量 <input id="musicVolume" type="range" min="0" max="100" value="35" aria-label="背景音樂音量"></label>
-    <span class="sound-label">語音喊招</span>
-    <button class="sound-toggle" id="voiceToggle" type="button" aria-pressed="true">開</button>
-    <button class="sound-toggle" id="btnVoiceTest" type="button">試聽喊招</button>
-    <span class="voice-status" id="voiceStatus" role="status">語音喊招準備中</span>
-  </div>
-
-  <!-- ======== 選角色 ======== -->
+  <!-- ======== 第一層：只選模式（建立房間掃碼／手機加入／單機打電腦）；
+       決定後才進第二層選陀螺／難度／開房（流程分層 2026-12-27） ======== -->
   <section id="menuView">
     <div class="menu-hero">
       <div class="kicker">免帳號・免安裝・掃碼就玩</div>
       <h1><span class="b">戰鬥陀螺</span><span class="r">掃碼對戰</span></h1>
-      <p>平板顯示競技場，兩支手機掃碼當發射器。玩法點右下角黃色「?」。</p>
+      <p>先選玩法：平板顯示競技場，兩支手機掃碼當發射器。玩法點右上角 ⚙️ 設定裡的「說明」。</p>
     </div>
     <div class="role-grid">
       <button class="role-card host" id="btnHost" type="button">
@@ -1052,16 +1021,11 @@ body.local-mode.mascots-off .mascot{display:none}
       </button>
     </div>
     <div class="import-notice hidden" id="importNotice" role="status"></div>
-    <div id="guestJoinMount"></div>
+    <!-- 加入房間屬第一層模式入口：選「我是手機」才展開輸入代碼卡 -->
+    <div id="guestJoinMount" class="hidden"></div>
     <div class="solo-row">
-      <p>只有一台裝置？先跟電腦打一場試試手感。</p>
+      <p>只有一台裝置？先跟電腦打一場試試手感（難度進去選陀螺時再挑）。</p>
       <button class="btn gold" id="btnSolo" type="button">單機試玩（打電腦）</button>
-      <div class="diff-row" aria-label="電腦對手難度">
-        <span>電腦難度</span>
-        <button class="diff-btn" type="button" data-level="easy" aria-pressed="false">簡單</button>
-        <button class="diff-btn" type="button" data-level="normal" aria-pressed="true">普通</button>
-        <button class="diff-btn" type="button" data-level="hard" aria-pressed="false">困難</button>
-      </div>
       <p class="menu-custom-note" id="menuCustomNote"></p>
     </div>
   </section>
@@ -1077,7 +1041,7 @@ body.local-mode.mascots-off .mascot{display:none}
       <span class="spacer"></span>
       <button class="mini-btn hidden" id="btnHostQuick" type="button">再來一場（同陣容）</button>
       <button class="mini-btn" id="btnMascots" type="button" aria-pressed="true" title="顯示或隱藏平板兩側的孫悟空與唐三藏">角色：開</button>
-      <button class="mini-btn" id="btnFloatReset" type="button" title="把聲音、比分、提示移回上方預設位置">重置位置</button>
+      <button class="mini-btn" id="btnFloatReset" type="button" title="把比分、提示移回上方預設位置">重置位置</button>
       <button class="mini-btn" id="btnHostReset" type="button">重新開始</button>
       <button class="mini-btn" id="btnHostExit" type="button">離開房間</button>
     </div>
@@ -1418,7 +1382,6 @@ body.local-mode.mascots-off .mascot{display:none}
 
 </div>
 
-<button class="help-fab nudge" id="btnHelp" type="button" aria-label="看遊戲說明" aria-haspopup="dialog" title="遊戲說明">?</button>
 <div class="help-overlay hidden" id="helpOverlay">
   <div class="help-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="help-head">
@@ -1526,6 +1489,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 </script>
 <script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-net.js?v=1.0.0"></script>
 <script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-lobby.js?v=1.1.0"></script>
+<script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-ui.js?v=1.1.0"></script>
 <script>
 "use strict";
 /* 喊招預錄音檔（部署時注入 data URI）：key=thunder/fire/heart/metal/ice/wind/water/grass/wood/flower/dark/earth/lava/timestop/burst */
@@ -1934,20 +1898,16 @@ function attrBadge(attr,extraCls){
       +'<span>不怕燒，</span>'+attrBadge("火","no")+attrBadge("熔岩","no")
       +'<span>的燃燒對金屬性無效（金屬性燒不掉！）</span>';
   }
-  var fab=$("btnHelp"), overlay=$("helpOverlay"), closeBtn=$("btnHelpClose");
-  if(!fab||!overlay) return;
-  /* 第一次進來輕微跳動提示，幾秒後停；說明不會自動彈出 */
-  var nudgeTimer=setTimeout(function(){ fab.classList.remove("nudge"); },4200);
+  var overlay=$("helpOverlay"), closeBtn=$("btnHelpClose");
+  if(!overlay) return;
   function openHelp(){
-    clearTimeout(nudgeTimer); fab.classList.remove("nudge");
     overlay.classList.remove("hidden");
     if(closeBtn) closeBtn.focus();
   }
   function closeHelp(){
     overlay.classList.add("hidden");
-    fab.focus();
   }
-  fab.addEventListener("click",openHelp);
+  window.openBattleTopHelp=openHelp; /* 設定選單「❓ 說明」入口 */
   if(closeBtn) closeBtn.addEventListener("click",closeHelp);
   overlay.addEventListener("click",function(e){ if(e.target===overlay) closeHelp(); });
   document.addEventListener("keydown",function(e){
@@ -2784,78 +2744,59 @@ function isBattleUi(){
     (typeof C!=="undefined"&&C.phase==="battle");
 }
 function applyMusicUi(){
-  var btn=$("musicToggle");
-  btn.textContent=Sound.musicEnabled?"開":"關";
-  btn.setAttribute("aria-pressed",Sound.musicEnabled?"true":"false");
-  $("musicVolume").value=Math.round(Sound.musicVolume*100);
   updateMusicGain();
+  if(typeof settingsSyncLabels==="function") settingsSyncLabels();
 }
 function applySoundUi(){
-  var btn=$("soundToggle");
-  btn.textContent=Sound.enabled?"開":"關";
-  btn.setAttribute("aria-pressed",Sound.enabled?"true":"false");
+  if(typeof settingsSyncLabels==="function") settingsSyncLabels();
   if(Sound.master&&Sound.ctx)
     Sound.master.gain.setTargetAtTime(Sound.enabled?Sound.volume*0.7:0,Sound.ctx.currentTime,0.03);
   if(Sound.shoutAudio) Sound.shoutAudio.volume=shoutVolume();
   updateVoiceStatus();
 }
 function applyVoiceUi(){
-  var btn=$("voiceToggle"); if(!btn) return;
-  btn.textContent=Sound.voiceEnabled?"開":"關";
-  btn.setAttribute("aria-pressed",Sound.voiceEnabled?"true":"false");
+  if(typeof settingsSyncLabels==="function") settingsSyncLabels();
   updateVoiceStatus();
 }
-$("voiceToggle").addEventListener("click",function(){
+applyVoiceUi();
+voiceInit();
+/* 音效／音樂／語音開關與音量收進 shared/milk-ui.js 設定選單（見檔尾
+   settings 初始化）；這裡只留切換邏輯，選單標籤由 settingsSyncLabels 同步。
+   音量改點選循環（0/25/50/75/100%），音樂音量沿用已存設定、不再有滑桿。 */
+function toggleVoice(){
   audioUnlock();
   Sound.voiceEnabled=!Sound.voiceEnabled;
   Profile.voiceEnabled=Sound.voiceEnabled; saveProfile();
   applyVoiceUi();
   if(Sound.voiceEnabled) shoutUlt("飛雷神之術！","thunder");
   else stopShout();
-});
-applyVoiceUi();
-voiceInit();
-$("btnVoiceTest").addEventListener("click",function(){
-  audioUnlock();
-  if(!Sound.voiceEnabled){
-    Sound.voiceEnabled=true;
-    Profile.voiceEnabled=true; saveProfile();
-    applyVoiceUi();
-  }
-  if(!Sound.enabled){ Sound.enabled=true; applySoundUi(); }
-  shoutUlt("飛雷神之術！","thunder");
-});
-$("soundToggle").addEventListener("click",function(){
+}
+function toggleSound(){
   audioUnlock(); Sound.enabled=!Sound.enabled; applySoundUi();
   if(Sound.enabled) setTimeout(function(){sfx("click");},30);
   else { stopShout(); if(navigator.vibrate) try{navigator.vibrate(0);}catch(e){} }
-});
-$("soundVolume").addEventListener("input",function(ev){
-  audioUnlock(); Sound.volume=clamp((+ev.target.value||0)/100,0,1);
+}
+function cycleSoundVolume(){
+  audioUnlock();
+  var steps=[0,0.25,0.5,0.75,1], cur=Sound.volume, next=steps[0];
+  for(var i=0;i<steps.length;i++){ if(cur<steps[i]-0.001){ next=steps[i]; break; } }
+  Sound.volume=next;
   if(Sound.volume>0&&!Sound.enabled){ Sound.enabled=true; }
   applySoundUi(); sfx("click");
-});
-$("musicToggle").addEventListener("click",function(){
+  toast("音效音量 "+Math.round(Sound.volume*100)+"%");
+}
+function toggleMusic(){
   audioUnlock();
   Sound.musicEnabled=!Sound.musicEnabled;
   Profile.musicEnabled=Sound.musicEnabled; saveProfile();
   applyMusicUi();
   if(Sound.musicEnabled&&isBattleUi()) startBgm();
   if(!Sound.musicEnabled) stopBgm();
-});
-$("musicVolume").addEventListener("input",function(ev){
-  audioUnlock();
-  Sound.musicVolume=clamp((+ev.target.value||0)/100,0,1);
-  if(Sound.musicVolume>0&&!Sound.musicEnabled) Sound.musicEnabled=true;
-  Profile.musicEnabled=Sound.musicEnabled;
-  Profile.musicVolume=Sound.musicVolume; saveProfile();
-  applyMusicUi();
-  if(Sound.musicEnabled&&isBattleUi()) startBgm();
-});
+}
 document.addEventListener("click",function(ev){
   var b=ev.target.closest?ev.target.closest("button"):null;
   if(!b||b.disabled) return;
-  if(b.id==="soundToggle"||b.id==="voiceToggle"||b.id==="btnVoiceTest"||b.id==="btnOrb"||b.id==="btnReady"||b.id==="btnWeakLaunch"||b.classList.contains("top-card")) return;
+  if(b.id==="btnOrb"||b.id==="btnReady"||b.id==="btnWeakLaunch"||b.classList.contains("top-card")) return;
   audioUnlock(); sfx("click");
 });
 
@@ -2928,6 +2869,7 @@ function show(view){
   $("ctrlView").classList.toggle("hidden", !(view==="controller"||view==="local"));
   if(view!=="menu") window.scrollTo(0,0);
   if(view==="menu"||view==="controller") mascotReset();
+  if(typeof settingsSync==="function") settingsSync(view);
   /* 單機資訊列排在場地上方，不浮蓋場地，也不繼承拖移位置 */
   if(view==="host") requestAnimationFrame(applyFloatPositions);
   else clearFloatInline();
@@ -3150,21 +3092,20 @@ function applyFloatPositions(){
   if(!document.body.classList.contains("host-mode")) return;
   var els=floatEls(); if(!els.length) return;
   var byId={}; els.forEach(function(el){ byId[el.getAttribute("data-float")]=el; });
-  /* 預設寬度：聲音列避開左右陀螺盒，比分／橫幅再避開盒旁的出戰卡 */
+  /* 預設寬度：比分／橫幅避開左右陀螺盒與盒旁的出戰卡 */
   var cornerW=($("panelBlue")&&$("panelBlue").offsetWidth)||174;
   var nowEl=document.querySelector(".now-top");
   var nowW=(nowEl&&nowEl.offsetWidth)||140;
-  var wide=Math.max(320,window.innerWidth-2*cornerW-24);
-  var center=Math.max(320,window.innerWidth-2*(cornerW+nowW+24));
-  if(byId.sound&&!Layout.floats[floatKey("sound")]) byId.sound.style.maxWidth=Math.min(wide,window.innerWidth*0.96)+"px";
+  var vw=document.body.classList.contains("force-land")?window.innerHeight:window.innerWidth;
+  var center=Math.max(320,vw-2*(cornerW+nowW+24));
   ["status","banner"].forEach(function(id){
-    if(byId[id]&&!Layout.floats[floatKey(id)]) byId[id].style.maxWidth=Math.min(center,window.innerWidth*0.96)+"px";
+    if(byId[id]&&!Layout.floats[floatKey(id)]) byId[id].style.maxWidth=Math.min(center,vw*0.96)+"px";
   });
-  /* 預設由上往下置中疊：聲音 → 比分 → 提示橫幅 */
+  /* 預設由上往下置中疊：比分 → 提示橫幅（聲音列已收進設定選單） */
   var y=8, defaults={};
-  ["sound","status","banner"].forEach(function(id){
+  ["status","banner"].forEach(function(id){
     var el=byId[id]; if(!el) return;
-    defaults[id]={x:(window.innerWidth-el.offsetWidth)/2,y:y};
+    defaults[id]={x:(vw-el.offsetWidth)/2,y:y};
     y+=el.offsetHeight+6;
   });
   els.forEach(function(el){
@@ -3177,11 +3118,11 @@ function resetFloatPositions(){
   if(document.body.classList.contains("local-mode")){
     toast("單機模式資訊列固定在場地上方，不會遮住場地"); return;
   }
-  ["sound","status","banner"].forEach(function(id){ delete Layout.floats[floatKey(id)]; });
+  ["status","banner"].forEach(function(id){ delete Layout.floats[floatKey(id)]; });
   saveLayout();
   floatEls().forEach(function(el){ el.style.maxWidth=""; });
   applyFloatPositions();
-  toast("聲音、比分、提示已移回上方預設位置");
+  toast("比分、提示已移回上方預設位置");
 }
 function setupFloatDrag(){
   floatEls().forEach(function(el){
@@ -3451,6 +3392,8 @@ function updateLobbyPlayers(){
 
 function startHost(localMode){
   S.mode = localMode ? "local" : "host";
+  $("btnHostExit").textContent=localMode?"← 返回選模式":"離開房間";
+  $("btnCtrlExit").textContent=localMode?"← 返回選模式":"離開房間";
   show(S.mode);
   resetMatch(true);
   if(localMode){
@@ -6948,6 +6891,7 @@ function joinRoom(code, attempt, autoReconnect){
     clearTimeout(ctrlReconnect.timer); ctrlReconnect.timer=null;
   }
   S.mode="controller"; C.local=false; C.room=code;
+  $("btnCtrlExit").textContent="離開房間";
   show("controller");
   ctrlSetHead(null,"連線中…","正在加入房間 "+code);
   var cg=ensureCtrlLobby();
@@ -8338,6 +8282,10 @@ function drawGlyph(){
   }
 }
 function glyphPointerPos(ev){
+  if(window.MilkUI&&MilkUI.localPoint){
+    var pt=MilkUI.localPoint($("glyphCanvas"),ev.clientX,ev.clientY);
+    return [pt.fx*100,pt.fy*100];
+  }
   var r=$("glyphCanvas").getBoundingClientRect();
   return [(ev.clientX-r.left)/r.width*100,(ev.clientY-r.top)/r.height*100];
 }
@@ -8606,6 +8554,10 @@ function launchTraceMove(x,y){
 (function(){
   var cv=$("launchCanvas");
   function pos(ev){
+    if(window.MilkUI&&MilkUI.localPoint){
+      var pt=MilkUI.localPoint(cv,ev.clientX,ev.clientY);
+      return [pt.fx*100,pt.fy*100];
+    }
     var r=cv.getBoundingClientRect();
     return [(ev.clientX-r.left)/r.width*100,(ev.clientY-r.top)/r.height*100];
   }
@@ -8670,7 +8622,9 @@ $("btnSolo").addEventListener("click",function(){ startHost(true); });
   });
 })();
 $("btnCtrlFocus").addEventListener("click",function(){
+  /* 第一層選了「手機加入」才展開輸入代碼卡（加入路徑照舊） */
   var mount=$("guestJoinMount");
+  mount.classList.remove("hidden");
   mount.scrollIntoView({behavior:"smooth",block:"center"});
   setTimeout(function(){ if(guestJoin&&guestJoin.input) guestJoin.input.focus(); },350);
 });
@@ -8722,7 +8676,7 @@ $("importCode").addEventListener("keydown",function(ev){
 $("btnCopyCode").addEventListener("click",copyTopCode);
 $("customName").addEventListener("input",updateCustomPreview);
 $("customAttr").addEventListener("change",updateCustomPreview);
-/* 電腦難度選擇（選單與單機選角畫面同步，存在這台裝置） */
+/* 電腦難度選擇（第二層單機選陀螺畫面，存在這台裝置） */
 function updateDifficultyUi(){
   Array.prototype.forEach.call(document.querySelectorAll(".diff-btn"),function(b){
     var on=b.getAttribute("data-level")===S.aiDifficulty;
@@ -8765,6 +8719,7 @@ function leaveToMenu(){
   S.players.red ={joined:false,picks:[],ready:false,launch:null,launchInfo:null,orbReadyAt:0,ai:false,local:false};
   S.conns={blue:null,red:null};
   showCtrlLobby(false);
+  $("guestJoinMount").classList.add("hidden"); /* 回第一層只見模式，重選 */
   show("menu");
 }
 $("btnHostExit").addEventListener("click",leaveToMenu);
@@ -8775,6 +8730,49 @@ $("btnHostReset").addEventListener("click",function(){
   hostRender(); broadcastState();
   if(S.players.red.ai) aiPick();
 });
+
+
+/* ===== 系統設定（shared/milk-ui.js 1.1.0，跨 repo 絕對 URL 載入）=====
+   回大廳／全螢幕／橫式／音效／說明＋extra 音樂／語音喊招／音效音量，
+   收進一顆 ⚙️；手機控制器畫面隱藏、回選單／平板／單機恢復。
+   模組載入失敗只少這顆鈕，遊戲照常不凍結。 */
+var settingsUi=null;
+var settingsExtra={
+  music:{id:"music",icon:"🎵",label:"背景音樂開",onClick:function(){ toggleMusic(); }},
+  voice:{id:"voice",icon:"🗣️",label:"語音喊招開",onClick:function(){ toggleVoice(); }},
+  volume:{id:"volume",icon:"🔉",label:"音效音量 45%",onClick:function(){ cycleSoundVolume(); }}
+};
+function settingsSyncLabels(){
+  if(typeof settingsExtra==="undefined"||!settingsExtra) return; /* 早期 apply*Ui 呼叫時 extra 尚未建立 */
+  settingsExtra.music.label=Sound.musicEnabled?"背景音樂開":"背景音樂關";
+  settingsExtra.voice.label=Sound.voiceEnabled?"語音喊招開":"語音喊招關";
+  settingsExtra.volume.label="音效音量 "+Math.round(Sound.volume*100)+"%";
+  if(settingsUi) settingsUi.refresh();
+}
+function settingsSync(view){
+  if(!settingsUi) return;
+  settingsUi.setVisible((view||S.mode)!=="controller");
+}
+try{
+  if(window.MilkUI){
+    settingsUi=MilkUI.settings({
+      posKey:"battletopSettingsPosV1",
+      defaultPos:{x:9999,y:10},
+      stage:true,orientation:true,fullscreen:true,
+      back:{label:"回小遊戲大廳",onClick:function(){
+        /* 大廳以 iframe 載入本頁但未帶 embedded/from 參數、也未處理
+           本遊戲的 postMessage 關閉訊息，一律導向大廳網址 */
+        location.href="https://milkcoffeemilk.github.io/super-monopoly-qr/games.html";
+      }},
+      sound:{isOn:function(){ return Sound.enabled; },
+             onToggle:function(){ toggleSound(); }},
+      help:function(){ if(window.openBattleTopHelp) window.openBattleTopHelp(); },
+      extra:[settingsExtra.music,settingsExtra.voice,settingsExtra.volume]
+    });
+    settingsSyncLabels();
+    settingsSync();
+  }
+}catch(e){ settingsUi=null; }
 
 /* 掃 QR Code 開啟：網址帶房間參數就自動加入 */
 (function init(){
