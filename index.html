@@ -1004,6 +1004,14 @@ body.force-land.local-mode .arena-wrap{max-width:min(100%,62dvw,760px)}
 body.force-land .help-panel{max-height:calc(100dvw - 28px)}
 body.force-land .banner{width:min(620px,94dvh)}
 body.force-land .floatable{max-width:96dvh}
+/* QR 滿員自動收合（2026-12-27）：人到齊藏 QR/房間碼/連結/說明，留座位/狀態/開始；
+   「📱 QR／重掃」小鈕可手動再展開。遊戲端控制容器，不改 shared/milk-lobby。 */
+.ml-card.qr-auto-collapsed .ml-qr,.ml-card.qr-auto-collapsed .ml-code,
+.ml-card.qr-auto-collapsed .ml-url,.ml-card.qr-auto-collapsed .ml-sub,
+.ml-card.qr-auto-collapsed .ml-btn.invite{display:none!important}
+.qr-reopen-btn{display:inline-block;margin:8px auto 2px;padding:7px 16px;min-height:36px;
+  border-radius:999px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);
+  color:#dbe7ff;font:inherit;font-weight:900;font-size:13.5px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -3371,6 +3379,38 @@ function lobbyFail(el,retryLabel){
   el.querySelector("button").addEventListener("click",function(){ location.reload(); });
 }
 function showHostRetry(show){ hostRetryShown=!!show; }
+/* QR 滿員自動收合（2026-12-27）：host 大廳人到齊（full=true）自動收合 QR 區
+   （QR/房間碼/連結/說明，CSS .qr-auto-collapsed），留座位/狀態/開始，並捲到
+   scrollEl（選角/開始區）；有人離開未滿自動再展開。收合時 extraEl 留
+   「📱 QR／重掃」小鈕手動展開（再按收回；未滿時自動清除手動狀態）。
+   只在遊戲端控制 milk-lobby 容器，不改 shared 模組。 */
+function qrAutoCollapse(lobby,full,scrollEl){
+  if(!lobby||!lobby.root) return;
+  if(!lobby._qrBtn){
+    var b=document.createElement("button"); b.type="button"; b.className="qr-reopen-btn";
+    b.textContent="📱 QR／重掃"; b.style.display="none";
+    b.onclick=function(){ lobby._qrManual=!lobby._qrManual;
+      qrAutoCollapse(lobby,!!lobby._qrFull,scrollEl); };
+    (lobby.extraEl||lobby.root).appendChild(b); lobby._qrBtn=b;
+  }
+  var wasFull=!!lobby._qrFull;
+  lobby._qrFull=!!full;
+  if(!full) lobby._qrManual=false;
+  var collapsed=!!full&&!lobby._qrManual;
+  lobby.root.classList.toggle("qr-auto-collapsed",collapsed);
+  lobby._qrBtn.style.display=full?"":"none";
+  lobby._qrBtn.textContent=lobby._qrManual?"收合 QR":"📱 QR／重掃";
+  lobby._qrBtn.setAttribute("aria-expanded",collapsed?"false":"true");
+  if(full&&!wasFull&&collapsed&&scrollEl&&scrollEl.scrollIntoView){
+    try{ scrollEl.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
+  }
+}
+function qrAutoCollapseReset(lobby){
+  if(!lobby) return;
+  lobby._qrFull=false; lobby._qrManual=false;
+  if(lobby.root) lobby.root.classList.remove("qr-auto-collapsed");
+  if(lobby._qrBtn) lobby._qrBtn.style.display="none";
+}
 function ensureHostLobby(){
   if(hostLobby) return hostLobby;
   if(!window.MilkLobby){ lobbyFail($("lobbyBar")); return null; }
@@ -3410,10 +3450,12 @@ function updateLobbyPlayers(){
 function expandHostQr(){
   var bar=$("lobbyBar");
   bar.classList.remove("shrunk");
+  qrAutoCollapseReset(hostLobby); /* 新房間：QR 先展開，等雙方加入再自動收合 */
   $("hostQrSlot").appendChild(bar);
   $("hostQrExpand").classList.remove("hidden");
 }
 function collapseHostQr(){
+  qrAutoCollapseReset(hostLobby); /* 移回左下縮小卡：恢復原 shrunk 小 QR（斷線重掃） */
   $("hostView").appendChild($("lobbyBar"));
   $("hostQrExpand").classList.add("hidden");
 }
@@ -6818,6 +6860,13 @@ function hostRender(){
   }
   var both=S.players.blue.joined&&S.players.red.joined;
   $("lobbyBar").classList.toggle("shrunk", both||S.phase!=="lobby");
+  /* QR 滿員自動收合：選陀螺階段兩支手機都加入就收合 QR、捲到競技場選角區；
+     有人離開未滿自動再展開。開打後（phase 非 lobby）恢復左下 shrunk 小 QR，
+     不干擾比賽、斷線仍掃得到。 */
+  if(S.mode==="host"){
+    if(S.phase==="lobby") qrAutoCollapse(hostLobby,both,$("hostView"));
+    else qrAutoCollapseReset(hostLobby);
+  }
   $("btnHostQuick").classList.toggle("hidden", S.phase!=="matchEnd");
   applyFloatPositions();
   if(S.mode==="host"){
