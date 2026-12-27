@@ -1504,6 +1504,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 </script>
 <script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-net.js?v=1.3.0"></script>
 <script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-lobby.js?v=1.5.0"></script>
+<script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-voice.js?v=1.0.0"></script>
 <script>/* 顯示端/操控端分離（milk-lobby roleGate） */if(window.MilkLobby&&MilkLobby.roleGate)MilkLobby.roleGate({mount:".role-grid",watch:"#menuView",display:["#btnHost",".solo-row"],control:["#btnCtrlFocus"],onRole:function(r){if(r!=="control")document.getElementById("guestJoinMount").classList.add("hidden");if(r!=="display"&&typeof leaveToMenu==="function"&&window.S&&S.mode==="host")leaveToMenu();}});</script>
 <script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-ui.js?v=1.1.0"></script>
 <script>
@@ -3501,6 +3502,19 @@ function connectHostPeer(keepCode){
     }
   });
 }
+/* 語音通話（shared/milk-voice.js）：host 只在座位變動時廣播已連線手機名單，
+   手機間 mesh 互撥；顯示端不發聲、不開麥克風。模組載入失敗就跳過，遊戲照常。 */
+function broadcastVoiceRoster(){
+  if(!window.MilkVoice) return;
+  var roster=["blue","red"].filter(function(side){
+    var c=S.conns[side];
+    return S.players[side].joined && !S.players[side].local && !S.players[side].ai && c && c.peer;
+  }).map(function(side){ return {id:S.conns[side].peer, name:sideName(side)}; });
+  var msg=MilkVoice.hostMessage(roster);
+  ["blue","red"].forEach(function(side){
+    if(S.players[side].joined && !S.players[side].local && !S.players[side].ai) deliver(side, msg);
+  });
+}
 function hostAccept(conn){
   var side = !S.players.blue.joined ? "blue" : (!S.players.red.joined ? "red" : null);
   conn.on("open", function(){
@@ -3523,7 +3537,7 @@ function hostAccept(conn){
     } else if(S.phase==="lobby"){
       setBanner(sideName(side)+"已加入","等另一支手機掃碼加入");
     }
-    hostRender(); broadcastState();
+    hostRender(); broadcastState(); broadcastVoiceRoster();
   });
   conn.on("data", function(data){ if(side) hostHandle(side, data); });
   conn.on("close", function(){ if(side) hostPlayerLeft(side); });
@@ -3540,7 +3554,7 @@ function hostPlayerLeft(side){
   if(S.phase!=="lobby" && S.phase!=="matchEnd"){
     setBanner(sideName(side)+"斷線","重新掃 QR Code 加入後按重新開始");
   }
-  hostRender(); broadcastState();
+  hostRender(); broadcastState(); broadcastVoiceRoster();
 }
 function deliver(side, msg){
   if(S.players[side].local){ ctrlHandle(msg); return; }
@@ -6905,6 +6919,9 @@ function sendToHost(msg){
   if(C.conn && C.conn.open){ try{ C.conn.send(msg); }catch(e){} }
 }
 var ctrlNet=null;
+/* 語音通話（shared/milk-voice.js）：手機端 handle，UI 由模組注入左上角 pill，
+   只在 host 廣播名單含自己 peer id 時顯示；按加入才開麥克風。載入失敗就跳過。 */
+var voiceGuest = window.MilkVoice ? MilkVoice.guest({}) : null;
 /* 手機加入/連線狀態走 MilkLobby guest 卡（選單輸入房間碼＋控制器狀態共用同一套呈現）；
    選陀螺/描圖案/戰鬥卡維持本遊戲專屬，ctrlHead 保留比分與陣營色。 */
 var guestJoin=null, ctrlLobby=null;
@@ -6991,7 +7008,7 @@ function joinRoom(code, attempt, autoReconnect){
     unavailableRetries:8, unavailableDelayMs:2500,
     brokerRetries:4, directRetries:3,
     reconnectRetries:0, /* 斷線重連走 ctrlReconnect（保留身分/選角） */
-    onBuild:function(peer){ C.peer=peer; C.conn=null; C.connected=false; },
+    onBuild:function(peer){ C.peer=peer; C.conn=null; C.connected=false; if(voiceGuest) voiceGuest.setPeer(peer); },
     onOpen:function(conn){
       C.conn=conn; C.connected=true;
       $("btnReconnect").classList.add("hidden");
@@ -7004,7 +7021,7 @@ function joinRoom(code, attempt, autoReconnect){
         }
       });
     },
-    onData:function(data){ ctrlHandle(data); },
+    onData:function(data){ if(voiceGuest && voiceGuest.handleMessage(data)) return; ctrlHandle(data); },
     onClose:function(){ ctrlDisconnected(); return false; },
     onRetry:function(r){
       var why = r.stage==="room" ? "平板要先按「開房間（平板）」開好房間"
