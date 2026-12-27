@@ -1027,27 +1027,27 @@ body.force-land .floatable{max-width:96dvh}
     <div class="role-grid">
       <button class="role-card host" id="btnHost" type="button">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 21h6M12 18v3"/></svg></span>
-        <h2>我是平板（主畫面）</h2>
-        <p>建立房間、顯示 QR Code 和競技場。</p>
+        <h2>📱 開房間（平板）</h2>
+        <p>我是平板主畫面：建立房間、顯示 QR Code 和競技場。</p>
         <span class="go">點了 QR 直接在這裡展開 ↓</span>
       </button>
       <button class="role-card ctrl" id="btnCtrlFocus" type="button">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
-        <h2>我是手機（控制器）</h2>
-        <p>掃 QR Code 自動加入，第一支藍方、第二支紅方。</p>
+        <h2>📲 加入房間（手機）</h2>
+        <p>我是手機控制器：掃 QR Code 自動加入，第一支藍方、第二支紅方。</p>
         <span class="go">輸入代碼加入 ↓</span>
       </button>
     </div>
     <div id="hostQrExpand" class="hidden">
       <div id="hostQrSlot"></div>
-      <button class="btn ghost" id="btnHostBackMode" type="button">← 返回選模式（收起 QR、關閉房間）</button>
+      <button class="btn ghost" id="btnHostBackMode" type="button">← 重選模式（收起 QR、關閉房間）</button>
     </div>
     <div class="import-notice hidden" id="importNotice" role="status"></div>
     <!-- 加入房間屬第一層模式入口：選「我是手機」才展開輸入代碼卡 -->
     <div id="guestJoinMount" class="hidden"></div>
     <div class="solo-row">
       <p>只有一台裝置？先跟電腦打一場試試手感（難度進去選陀螺時再挑）。</p>
-      <button class="btn gold" id="btnSolo" type="button">單機試玩（打電腦）</button>
+      <button class="btn gold" id="btnSolo" type="button">🤖 打電腦</button>
       <p class="menu-custom-note" id="menuCustomNote"></p>
     </div>
   </section>
@@ -1415,10 +1415,10 @@ body.force-land .floatable{max-width:96dvh}
       <section class="help-sec">
         <h3>📱 怎麼加入</h3>
         <ul>
-          <li>平板點「我是平板」，QR Code 直接在同一畫面展開、房間自動建立；競技場就在下方，兩支手機選好陀螺自動開打。返回選模式會收起 QR 並關閉房間。</li>
+          <li>平板點「開房間（平板）」，QR Code 直接在同一畫面展開、房間自動建立；競技場就在下方，兩支手機選好陀螺自動開打。重選模式會收起 QR 並關閉房間。</li>
           <li>兩支手機掃 QR Code（或輸 6 碼房間代碼），第一支藍方、第二支紅方。</li>
           <li>不在同一個 WiFi 也能玩：平板按「🔗 複製邀請連結」傳給朋友，點連結就直接加入房間。</li>
-          <li>只有一台裝置也能「單機試玩」打電腦。</li>
+          <li>只有一台裝置也能「打電腦」。</li>
         </ul>
       </section>
       <section class="help-sec">
@@ -3468,8 +3468,8 @@ function focusArenaIfHost(){
 }
 function startHost(localMode){
   S.mode = localMode ? "local" : "host";
-  $("btnHostExit").textContent=localMode?"← 返回選模式":"離開房間";
-  $("btnCtrlExit").textContent=localMode?"← 返回選模式":"離開房間";
+  $("btnHostExit").textContent=localMode?"← 重選模式":"離開房間";
+  $("btnCtrlExit").textContent=localMode?"← 重選模式":"離開房間";
   if(localMode) collapseHostQr();
   show(localMode ? "local" : "hostqr"); /* 點平板卡：QR 同處展開，不跳層 */
   resetMatch(true);
@@ -3479,7 +3479,7 @@ function startHost(localMode){
     $("lobbyBar").classList.add("hidden");
     aiPick();
     ctrlInitLocal();
-    setBanner("單機試玩","你在下方控制器選三顆陀螺，紅方是電腦（"+aiCfg().label+"）；戰鬥中符文會半透明出現在場地上方，直接在上面描");
+    setBanner("🤖 打電腦","你在下方控制器選三顆陀螺，紅方是電腦（"+aiCfg().label+"）；戰鬥中符文會半透明出現在場地上方，直接在上面描");
     hostRender(); broadcastState();
     return;
   }
@@ -3491,7 +3491,7 @@ function startHost(localMode){
     lobbyPlayersSig=""; updateLobbyPlayers();
     hostLobby.setStatus("正在開房間…","wait"); }
   if(!window.Peer || !window.MilkNet || !window.MilkLobby){
-    setBanner("連線元件載入失敗","頁面元件沒載入完整，請按重新連線（會重新整理頁面），或先玩單機試玩");
+    setBanner("連線元件載入失敗","頁面元件沒載入完整，請按重新連線（會重新整理頁面），或先玩打電腦");
     if(hostLobby){ hostLobby.setError("連線元件載入失敗，請重新整理頁面"); showHostRetry(true); }
     toast("連線元件載入失敗");
     return;
@@ -7043,7 +7043,7 @@ function joinRoom(code, attempt, autoReconnect){
     onData:function(data){ ctrlHandle(data); },
     onClose:function(){ ctrlDisconnected(); return false; },
     onRetry:function(r){
-      var why = r.stage==="room" ? "平板要先按「我是平板（主畫面）」開好房間"
+      var why = r.stage==="room" ? "平板要先按「開房間（平板）」開好房間"
         : r.stage==="direct" ? "已連上伺服器，但和平板直連還沒通"
         : "連線伺服器還沒回應";
       ctrlSetHead(null,"正在找房間…",why+"，手機會自動重試（第 "+(r.attempt+1)+" 次）");
@@ -8940,7 +8940,7 @@ try{
   }else if(importedName&&!room){
     var notice=$("importNotice");
     notice.textContent="已把陀螺「"+importedName+"」匯入這台裝置並保留下來（"+customTopCountText()+"）！"
-      +"開房間、掃碼加入或單機試玩，選角時到「我的陀螺」就能選它上場。";
+      +"開房間（平板）、加入房間（手機）或打電腦，選角時到「我的陀螺」就能選它上場。";
     notice.classList.remove("hidden");
     toast("已匯入陀螺「"+importedName+"」");
   }else if(importFailed&&!room){
