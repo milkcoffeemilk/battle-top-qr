@@ -354,6 +354,16 @@ body.local-mode #glyphZone.tracing #glyphCanvas{
   transition:opacity .25s;
 }
 .lobby-bar .ml-card{max-width:none}
+/* QR 同處展開（2026-12-27）：點「我是平板」卡，QR 大廳就地展開在模式卡正下方
+   （lobbyBar 移入選單、改靜態排版）；競技場同畫面下方，開打後移回左下縮小 */
+#hostQrExpand{max-width:560px;margin:14px auto 4px;text-align:center}
+#hostQrExpand .lobby-bar{position:static;width:100%;max-width:560px;margin:0 auto}
+#btnHostBackMode{margin-top:10px}
+/* 展開中雙方加入也不縮小藏座位（選陀螺中座位狀態要看得到） */
+#hostQrExpand .lobby-bar.shrunk{width:100%;opacity:1}
+#hostQrExpand .lobby-bar.shrunk .ml-sub,#hostQrExpand .lobby-bar.shrunk .ml-url,
+#hostQrExpand .lobby-bar.shrunk .ml-status{display:block}
+#hostQrExpand .lobby-bar.shrunk .ml-players{display:flex}
 .conn-badge{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ok) 18%,var(--panel));border:1.5px solid var(--ok);color:var(--ink);font-size:12.5px;font-weight:900}
 .ctrl-head .conn-badge{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.75);color:#fff}
 .host-retry-btn{margin-top:10px}
@@ -1011,7 +1021,7 @@ body.force-land .floatable{max-width:96dvh}
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M9 21h6M12 18v3"/></svg></span>
         <h2>我是平板（主畫面）</h2>
         <p>建立房間、顯示 QR Code 和競技場。</p>
-        <span class="go">建立房間 →</span>
+        <span class="go">點了 QR 直接在這裡展開 ↓</span>
       </button>
       <button class="role-card ctrl" id="btnCtrlFocus" type="button">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
@@ -1019,6 +1029,10 @@ body.force-land .floatable{max-width:96dvh}
         <p>掃 QR Code 自動加入，第一支藍方、第二支紅方。</p>
         <span class="go">輸入代碼加入 ↓</span>
       </button>
+    </div>
+    <div id="hostQrExpand" class="hidden">
+      <div id="hostQrSlot"></div>
+      <button class="btn ghost" id="btnHostBackMode" type="button">← 返回選模式（收起 QR、關閉房間）</button>
     </div>
     <div class="import-notice hidden" id="importNotice" role="status"></div>
     <!-- 加入房間屬第一層模式入口：選「我是手機」才展開輸入代碼卡 -->
@@ -1393,7 +1407,7 @@ body.force-land .floatable{max-width:96dvh}
       <section class="help-sec">
         <h3>📱 怎麼加入</h3>
         <ul>
-          <li>平板選「我是平板」開房間。</li>
+          <li>平板點「我是平板」，QR Code 直接在同一畫面展開、房間自動建立；競技場就在下方，兩支手機選好陀螺自動開打。返回選模式會收起 QR 並關閉房間。</li>
           <li>兩支手機掃 QR Code（或輸 6 碼房間代碼），第一支藍方、第二支紅方。</li>
           <li>不在同一個 WiFi 也能玩：平板按「🔗 複製邀請連結」傳給朋友，點連結就直接加入房間。</li>
           <li>只有一台裝置也能「單機試玩」打電腦。</li>
@@ -2861,15 +2875,16 @@ function syncGlyphPlacement(local){
   document.body.classList.remove("glyph-arena-show");
 }
 function show(view){
+  /* "hostqr"＝QR 同處展開：選單（QR 大廳）與競技場同一畫面上下排列 */
   document.body.classList.toggle("local-mode", view==="local");
   syncGlyphPlacement(view==="local");
-  document.body.classList.toggle("host-mode", view==="host"||view==="local");
-  $("menuView").classList.toggle("hidden", view!=="menu");
-  $("hostView").classList.toggle("hidden", !(view==="host"||view==="local"));
+  document.body.classList.toggle("host-mode", view==="host"||view==="local"||view==="hostqr");
+  $("menuView").classList.toggle("hidden", !(view==="menu"||view==="hostqr"));
+  $("hostView").classList.toggle("hidden", !(view==="host"||view==="local"||view==="hostqr"));
   $("ctrlView").classList.toggle("hidden", !(view==="controller"||view==="local"));
-  if(view!=="menu") window.scrollTo(0,0);
+  if(view!=="menu"&&view!=="hostqr") window.scrollTo(0,0);
   if(view==="menu"||view==="controller") mascotReset();
-  if(typeof settingsSync==="function") settingsSync(view);
+  if(typeof settingsSync==="function") settingsSync(view==="hostqr"?"host":view);
   /* 單機資訊列排在場地上方，不浮蓋場地，也不繼承拖移位置 */
   if(view==="host") requestAnimationFrame(applyFloatPositions);
   else clearFloatInline();
@@ -3390,11 +3405,31 @@ function updateLobbyPlayers(){
   if(sig!==lobbyPlayersSig){ lobbyPlayersSig=sig; hostLobby.updatePlayers(list); }
 }
 
+/* QR 同處展開：lobbyBar 移入選單卡片正下方（靜態排版），競技場同畫面下方；
+   收起時移回 hostView 左下固定位（開打後縮小、斷線仍掃得到） */
+function expandHostQr(){
+  var bar=$("lobbyBar");
+  bar.classList.remove("shrunk");
+  $("hostQrSlot").appendChild(bar);
+  $("hostQrExpand").classList.remove("hidden");
+}
+function collapseHostQr(){
+  $("hostView").appendChild($("lobbyBar"));
+  $("hostQrExpand").classList.add("hidden");
+}
+function hostQrExpanded(){ return !$("hostQrExpand").classList.contains("hidden"); }
+/* 雙方選好自動開打（startLabel=null 保留）：收起選單、聚焦競技場 */
+function focusArenaIfHost(){
+  if(S.mode!=="host") return;
+  collapseHostQr();
+  show("host");
+}
 function startHost(localMode){
   S.mode = localMode ? "local" : "host";
   $("btnHostExit").textContent=localMode?"← 返回選模式":"離開房間";
   $("btnCtrlExit").textContent=localMode?"← 返回選模式":"離開房間";
-  show(S.mode);
+  if(localMode) collapseHostQr();
+  show(localMode ? "local" : "hostqr"); /* 點平板卡：QR 同處展開，不跳層 */
   resetMatch(true);
   if(localMode){
     S.players.blue.joined=true; S.players.blue.local=true;
@@ -3407,7 +3442,9 @@ function startHost(localMode){
     return;
   }
   $("lobbyBar").classList.remove("hidden");
+  expandHostQr(); /* QR 就地展開在「我是平板」卡正下方，房間自動建立 */
   ensureHostLobby();
+  $("hostQrExpand").scrollIntoView({behavior:"smooth",block:"center"});
   if(hostLobby){ hostLobby.clearError(); hostLobby.setConn(""); showHostRetry(false);
     lobbyPlayersSig=""; updateLobbyPlayers();
     hostLobby.setStatus("正在開房間…","wait"); }
@@ -3645,6 +3682,7 @@ function hostHandle(side, data){
 /* 快速重賽：同陣容直接進描圖案發射，不用重新選陀螺 */
 function hostQuickRematch(){
   if(S.players.blue.picks.length!==3||S.players.red.picks.length!==3) return;
+  focusArenaIfHost();
   var keep={blue:S.players.blue.picks.slice(),red:S.players.red.picks.slice()};
   resetMatch(false);
   S.players.blue.picks=keep.blue; S.players.red.picks=keep.red;
@@ -3668,6 +3706,7 @@ function newLaunchPattern(){
 function maybeStartLaunch(){
   if(S.phase!=="lobby") return;
   if(S.players.blue.ready && S.players.red.ready){
+    focusArenaIfHost(); /* 開打：收起選單，QR 縮回左下 */
     S.phase="launch"; S.round=1; sfx("ready"); newLaunchPattern(); pickForceField();
     S.players.blue.launch=null; S.players.red.launch=null;
   S.players.blue.launchInfo=null; S.players.red.launchInfo=null;
@@ -8607,8 +8646,15 @@ function doLaunch(power,angle,info){
 }
 
 /* ================= 按鈕與啟動 ================= */
-$("btnHost").addEventListener("click",function(){ startHost(false); });
-$("btnSolo").addEventListener("click",function(){ startHost(true); });
+$("btnHost").addEventListener("click",function(){
+  if(S.mode==="host"&&hostQrExpanded()){ leaveToMenu(); return; } /* 再點一次收起 QR、銷毀房間 */
+  startHost(false);
+});
+$("btnHostBackMode").addEventListener("click",function(){ leaveToMenu(); });
+$("btnSolo").addEventListener("click",function(){
+  if(S.mode==="host") leaveToMenu(); /* 改選其他模式先收起 QR、銷毀房間 */
+  startHost(true);
+});
 /* 選單輸入房間碼：MilkLobby guest 卡（compact） */
 (function initGuestJoin(){
   var mount=$("guestJoinMount");
@@ -8622,6 +8668,7 @@ $("btnSolo").addEventListener("click",function(){ startHost(true); });
   });
 })();
 $("btnCtrlFocus").addEventListener("click",function(){
+  if(S.mode==="host") leaveToMenu(); /* 改選加入：收起 QR、銷毀房間 */
   /* 第一層選了「手機加入」才展開輸入代碼卡（加入路徑照舊） */
   var mount=$("guestJoinMount");
   mount.classList.remove("hidden");
@@ -8719,6 +8766,7 @@ function leaveToMenu(){
   S.players.red ={joined:false,picks:[],ready:false,launch:null,launchInfo:null,orbReadyAt:0,ai:false,local:false};
   S.conns={blue:null,red:null};
   showCtrlLobby(false);
+  collapseHostQr(); /* 返回重選模式：收起 QR（房間已在上方銷毀） */
   $("guestJoinMount").classList.add("hidden"); /* 回第一層只見模式，重選 */
   show("menu");
 }
