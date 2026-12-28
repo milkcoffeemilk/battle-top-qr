@@ -1506,7 +1506,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
 <script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-lobby.js?v=1.7.0"></script>
 <script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-voice.js?v=1.0.1"></script>
 <script>/* 顯示端/操控端分離（milk-lobby roleGate） */if(window.MilkLobby&&MilkLobby.roleGate)MilkLobby.roleGate({mount:".role-grid",watch:"#menuView",display:["#btnHost",".solo-row"],control:["#btnCtrlFocus",".solo-row"],solo:[".solo-row"],onRole:function(r){if(r!=="control")document.getElementById("guestJoinMount").classList.add("hidden");if(r!=="display"&&typeof leaveToMenu==="function"&&window.S&&S.mode==="host")leaveToMenu();}});</script>
-<script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-ui.js?v=1.1.0"></script>
+<script src="https://milkcoffeemilk.github.io/super-monopoly-qr/shared/milk-ui.js?v=1.2.0"></script>
 <script>
 "use strict";
 /* 喊招預錄音檔（部署時注入 data URI）：key=thunder/fire/heart/metal/ice/wind/water/grass/wood/flower/dark/earth/lava/timestop/burst */
@@ -8838,7 +8838,7 @@ $("btnHostReset").addEventListener("click",function(){
 });
 
 
-/* ===== 系統設定（shared/milk-ui.js 1.1.0，跨 repo 絕對 URL 載入）=====
+/* ===== 系統設定（shared/milk-ui.js 1.2.0，跨 repo 絕對 URL 載入）=====
    回大廳／全螢幕／橫式／音效／說明＋extra 音樂／語音喊招／音效音量，
    收進一顆 ⚙️；手機控制器畫面隱藏、回選單／平板／單機恢復。
    模組載入失敗只少這顆鈕，遊戲照常不凍結。 */
